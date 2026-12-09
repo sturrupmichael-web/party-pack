@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { GameCtx, GameLogic } from '../src/core/game';
 import { mulberry32 } from '../src/core/rng';
 import { POINTS, PLACES, moleLogic as M } from '../src/games/mole/logic';
-import { CLUE_POINTS, GUESS_POINTS, WORDS, echoLogic as E, judge, norm } from '../src/games/echo/logic';
+import { CLUE_POINTS, GUESS_POINTS, ROUNDS, WIN_AT, WORDS, echoLogic as E, judge, norm, tierFor } from '../src/games/echo/logic';
 import { SPECTRUMS, dialLogic as D, pointsFor } from '../src/games/dial/logic';
 
 const seats = ['a', 'b', 'c', 'd'].map((k) => ({ key: k, name: k.toUpperCase() }));
@@ -162,11 +162,35 @@ describe('Echo Chamber', () => {
     expect(h.s.clues[others[2]].text).toBe('bravo');
   });
 
-  it('runs one round per player and ends', () => {
+  it('plays 13 rounds, then shows the team score before ending', () => {
     const h = harness(E);
-    for (let i = 0; i < 40 && !E.isOver(h.s); i++) h.wait(60_000);
+    expect(h.s.words).toHaveLength(ROUNDS);
+    expect(new Set(h.s.guessers.slice(0, 4)).size).toBe(4); // everyone guesses in turn
+    for (let i = 0; i < 200 && h.s.phase !== 'final'; i++) h.wait(60_000);
+    expect(h.s.phase).toBe('final');
+    expect(h.s.round).toBe(ROUNDS - 1);
+    expect((E.publicState(h.s, h.ctx()) as any).won).toBe(false);
+    h.wait(30_000);
     expect(E.isOver(h.s)).toBe(true);
-    expect(h.s.words).toHaveLength(4);
+  });
+
+  it('the team wins at 7 of 13 and loses below', () => {
+    expect(WIN_AT).toBe(7);
+    const h = harness(E);
+    for (let r = 0; r < ROUNDS; r++) {
+      h.wait(10_000);
+      const g = h.s.guessers[r];
+      for (const p of seats) if (p.key !== g) h.input(p.key, { t: 'clue', text: `hint${p.key}`, round: r });
+      h.input(g, { t: 'guess', text: r < WIN_AT ? h.s.words[r] : 'nope', round: r });
+      expect(h.s.hits).toBe(Math.min(r + 1, WIN_AT));
+      if (r === WIN_AT - 2) expect(tierFor(h.s.hits).min).toBeLessThan(WIN_AT);
+      h.wait(15_000);
+    }
+    expect(h.s.phase).toBe('final');
+    const pub = E.publicState(h.s, h.ctx()) as any;
+    expect([pub.hits, pub.won]).toEqual([7, true]);
+    expect(tierFor(13).title).toBe('Galaxy Brains');
+    expect(tierFor(0).title).toBe('Absolute Potatoes');
   });
 });
 

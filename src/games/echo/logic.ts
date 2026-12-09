@@ -4,6 +4,9 @@
  * clues that give the word away), then the guesser sees what's left and has
  * one try. A right guess scores for the guesser and everyone whose clue
  * survived, so you want a clue that helps *and* that nobody else will write.
+ *
+ * The table also plays as a team: 13 words, and at the end the number you got
+ * right lands on a "how smart are we" scale. 7 or more out of 13 wins.
  */
 import type { GameCtx, GameLogic, Seat, TimerInfo, Who } from '../../core/game';
 import { displayMs, inputDeadline } from '../../core/game';
@@ -14,8 +17,26 @@ import content from './content.json';
 export const WORDS = content.words as string[];
 export const GUESS_POINTS = 600;
 export const CLUE_POINTS = 300;
+export const ROUNDS = 13;
+export const WIN_AT = 7;
 
-type Phase = 'ready' | 'clue' | 'guess' | 'reveal' | 'done';
+/** The "how smart are we" scale, best first: you get the first tier you reach. */
+export const TIERS: Array<{ min: number; title: string; emoji: string; line: string }> = [
+  { min: 13, title: 'Galaxy Brains', emoji: '🌌', line: 'A perfect 13. Frankly, a little scary.' },
+  { min: 11, title: 'Certified Geniuses', emoji: '🧠', line: 'Hardly put a foot wrong.' },
+  { min: 9, title: 'Big Brain Energy', emoji: '🎓', line: 'Sharp clues, sharper guesses.' },
+  { min: 7, title: 'Pretty Smart, Actually', emoji: '🤓', line: 'Over the line. The team wins!' },
+  { min: 5, title: 'So Close It Hurts', emoji: '😬', line: 'Not quite smart enough this time.' },
+  { min: 3, title: 'Two Brain Cells, Shared', emoji: '🥴', line: 'Passing them around nicely, though.' },
+  { min: 1, title: 'Room-Temperature IQ', emoji: '🌡️', line: 'Well, you got one.' },
+  { min: 0, title: 'Absolute Potatoes', emoji: '🥔', line: 'Not a single word. Impressive, in a way.' },
+];
+
+export function tierFor(hits: number): (typeof TIERS)[number] {
+  return TIERS.find((t) => hits >= t.min) ?? TIERS[TIERS.length - 1];
+}
+
+type Phase = 'ready' | 'clue' | 'guess' | 'reveal' | 'final' | 'done';
 export type Why = 'dup' | 'word' | 'filter';
 
 export interface EchoState {
@@ -30,6 +51,8 @@ export interface EchoState {
   guess: string | null;
   passed: boolean;
   correct: boolean;
+  /** Words the team got right so far. */
+  hits: number;
   points: Record<string, number>;
   last: Record<string, number>;
 }
@@ -86,6 +109,7 @@ function reveal(s: EchoState, ctx: GameCtx): void {
   const g = guesser(s);
   s.correct = !!s.guess && sameWord(s.guess, s.words[s.round]);
   if (s.correct) {
+    s.hits++;
     s.last[g] = GUESS_POINTS;
     for (const [k, c] of Object.entries(s.clues)) if (!c.why) s.last[k] = CLUE_POINTS;
   }
@@ -108,7 +132,7 @@ export const echoLogic: GameLogic<EchoState> = {
 
   setup(players, ctx) {
     const order = shuffle(players, ctx.rand).map((p) => p.key);
-    const rounds = Math.min(8, players.length < 4 ? players.length * 2 : players.length);
+    const rounds = ROUNDS;
     const s: EchoState = {
       seats: players,
       words: shuffle(WORDS, ctx.rand).slice(0, rounds),
@@ -121,6 +145,7 @@ export const echoLogic: GameLogic<EchoState> = {
       guess: null,
       passed: false,
       correct: false,
+      hits: 0,
       points: Object.fromEntries(players.map((p) => [p.key, 0])),
       last: {},
     };
@@ -156,13 +181,16 @@ export const echoLogic: GameLogic<EchoState> = {
     if (s.phase === 'clue' && (due || (cluers(s, ctx.active).length > 0 && cluers(s, ctx.active).every((k) => s.clues[k])))) return toGuess(s, ctx), true;
     if (s.phase === 'guess' && due) return reveal(s, ctx), true;
     if (s.phase === 'reveal' && ctx.now >= s.stepEnds) {
-      if (s.round + 1 >= s.words.length) s.phase = 'done';
-      else {
+      if (s.round + 1 >= s.words.length) {
+        s.phase = 'final';
+        s.stepEnds = ctx.now + displayMs(15_000, ctx);
+      } else {
         s.round++;
         ready(s, ctx);
       }
       return true;
     }
+    if (s.phase === 'final' && ctx.now >= s.stepEnds) return (s.phase = 'done'), true;
     return false;
   },
 
@@ -170,7 +198,7 @@ export const echoLogic: GameLogic<EchoState> = {
     if (s.phase === 'ready') s.stepEnds = 0;
     else if (s.phase === 'clue') toGuess(s, ctx);
     else if (s.phase === 'guess') reveal(s, ctx);
-    else if (s.phase === 'reveal') s.stepEnds = 0;
+    else if (s.phase === 'reveal' || s.phase === 'final') s.stepEnds = 0;
     this.tick(s, ctx);
   },
 
@@ -184,6 +212,9 @@ export const echoLogic: GameLogic<EchoState> = {
       phase: s.phase,
       round: s.round,
       rounds: s.words.length,
+      hits: s.hits,
+      winAt: WIN_AT,
+      won: s.phase === 'final' || s.phase === 'done' ? s.hits >= WIN_AT : null,
       timer: s.timer,
       guesser: guesser(s),
       seats: s.seats.map((p) => p.key),
@@ -204,7 +235,7 @@ export const echoLogic: GameLogic<EchoState> = {
     const isGuesser = who.key === guesser(s);
     return {
       guesser: isGuesser,
-      word: isGuesser && s.phase !== 'reveal' ? null : s.words[s.round],
+      word: isGuesser && s.phase !== 'reveal' && s.phase !== 'final' ? null : s.words[s.round],
       clue: s.clues[who.key]?.text ?? null,
       audience: who.role === 'audience' || !isSeat(s, who.key),
     };

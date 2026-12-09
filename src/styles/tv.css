@@ -159,6 +159,22 @@ body.tv { overflow: hidden; background: radial-gradient(ellipse at 50% 0%, #2a1d
 .outcome { font-size: 44px; font-weight: 700; margin: 10px 0 26px; }
 .lock-row.left { justify-content: flex-start; margin-top: 40px; }
 
+/* Echo Chamber team score */
+.echo-tally { font-size: 30px; color: var(--muted); margin: 6px 0 14px; }
+.echo-tally b { color: var(--gold); }
+.echo-final .title-l { margin: 0 0 6px; }
+.echo-final .outcome { font-size: 36px; margin: 6px 0 22px; }
+.echo-score { font-weight: 900; line-height: 1; margin: 4px 0 8px; }
+.echo-score b { font-size: 170px; color: var(--gold); text-shadow: 0 8px 0 rgba(0,0,0,.35); }
+.echo-score span { font-size: 70px; color: var(--muted); margin-left: 10px; }
+.echo-scale { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.echo-tier { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 170px; padding: 12px 8px; border-radius: 16px; background: rgba(255,255,255,.06); border: 3px solid transparent; opacity: .55; }
+.echo-tier span { font-size: 38px; }
+.echo-tier b { font-size: 18px; line-height: 1.15; min-height: 2.3em; display: flex; align-items: center; text-align: center; }
+.echo-tier small { font-size: 18px; color: var(--muted); }
+.echo-tier.win { border-bottom-color: var(--good); }
+.echo-tier.on { opacity: 1; background: rgba(255,255,255,.14); border-color: var(--gold); transform: scale(1.08); }
+
 /* Mole Hunt */
 .mole-ask { display: grid; grid-template-columns: 640px 1fr; gap: 56px; height: 100%; }
 .mole-left .tips { font-size: 28px; color: var(--muted); line-height: 1.5; padding-left: 1.1em; }
