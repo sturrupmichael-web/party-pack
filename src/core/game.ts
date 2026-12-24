@@ -112,6 +112,8 @@ export interface GameModule {
   accent: string;
   icon: string;
   available: boolean;
+  /** Goes to the top of the picker with a NEW label. Remove once it's old news. */
+  isNew?: boolean;
 }
 
 // ---- Timer presets --------------------------------------------------------
