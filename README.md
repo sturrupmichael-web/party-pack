@@ -27,6 +27,7 @@ Served at **https://michaelsturrup.com/party-pack/**:
 | 🤨 **Odd One In**: everyone answers the same question, except one player whose question was slightly different, and nobody is told, not even them. The answers go up, then the question most people had, and the odd one has to talk their way out of it. Everyone votes: 300 for spotting them; the odd one gets 100 per player fooled, plus 500 if they aren't the clear top vote. Nine rounds, 20–30 minutes. | Hidden question, group argument | 3–8 | ✅ |
 | 👉 **Most Likely To**: everyone secretly picks who fits the prompt best (yourself included). Matching the most popular pick scores 300, or 150 in a tie. Whoever got picked has a minute to defend themselves, and earns 200 if the table buys it; tied players argue it's the other one. Runs by the clock: the first round to start after 20 minutes is the last, then everyone's record goes on the TV. | Secret vote + defence | 3–8 | ✅ |
 | 🧠 **Same Brain**: teams of two (2v2v2 for six). Partners answer the same prompt in secret and score 300 if they match; every third round asks “which of you two…?” for 150. A pair whose answers differ can press “That counts!” and argue it, and the other teams vote (a tie loses). The VIP can swap partners first; with an odd number, one team of three takes turns sitting out. Runs by the clock: the first round to start after 20 minutes is the last, for double points. The winning pair gets +500. | Partner matching | 4–8 | ✅ |
+| 📣 **Majority Rules**: two teams, nine questions, six hidden answers each, ranked by popularity. One player per team races to name one; the better answer takes the board, and that team fills it in turn by turn. Three misses and the other team huddles (ideas go to the stealer's phone) for one try at the whole pot. The last three questions are worth double; the winners get 500 extra. Runs 20–30 minutes. The rankings are our own opinion, not survey data. | Team ranked guessing | 4–8 | ✅ |
 | 🎣 Phish or Legit (bonus): spot the scam email, link or text | Speed quiz | 1–8 | ✅ |
 
 ## How to play
@@ -106,6 +107,7 @@ Each game's prompts live in `src/games/<game>/content.json`. Edit the JSON and p
 | Same Brain | `src/games/brain/content.json` | `open`: typed prompts, best when there are only a few likely answers. `duo`: “Which of you…?” questions, answered by picking yourself or your partner. Up to about 75 characters. |
 | Swatch Watch | `src/games/swatch/grid.ts` | The grid is generated (no content file). |
 | Odd One In | `src/games/oddone/content.json` | `pairs`: `{ "kind": "number" \| "text" \| "who", "a": "…", "b": "…" }`, plus an optional `pre` such as `"$"` for numbers. Either question can be the odd one, so an answer to one should be believable for the other. |
+| Majority Rules | `src/games/majority/content.json` | `questions`: `id`, `q`, `talk` (the talking point after the round) and `a`, six answers with the most popular first. Each answer is `["What the TV shows", ...other wordings that count]`. Plurals, -ing/-ed endings and small typos are handled for you. |
 | Phish or Legit | `src/games/phish/content.json` | See below. |
 
 **Phish or Legit**: each item has

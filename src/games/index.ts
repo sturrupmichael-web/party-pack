@@ -25,6 +25,8 @@ import { oddoneLogic } from './oddone/logic';
 import { oddoneViews } from './oddone/views';
 import { mostLogic } from './most/logic';
 import { mostViews } from './most/views';
+import { majorityLogic } from './majority/logic';
+import { majorityViews } from './majority/views';
 import { phishLogic } from './phish/logic';
 import { phishViews } from './phish/views';
 import { swatchLogic } from './swatch/logic';
@@ -43,6 +45,7 @@ export const GAMES: GameModule[] = [
   { logic: oddoneLogic, views: oddoneViews, accent: '#2dd4bf', icon: '🤨', available: true },
   { logic: mostLogic, views: mostViews, accent: '#ffb703', icon: '👉', available: true },
   { logic: brainLogic, views: brainViews, accent: '#f15bb5', icon: '🧠', available: true },
+  { logic: majorityLogic, views: majorityViews, accent: '#ffd166', icon: '📣', available: true },
   { logic: phishLogic, views: phishViews, accent: '#ff4d6d', icon: '🎣', available: true },
 ];
 
