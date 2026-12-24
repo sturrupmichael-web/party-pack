@@ -71,7 +71,8 @@ function status(P: Player[], pub: any): string {
 function most(P: Player[], counts: Record<string, number>): { names: string; n: number } | null {
   const n = Math.max(0, ...Object.values(counts));
   if (!n) return null;
-  return { names: Object.keys(counts).filter((k) => counts[k] === n).map((k) => nameOf(P, k)).join(' and '), n };
+  const names = Object.keys(counts).filter((k) => counts[k] === n).map((k) => nameOf(P, k));
+  return { names: names.length > 2 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names.join(' and '), n };
 }
 
 let last: { step: number; shown: boolean[]; tipped: number; sig: string } | null = null;
@@ -190,7 +191,7 @@ function phoneView(): GameViews['phone'] {
       if (pr.up) {
         const left = COAL_MAX - p.coal[t];
         textForm(el, {
-          title: left === 1 ? "You're up! One more miss and you're out" : `You're up! ${left} misses left`,
+          title: left === 1 ? "You're up! One more miss and you're out" : `You're up! ${left} misses and you're out`,
           above: `${ask}${pr.nope ? `<p class="warn center-t">${esc(pr.nope.text)}</p>` : ''}${p.teams[t].length > 1 ? '<div class="su-tips"></div>' : ''}`,
           placeholder: 'Your guess',
           max: ANSWER_MAX,

@@ -333,14 +333,15 @@ body.tv { overflow: hidden; background: radial-gradient(ellipse at 50% 0%, #2a1d
 body.tv:has(.su-tv) { --bg: #0b231c; --bg2: #12352a; --panel: #1a4537; --line: #2f6b56; --muted: #a9cbbd; background: radial-gradient(ellipse at 50% 0%, #1d5a45 0%, var(--bg) 65%) fixed, var(--bg); }
 body.tv:has(.su-tv) .stage::before { opacity: .5; background-image: radial-gradient(circle, #fff 2px, transparent 3px), radial-gradient(circle, #fff 1.5px, transparent 2.5px); background-size: 190px 170px, 130px 210px; background-position: 0 0, 60px 90px; animation: su-snow 24s linear infinite; }
 @keyframes su-snow { to { background-position: 0 1020px, 60px 1350px; } }
-.su-screen { height: 100%; display: grid; grid-template-columns: 250px 1fr 250px; gap: 28px; }
+.su-screen { height: 100%; display: grid; grid-template-columns: 276px 1fr 276px; gap: 24px; }
+.su-side { padding-top: 12px; }
 .su-team { background: var(--bg2); border: 4px solid var(--line); border-top: 14px solid var(--tc); border-radius: 24px; padding: 18px; transition: box-shadow .2s, border-color .2s; }
 .su-team.active { border-color: var(--tc); box-shadow: 0 0 40px color-mix(in srgb, var(--tc) 45%, transparent); }
 .su-team.out ul { opacity: .4; }
 .su-team h2 { margin: 0; color: var(--tc); font-size: 40px; }
 .su-score { font-size: 68px; font-weight: 900; line-height: 1.1; }
 .su-team ul { list-style: none; padding: 0; margin: 14px 0 0; font-size: 28px; font-weight: 700; }
-.su-team li { display: flex; align-items: center; gap: 10px; padding: 6px; border-radius: 99px; border: 3px solid transparent; }
+.su-team li { display: flex; align-items: center; gap: 8px; font-size: 26px; padding: 6px; border-radius: 99px; border: 3px solid transparent; }
 .su-team li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .su-team li.up { border-color: var(--tc); background: color-mix(in srgb, var(--tc) 22%, transparent); }
 .su-team li.away { opacity: .4; }
@@ -364,7 +365,7 @@ body.tv:has(.su-tv) .stage::before { opacity: .5; background-image: radial-gradi
 @keyframes su-glow { 50% { opacity: .45; } }
 .su-socks { width: 100%; height: 400px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
 .su-sock { position: relative; transform-origin: 60% 0; }
-.su-sock svg { display: block; width: 212px; height: 265px; margin: 6px auto 0; overflow: visible; filter: drop-shadow(0 8px 0 rgba(0, 0, 0, .3)); }
+.su-sock svg { display: block; width: 212px; max-width: none; height: 265px; margin: 6px auto 0; overflow: visible; filter: drop-shadow(0 8px 0 rgba(0, 0, 0, .3)); }
 .su-sock .leg { fill: #c8313c; }
 .su-sock .toe { fill: #9c1f2b; }
 .su-sock .cuff { fill: #fdf6e3; }
