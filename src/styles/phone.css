@@ -272,3 +272,26 @@ h2 { margin: .2em 0; }
 .mj-tips button { border: 3px solid var(--me); background: var(--bg2); border-radius: 14px; padding: 8px 14px; font-weight: 700; }
 .mj-tips small { display: block; color: var(--muted); font-weight: 500; }
 .mj-talk b { font-size: 1.4em; }
+
+/* Buzz the Halls */
+.bh-mine { color: var(--me); }
+.bh-faces { display: flex; gap: 10px; }
+.bh-ask { margin: 0; text-align: center; font-size: 1.3em; font-weight: 900; line-height: 1.25; }
+.bh-pick { padding: 14px 10px; }
+.bh-pick .kicker { text-align: center; }
+.bh-pgrid { flex: 1; min-height: 0; max-height: 560px; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; }
+.bh-pgrid > div { display: grid; grid-template-rows: 58px repeat(5, minmax(0, 1fr)); gap: 5px; min-height: 0; }
+.bh-pgrid b { display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 26px; line-height: 1.1; }
+.bh-pgrid small { font-size: 10.5px; letter-spacing: -.3px; }
+.bh-pgrid button { min-width: 0; padding: 0; border: 0; border-radius: 10px; background: #a51c36; color: #ffe3a1; font-size: 20px; font-weight: 900; }
+.bh-pgrid button:active { background: var(--gold); color: var(--bg); }
+.bh-pgrid button:disabled { background: var(--bg2); color: var(--muted); }
+.bh-buzz { align-items: center; justify-content: space-evenly; }
+.bh-buzzer { width: min(78vw, 46vh); aspect-ratio: 1; border: 0; border-radius: 50%; background: var(--me); color: var(--bg); font-size: 3.2em; font-weight: 900; box-shadow: 0 14px 0 rgba(0,0,0,.4); touch-action: none; }
+.bh-buzzer:active { transform: translateY(10px); box-shadow: 0 4px 0 rgba(0,0,0,.4); }
+.bh-buzzer:disabled { background: var(--bg2); color: var(--muted); font-size: 2em; }
+.bh-bet { justify-content: center; }
+.bh-bet .btn { display: flex; justify-content: space-between; }
+.bh-bet .btn b { color: var(--gold); }
+.bh-got { margin: 0; font-size: 1.5em; font-weight: 900; }
+.bh-miss { width: 100%; display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 18px; background: var(--bg2); border: 3px solid var(--tc); font-weight: 700; overflow-wrap: anywhere; }
