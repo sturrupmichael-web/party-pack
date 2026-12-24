@@ -241,3 +241,27 @@ h2 { margin: .2em 0; }
 .ml-ask .sub { color: var(--ink); font-size: 1.4em; font-weight: 900; line-height: 1.15; margin-bottom: 6px; }
 .ml-ask .pbtn { justify-content: flex-start; padding: 4px 16px; font-size: 1.15em; }
 .ml-jury .choice span { font-size: 36px; letter-spacing: 0; }
+
+/* Same Brain */
+.sb-ask { margin: 0; text-align: center; font-size: 1.45em; font-weight: 900; line-height: 1.2; }
+.sb-swap { gap: 10px; justify-content: center; }
+.sb-pair { display: flex; gap: 6px; padding: 6px; border-radius: 18px; border: 3px solid var(--tc); }
+.sb-pair button { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 4px; border: 3px solid transparent; border-radius: 12px; background: var(--bg2); font-weight: 700; }
+.sb-pair button.on { border-color: #fff; background: var(--panel); }
+.sb-pair span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sb-pair:has(> :nth-child(3)) button { flex-direction: column; gap: 2px; font-size: .85em; }
+.sb-pair:has(> :nth-child(3)) span { max-width: 100%; }
+.sb-duo { justify-content: center; text-align: center; }
+.sb-duo .sub { margin-bottom: 8px; color: var(--ink); font-size: 1.45em; font-weight: 900; line-height: 1.2; }
+.sb-duo .pgrid { flex: none; height: 200px; max-height: none; }
+.sb-duo .pbtn { font-size: 1.25em; }
+.sb-argue { justify-content: center; }
+.sb-votes { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+.sb-argue > .btn { flex: none; }
+.sb-status { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.sb-case { flex: none; display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 18px; background: var(--bg2); border: 3px solid var(--tc); text-align: center; }
+.sb-case small { color: var(--tc); font-weight: 700; }
+.sb-case b { font-size: 1.15em; line-height: 1.2; overflow-wrap: anywhere; }
+.sb-case div { display: flex; gap: 8px; }
+.sb-case button { flex: 1; min-height: 52px; border-radius: 14px; border: 3px solid var(--line); background: var(--panel); font-weight: 700; }
+.sb-case button.on { border-color: #fff; background: var(--tc); color: var(--bg); }
