@@ -660,3 +660,12 @@ body.tv { overflow: hidden; background: radial-gradient(ellipse at 50% 0%, #2a1d
 /* Names on somebody else's phone */
 .slot .crown.on { color: var(--blue); max-width: 92%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .join-panel .join-tip { font-size: 22px; color: var(--muted); margin: 18px 0 0; }
+
+/* Older games are hidden behind a switch; with only the new ones showing, the cards get more room. */
+.lobby-right h2 .switch { margin-left: auto; font-size: 24px; }
+.gcards:not(:has(> :nth-child(9))) { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.gcards:not(:has(> :nth-child(9))) .gcard { height: 190px; padding: 14px 16px; grid-template-columns: 56px minmax(0, 1fr); column-gap: 12px; }
+.gcards:not(:has(> :nth-child(9))) .gcard .gi { font-size: 44px; }
+.gcards:not(:has(> :nth-child(9))) .gcard b { font-size: 27px; line-height: 1.1; white-space: normal; }
+.gcards:not(:has(> :nth-child(9))) .gcard small { font-size: 20px; margin-top: 4px; }
+.gcards:not(:has(> :nth-child(9))) .gcard em { font-size: 18px; }

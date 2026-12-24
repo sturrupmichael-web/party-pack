@@ -62,6 +62,17 @@ const LISTED: GameModule[] = [
 /** Picker order: new games first. */
 export const GAMES: GameModule[] = [...LISTED.filter((g) => g.isNew), ...LISTED.filter((g) => !g.isNew)];
 
+/** What the picker lists: just the new games, unless the older ones are switched on (or nothing is new). */
+export function pickerGames(older = false): GameModule[] {
+  return older || !GAMES.some((g) => g.isNew) ? GAMES : GAMES.filter((g) => g.isNew);
+}
+
+/** The game to highlight: the one picked, or the first in the list if that one is hidden. */
+export function shownPick(id: string, older = false): string {
+  const list = pickerGames(older);
+  return (list.find((g) => g.logic.id === id) ?? list[0]).logic.id;
+}
+
 export function gameById(id: string | null | undefined): GameModule | undefined {
   return GAMES.find((g) => g.logic.id === id);
 }

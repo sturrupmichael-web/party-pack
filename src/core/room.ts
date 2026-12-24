@@ -35,6 +35,8 @@ export interface Player {
 export interface Settings {
   timer: TimerMode;
   filter: boolean;
+  /** Show the older games in the picker. Off (or missing, in rooms saved before this) hides them. */
+  older?: boolean;
 }
 
 export interface GameResult {

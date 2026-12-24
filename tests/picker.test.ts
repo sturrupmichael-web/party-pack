@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GAMES } from '../src/games';
+import { GAMES, pickerGames, shownPick } from '../src/games';
 
 describe('game picker order', () => {
   it('puts every new game before the older ones', () => {
@@ -16,5 +16,16 @@ describe('game picker order', () => {
   it('dresses only the Christmas 2026 games for Christmas', () => {
     const festive = GAMES.filter((g) => g.festive).map((g) => g.logic.id);
     expect(festive.sort()).toEqual(['brain', 'halls', 'majority', 'most', 'oddone', 'poster', 'stocking']);
+  });
+
+  it('hides the older games until they are switched on', () => {
+    expect(pickerGames().every((g) => g.isNew)).toBe(true);
+    expect(pickerGames(true)).toEqual(GAMES);
+  });
+
+  it('moves the highlight off a game that gets hidden', () => {
+    expect(shownPick('mole', true)).toBe('mole');
+    expect(shownPick('mole')).toBe(pickerGames()[0].logic.id);
+    expect(shownPick('poster')).toBe('poster');
   });
 });

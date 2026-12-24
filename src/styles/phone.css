@@ -374,3 +374,10 @@ h2 { margin: .2em 0; }
 .names-list i { font-style: normal; color: var(--muted); }
 .names-tip { font-size: .85em; }
 .names .btn, .names-add { flex: none; }
+
+/* The switch that shows the older games. */
+.vip-menu .switch { flex: none; justify-content: space-between; }
+@media (max-height: 760px) { .vip-menu:has(.glist > :nth-child(17)) .switch { padding: 0; font-size: 14px; } }
+/* Short phones, new games only: keep long names clear of the NEW strip. */
+@media (max-height: 760px) { .gbtn:has(.new) { padding-right: 18px; } }
+@media (max-height: 620px) { .vip-menu { gap: 10px; } .glist:not(:has(> :nth-child(17))) .gbtn b { font-size: 13px; line-height: 1.05; } .glist + .btn { padding: .6em 1em; font-size: 20px; } }
