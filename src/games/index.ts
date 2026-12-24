@@ -21,6 +21,8 @@ import { tumbleLogic } from './tumble/logic';
 import { tumbleViews } from './tumble/views';
 import { brainLogic } from './brain/logic';
 import { brainViews } from './brain/views';
+import { oddoneLogic } from './oddone/logic';
+import { oddoneViews } from './oddone/views';
 import { mostLogic } from './most/logic';
 import { mostViews } from './most/views';
 import { phishLogic } from './phish/logic';
@@ -38,6 +40,7 @@ export const GAMES: GameModule[] = [
   { logic: snackLogic, views: snackViews, accent: '#ff8c42', icon: '🍱', available: true },
   { logic: doodleLogic, views: doodleViews, accent: '#a3e635', icon: '✏️', available: true },
   { logic: tumbleLogic, views: tumbleViews, accent: '#4cc9f0', icon: '🎲', available: true },
+  { logic: oddoneLogic, views: oddoneViews, accent: '#2dd4bf', icon: '🤨', available: true },
   { logic: mostLogic, views: mostViews, accent: '#ffb703', icon: '👉', available: true },
   { logic: brainLogic, views: brainViews, accent: '#f15bb5', icon: '🧠', available: true },
   { logic: phishLogic, views: phishViews, accent: '#ff4d6d', icon: '🎣', available: true },
