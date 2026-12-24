@@ -4,9 +4,13 @@ body.tv { overflow: hidden; background: radial-gradient(ellipse at 50% 0%, #2a1d
 .stage::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .07; background-image: linear-gradient(var(--blue) 1px, transparent 1px), linear-gradient(90deg, var(--blue) 1px, transparent 1px); background-size: 64px 64px; }
 
 .tv-head { position: absolute; left: 0; right: 0; top: 0; height: 120px; display: flex; align-items: center; padding: 0 48px; gap: 24px; }
-.brand { font-size: 40px; font-weight: 700; letter-spacing: -.5px; }
+.brand { display: flex; align-items: center; gap: 10px; font-size: 40px; font-weight: 700; letter-spacing: -.5px; }
 .brand b { color: var(--gold); font-weight: 900; }
 .brand .logo { color: var(--gold); }
+/* The Christmas name is longer: two lines, so it stays clear of the timer. */
+.brand.long { font-size: 32px; line-height: 1.1; }
+.brand.long .logo { font-size: 58px; }
+.brand.long b { display: block; }
 .tools { display: flex; gap: 12px; margin-left: 12px; }
 .iconbtn { width: 56px; height: 56px; border-radius: 14px; border: 2px solid var(--line); background: var(--bg2); font-size: 26px; cursor: pointer; opacity: .75; }
 .iconbtn:hover { opacity: 1; }

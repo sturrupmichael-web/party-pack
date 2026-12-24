@@ -41,7 +41,7 @@ import { trackPresence } from '../net/presence';
 import { type Transport, createTransport, hasSupabase } from '../net/transport';
 import { avatar, color } from '../ui/avatars';
 import { el, esc, fitStage, store } from '../ui/dom';
-import { dressUp } from '../ui/festive';
+import { dressUp, packName } from '../ui/festive';
 import { Sfx } from '../ui/sfx';
 import { clock } from '../ui/components';
 
@@ -81,7 +81,13 @@ app.append(stage);
 fitStage(stage);
 
 const header = el('header', 'tv-head');
-const brand = el('div', 'brand', `<span class="logo">◆</span> Game Night <b>Pack</b>`);
+const brand = el('div', 'brand');
+function setBrand(): void {
+  const n = packName(room?.pub.settings.older);
+  const html = `<span class="logo">${n.logo}</span><span>${n.first} <b>${n.second}</b></span>`;
+  brand.classList.toggle('long', `${n.first} ${n.second}`.length > 18);
+  if (brand.innerHTML !== html) brand.innerHTML = html;
+}
 const timerBox = el('div', 'tv-timer hidden', `<svg viewBox="0 0 120 120"><circle class="track" cx="60" cy="60" r="52"/><circle class="arc" cx="60" cy="60" r="52"/></svg><span class="secs"></span>`);
 const corner = el('div', 'corner');
 const tools = el('div', 'tools');
@@ -421,6 +427,7 @@ let live = false;
 function render(p: StatePayload): void {
   renderCorner();
   dressUp(room.pub);
+  setBrand();
   const ph = room.pub.phase;
   if (ph === 'game' && game) {
     const view = game.mod.views.host;

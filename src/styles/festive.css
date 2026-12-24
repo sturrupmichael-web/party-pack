@@ -1,6 +1,6 @@
 /*
- * The Christmas look, for games with a `festive` palette (games/index.ts). ui/festive.ts
- * puts data-festive on <body> while such a game or its results are on screen. Most of it
+ * The Christmas look, for games with a `festive` palette (games/index.ts) and, while the
+ * older games are hidden, for the main page. ui/festive.ts puts data-festive on <body>. Most of it
  * is just new values for the shared colours, so any screen built from those joins in.
  * Loaded after tv.css / phone.css on both pages.
  */
@@ -26,6 +26,11 @@ body.tv[data-festive] { background: radial-gradient(ellipse at 50% 0%, var(--glo
 .tv[data-festive] .tv-head::before, .tv[data-festive] .tv-head::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 36px; background: var(--lights-a) repeat-x; animation: twinkle 3s ease-in-out infinite; pointer-events: none; }
 .tv[data-festive] .tv-head::after { background-image: var(--lights-b); animation-delay: -1.5s; }
 @keyframes twinkle { 50% { opacity: .55; } }
+
+/* The main page: a candy-cane edge on the join panel and the picked game. */
+.tv[data-festive] .join-panel { position: relative; }
+.tv[data-festive] .join-panel::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 14px; border-radius: 29px 29px 0 0 / 14px 14px 0 0; background: var(--candy); }
+.tv[data-festive] .gcard .new { background: #d42f3c; color: #fff; }
 
 /* Most Likely To: a Santa hat for whoever got picked. */
 .tv[data-festive] .ml-card { position: relative; }
@@ -61,11 +66,12 @@ body.tv[data-festive] { background: radial-gradient(ellipse at 50% 0%, var(--glo
 
 /* ---- Phone ---- */
 body.phone[data-festive] { background: var(--bg); }
+.phone[data-festive] .gbtn .new { background: #d42f3c; color: #fff; }
 .phone[data-festive] .cover { background: color-mix(in srgb, var(--bg) 96%, transparent); }
-.phone[data-festive] .body { isolation: isolate; --dim: color-mix(in srgb, var(--bg) 60%, transparent); background: linear-gradient(var(--dim), var(--dim)), var(--snow), radial-gradient(ellipse at 50% 0%, var(--glow) 0%, transparent 70%); }
+.phone[data-festive] .body, .phone[data-festive] #app:has(> .join) { isolation: isolate; position: relative; --dim: color-mix(in srgb, var(--bg) 60%, transparent); background: linear-gradient(var(--dim), var(--dim)), var(--snow), radial-gradient(ellipse at 50% 0%, var(--glow) 0%, transparent 70%); }
 /* Lights fit in the 20px every screen leaves at the top; trees sit behind the content. */
-.phone[data-festive] .body::before { content: ''; position: absolute; z-index: 1; left: 0; right: 0; top: 0; height: 18px; background: var(--lights-b) 0 0 / 160px 18px repeat-x, var(--lights-a) 0 0 / 160px 18px repeat-x; pointer-events: none; }
-.phone[data-festive] .body::after { content: ''; position: absolute; z-index: -1; left: 0; right: 0; bottom: 0; height: 110px; background: var(--line); opacity: .4; -webkit-mask: var(--woods) 0 100% / auto 100% no-repeat; mask: var(--woods) 0 100% / auto 100% no-repeat; pointer-events: none; }
+.phone[data-festive] .body::before, .phone[data-festive] #app:has(> .join)::before { content: ''; position: absolute; z-index: 1; left: 0; right: 0; top: 0; height: 18px; background: var(--lights-b) 0 0 / 160px 18px repeat-x, var(--lights-a) 0 0 / 160px 18px repeat-x; pointer-events: none; }
+.phone[data-festive] .body::after, .phone[data-festive] #app:has(> .join)::after { content: ''; position: absolute; z-index: -1; left: 0; right: 0; bottom: 0; height: 110px; background: var(--line); opacity: .4; -webkit-mask: var(--woods) 0 100% / auto 100% no-repeat; mask: var(--woods) 0 100% / auto 100% no-repeat; pointer-events: none; }
 /* Shared phones: keep the player's name clear of the lights. */
 .phone[data-festive] .share-who { padding-top: 22px; }
 .phone[data-festive] .choice.bad { background: #d42f3c; }

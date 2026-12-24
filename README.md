@@ -1,5 +1,7 @@
 # Game Night Pack
 
+(Shown as "Christmas Family Game Night", with a Christmas main page, while the older games are switched off. See `src/ui/festive.ts`.)
+
 A party pack for game night. A laptop on the TV hosts, and up to 8 players (plus an audience) join on
 their phones and play. The games borrow familiar tabletop *mechanics*, but every name, rule wording, word
 list, card and piece of art here is original.
