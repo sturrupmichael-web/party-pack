@@ -439,7 +439,7 @@ function renderLobby(): void {
     const on = g.logic.id === picked.logic.id;
     return `<button class="gcard ${on ? 'on' : ''} ${g.available ? '' : 'soon'}" data-game="${g.logic.id}" style="--ac:${g.accent}">
       <span class="gi">${g.icon}</span><b>${esc(g.logic.title)}</b><small>${esc(g.logic.tagline)}</small>
-      <em>${g.available ? `${g.logic.minPlayers}–${g.logic.maxPlayers} players${g.logic.id === 'phish' ? ' · bonus' : ''}${g.logic.bot ? ' · 🤖 bots' : ''}` : 'Coming soon'}</em>
+      <em>${g.available ? `${g.logic.minPlayers}–${g.logic.maxPlayers} players${g.logic.id === 'phish' ? ' · bonus' : ''}${g.logic.bot ? ' · 🤖' : ''}` : 'Coming soon'}</em>
       ${room.pub.played.includes(g.logic.id) ? '<i class="played">played</i>' : ''}
     </button>`;
   }).join('');

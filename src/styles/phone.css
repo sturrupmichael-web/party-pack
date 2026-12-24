@@ -156,6 +156,8 @@ h2 { margin: .2em 0; }
 .gbtn span { grid-row: auto; font-size: 28px; }
 .gbtn small { display: none; }
 .gbtn b { font-size: .95em; }
+/* Short phones: icon beside the name, so six rows fit. */
+@media (max-height: 760px) { .gbtn { grid-template-columns: auto 1fr; grid-template-rows: 1fr; justify-items: start; text-align: left; column-gap: 8px; padding: 4px 8px; } .gbtn span { font-size: 22px; } .gbtn b { font-size: .85em; line-height: 1.1; } }
 
 /* Hot Sauce */
 .hs-choice { font-size: 0; }
@@ -233,3 +235,9 @@ h2 { margin: .2em 0; }
 .oo-talk .kicker { text-align: center; }
 .oo-talk .card-btn .big { margin: 0; overflow-wrap: anywhere; }
 .oo-readied { text-align: center; font-weight: 700; color: var(--good); margin: 0; padding: 1.1em 0; }
+
+/* Most Likely To */
+.ml-ask { justify-content: center; text-align: center; }
+.ml-ask .sub { color: var(--ink); font-size: 1.4em; font-weight: 900; line-height: 1.15; margin-bottom: 6px; }
+.ml-ask .pbtn { justify-content: flex-start; padding: 4px 16px; font-size: 1.15em; }
+.ml-jury .choice span { font-size: 36px; letter-spacing: 0; }
