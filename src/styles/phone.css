@@ -208,6 +208,15 @@ h2 { margin: .2em 0; }
 .dr-see { flex: 1; min-height: 0; display: flex; justify-content: center; }
 .dr-see .ink { max-width: 100%; max-height: 100%; aspect-ratio: 4 / 3; border-radius: 12px; }
 
+/* Stocking Up */
+body.phone:has(.su-phone) { --bg: #0b231c; --bg2: #12352a; --panel: #1a4537; --line: #2f6b56; --muted: #a9cbbd; background: var(--bg); }
+.su-phone { height: 100%; }
+.su-ask { font-size: 1.35em; font-weight: 900; text-align: center; line-height: 1.2; }
+.su-tips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.su-tips button { border: 3px solid var(--me); background: var(--bg2); border-radius: 14px; padding: 8px 14px; font-weight: 700; }
+.su-tips small { display: block; color: var(--muted); font-weight: 500; }
+.su-talk b { font-size: 1.4em; }
+
 /* Tumble Steps */
 .td-pad { gap: 10px; }
 .td-pad .prompt { margin: 0; text-align: center; color: var(--muted); font-weight: 700; }
