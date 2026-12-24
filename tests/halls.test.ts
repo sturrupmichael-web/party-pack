@@ -38,7 +38,7 @@ function harness(n = 6, timer: GameCtx['timer'] = 'normal', seed = 5) {
   return h;
 }
 
-describe('Buzz the Halls', () => {
+describe('Christmas Jeopardy', () => {
   it('has 150 unique clues, five for every square, that fit the TV', () => {
     expect(CATEGORIES).toHaveLength(6);
     for (const col of CLUES) for (const pool of col) expect(pool).toHaveLength(5);

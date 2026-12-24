@@ -25,7 +25,7 @@ function harness(timer: GameCtx['timer'] = 'normal') {
   };
 }
 
-describe('Poster Child', () => {
+describe('Pictionary', () => {
   it('has 100+ unique topics that fit the phone', () => {
     const all = TOPICS.flat().map((t) => t.text.toLowerCase());
     expect(all.length).toBeGreaterThanOrEqual(250);

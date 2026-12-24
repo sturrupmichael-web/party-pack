@@ -1,5 +1,5 @@
 /**
- * Majority Rules: two teams, one question, six hidden answers ranked from most
+ * Family Feud: two teams, one question, six hidden answers ranked from most
  * to least popular. One player from each team races to name an answer, and the
  * team with the better one plays the board, taking turns on their phones.
  * Three misses and the other team huddles for one steal of the whole pot.
@@ -266,7 +266,7 @@ const waiting = (s: MajorityState) => s.phase === 'race' || s.phase === 'turn' |
 
 export const majorityLogic: GameLogic<MajorityState> = {
   id: 'majority',
-  title: 'Majority Rules',
+  title: 'Family Feud',
   tagline: 'Two teams. Guess the most popular answers.',
   minPlayers: 4,
   maxPlayers: 8,

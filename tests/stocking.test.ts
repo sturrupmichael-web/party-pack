@@ -27,7 +27,7 @@ function game(n = 6, timer: GameCtx['timer'] = 'normal', seed = 7) {
   return h;
 }
 
-describe('Stocking Up questions', () => {
+describe('Christmas Family Feud questions', () => {
   it('are complete, and every accepted wording finds its own answer', () => {
     expect(QUESTIONS.length).toBeGreaterThanOrEqual(100);
     expect(new Set(QUESTIONS.map((q) => q.id)).size).toBe(QUESTIONS.length);
@@ -50,7 +50,7 @@ describe('Stocking Up questions', () => {
   });
 });
 
-describe('Stocking Up', () => {
+describe('Christmas Family Feud', () => {
   it('splits six players 3v3, keeps the answers secret, and only the player up can guess', () => {
     const h = game();
     expect(h.s.teams.map((t) => t.length)).toEqual([3, 3]);

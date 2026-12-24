@@ -66,7 +66,7 @@ export function gameById(id: string | null | undefined): GameModule | undefined 
   return GAMES.find((g) => g.logic.id === id);
 }
 
-/** Several players can share a phone in this game. (Poster Child has just the one phone anyway.) */
+/** Several players can share a phone in this game. (Pictionary has just the one phone anyway.) */
 export const canShare = (mod: GameModule): boolean => !!mod.views.share || mod.logic.id === 'poster';
 
 /** Who plays this game: everyone seated, minus bots and names on a shared phone where the game can't have them. */

@@ -85,7 +85,7 @@ const hostView: GameViews['host'] = {
     if (p.phase === 'teams') {
       c.sfx.whoosh();
       el.innerHTML = `<div class="su-tv intro">
-        <h1 class="title-l">🧦 Stocking Up</h1>
+        <h1 class="title-l">🧦 Christmas Family Feud</h1>
         <div class="su-intro">${panel(P, p, 0)}${panel(P, p, 1)}</div>
         <ol class="rules small-rules">
           <li>Five stockings hide five popular answers. Teams <b>take turns</b> to guess one.</li>
