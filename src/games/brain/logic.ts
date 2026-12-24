@@ -17,6 +17,7 @@ import { displayMs, inputDeadline } from '../../core/game';
 import { censor } from '../../core/profanity';
 import { shuffle } from '../../core/rng';
 import { norm } from '../echo/logic';
+import { loadSeen, saveSeen } from '../oddone/seen';
 import content from './content.json';
 
 export const OPEN = content.open as string[];
@@ -111,6 +112,11 @@ export function sameAnswer(a: string, b: string): boolean {
   return Math.max(x.length, y.length) >= 7 && x[0] === y[0] && !/\d/.test(x + y) && oneSlip(x, y);
 }
 
+/** Prompts in a random order, but any already asked go last, longest ago first. */
+export function freshFirst(prompts: string[], seen: string[], rand: () => number): string[] {
+  return shuffle(prompts, rand).sort((a, b) => seen.lastIndexOf(a) - seen.lastIndexOf(b));
+}
+
 // ---- Teams -------------------------------------------------------------------
 /** Deal players into pairs; an odd one out makes the last team a trio. */
 export function deal(keys: string[]): string[][] {
@@ -150,6 +156,8 @@ function toAnswer(s: BrainState, round: number, ctx: GameCtx): void {
   s.round = round;
   s.last = ctx.now - s.startedAt >= LAST_ROUND_AFTER_MS || round === s.prompts.length - 1;
   s.phase = 'answer';
+  const { text } = s.prompts[round];
+  saveSeen([...loadSeen('brain').filter((x) => x !== text), text], 'brain');
   s.answers = {};
   s.shown = 0;
   s.match = s.teams.map(() => false);
@@ -227,8 +235,9 @@ export const brainLogic: GameLogic<BrainState> = {
 
   setup(players, ctx) {
     const teams = deal(shuffle(players, ctx.rand).map((p) => p.key));
-    const open = shuffle(OPEN, ctx.rand);
-    const duo = shuffle(DUO, ctx.rand);
+    const seen = loadSeen('brain');
+    const open = freshFirst(OPEN, seen, ctx.rand);
+    const duo = freshFirst(DUO, seen, ctx.rand);
     return {
       seats: players,
       teams,

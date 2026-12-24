@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { GameCtx } from '../src/core/game';
 import { mulberry32 } from '../src/core/rng';
-import { DUO, DUO_POINTS, OPEN, OPEN_POINTS, WIN_BONUS, brainLogic as B, pairOf, sameAnswer } from '../src/games/brain/logic';
+import { DUO, DUO_POINTS, OPEN, OPEN_POINTS, WIN_BONUS, brainLogic as B, freshFirst, pairOf, sameAnswer } from '../src/games/brain/logic';
 
 function harness(n = 6, timer: GameCtx['timer'] = 'normal') {
   const seats = 'abcdefgh'.slice(0, n).split('').map((key) => ({ key, name: key }));
@@ -37,6 +37,13 @@ describe('Same Brain', () => {
     const texts = harness().s.prompts.map((p) => p.text);
     expect(texts.every(Boolean)).toBe(true);
     expect(new Set(texts).size).toBe(texts.length);
+  });
+
+  it('asks everything once before repeating, then the longest-unseen first', () => {
+    const seen = [OPEN[5], OPEN[2], OPEN[9]];
+    const order = freshFirst(OPEN, seen, mulberry32(1));
+    expect(order.slice(-3)).toEqual(seen);
+    expect(new Set(order).size).toBe(OPEN.length);
   });
 
   it('matches the same answer written differently, and leaves judgement calls to the table', () => {
