@@ -84,7 +84,7 @@ export const mostViews: GameViews = {
       if (p.phase === 'intro') {
         c.sfx.whoosh();
         el.innerHTML = `<div class="intro">
-          <div class="intro-badge">👉</div>
+          <div class="intro-badge">🎅</div>
           <h1 class="title-l">Most Likely To</h1>
           <ol class="rules"><li>Secretly pick who fits the prompt best. Yes, you can pick yourself.</li><li>Match the most popular pick for <b>${MATCH_POINTS}</b>, or <b>${TIE_POINTS}</b> if it's a tie.</li><li>Whoever gets picked has a minute to <b>defend themselves</b>.</li><li>If the table buys it, they get <b>${DEFENCE_POINTS}</b>.</li><li>We play for about 20 minutes. Most points wins.</li></ol>
         </div>`;

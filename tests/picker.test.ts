@@ -12,4 +12,9 @@ describe('game picker order', () => {
     const ids = GAMES.map((g) => g.logic.id);
     expect(new Set(ids).size).toBe(ids.length);
   });
+
+  it('dresses only the Christmas 2026 games for Christmas', () => {
+    const festive = GAMES.filter((g) => g.festive).map((g) => g.logic.id);
+    expect(festive.sort()).toEqual(['brain', 'halls', 'majority', 'most', 'oddone', 'poster', 'stocking']);
+  });
 });

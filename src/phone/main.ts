@@ -9,6 +9,7 @@
  */
 import '../styles/base.css';
 import '../styles/phone.css';
+import '../styles/festive.css';
 import type { PhoneViewCtx, View } from '../core/game';
 import { type HostMsg, type PhoneMsg, type StatePayload, type VipAction, isRoomCode, normalizeRoomCode, pidKey, wire } from '../core/protocol';
 import { NAME_MAX, type Player, cleanName, standings } from '../core/room';
@@ -19,6 +20,7 @@ import { avatar, color } from '../ui/avatars';
 import { lookAtTv } from '../ui/common';
 import { clock } from '../ui/components';
 import { el, esc, store } from '../ui/dom';
+import { dressUp } from '../ui/festive';
 import { BUILD } from '../core/build';
 
 /**
@@ -102,6 +104,7 @@ function clearSession(): void {
 
 // ---- Join screen ---------------------------------------------------------------
 function showJoin(err = '', room = ''): void {
+  dressUp();
   app.innerHTML = '';
   const form = el('form', 'screen join');
   form.innerHTML = `<div class="logo-big">◆</div><h1>Game Night <b>Pack</b></h1><p class="muted">Join the game on the TV</p>`;
@@ -205,6 +208,7 @@ function play(room: string, myName: string): void {
       return;
     }
     const r = st.room;
+    dressUp(r);
     me = r.players.find((p) => p.key === myKeyGuess());
     if (!me) {
       top.innerHTML = `<span class="muted">Room ${room}</span>`;

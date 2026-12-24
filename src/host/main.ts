@@ -5,6 +5,7 @@
  */
 import '../styles/base.css';
 import '../styles/tv.css';
+import '../styles/festive.css';
 import QRCode from 'qrcode';
 import type { GameCtx, GameModule, View, HostViewCtx } from '../core/game';
 import { type HostMsg, type PhoneMsg, type StatePayload, type VipAction, isRoomCode, makeRoomCode, normalizeRoomCode, pidKey, wire } from '../core/protocol';
@@ -36,6 +37,7 @@ import { trackPresence } from '../net/presence';
 import { type Transport, createTransport, hasSupabase } from '../net/transport';
 import { avatar, color } from '../ui/avatars';
 import { el, esc, fitStage, store } from '../ui/dom';
+import { dressUp } from '../ui/festive';
 import { Sfx } from '../ui/sfx';
 import { clock } from '../ui/components';
 
@@ -382,6 +384,7 @@ let live = false;
 
 function render(p: StatePayload): void {
   renderCorner();
+  dressUp(room.pub);
   const ph = room.pub.phase;
   if (ph === 'game' && game) {
     const view = game.mod.views.host;

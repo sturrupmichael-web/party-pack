@@ -6,7 +6,7 @@ import { pickList, sentScreen, textForm } from '../../ui/components';
 import { esc } from '../../ui/dom';
 import { ANSWER_MAX, DUO_POINTS, OPEN_POINTS, WIN_BONUS, tierFor } from './logic';
 
-const TEAM_COLORS = ['#4cc9f0', '#ff8c42', '#a3e635', '#f15bb5'];
+const TEAM_COLORS = ['#ff6b6b', '#5fd98f', '#ffd166', '#8fd3ff'];
 const tc = (t: number) => TEAM_COLORS[t % TEAM_COLORS.length];
 
 const who = (P: Player[], k: string) => P.find((p) => p.key === k);

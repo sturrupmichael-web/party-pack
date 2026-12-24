@@ -118,6 +118,8 @@ export interface GameModule {
   available: boolean;
   /** Goes to the top of the picker with a NEW label. Remove once it's old news. */
   isNew?: boolean;
+  /** Christmas look: a dark green or dark red page with lights and snow (styles/festive.css). */
+  festive?: 'pine' | 'berry';
 }
 
 // ---- Timer presets --------------------------------------------------------
