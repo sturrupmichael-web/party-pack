@@ -45,3 +45,11 @@ mark.clue::after { content: attr(data-n); position: absolute; top: -.85em; right
 @keyframes slide-in { from { transform: translateY(40px) rotate(-1deg); opacity: 0; } }
 .slide-in { animation: slide-in .5s cubic-bezier(.2,.9,.3,1.1) both; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition: none !important; } }
+
+/* On/off switch: a button with role="switch" and an empty <i> for the slider. */
+.switch { display: inline-flex; align-items: center; gap: .6em; padding: .3em 0; border: 0; background: none; color: var(--muted); font-weight: 700; cursor: pointer; }
+.switch i { flex: none; position: relative; width: 2.6em; height: 1.4em; border-radius: 99px; background: var(--line); transition: background .15s; }
+.switch i::after { content: ''; position: absolute; left: .2em; top: .2em; width: 1em; height: 1em; border-radius: 50%; background: #fff; transition: transform .15s; }
+.switch[aria-checked=true] { color: var(--ink); }
+.switch[aria-checked=true] i { background: var(--good); }
+.switch[aria-checked=true] i::after { transform: translateX(1.2em); }

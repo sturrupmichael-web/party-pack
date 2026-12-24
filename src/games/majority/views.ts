@@ -6,7 +6,7 @@ import { sentScreen, textForm } from '../../ui/components';
 import { esc } from '../../ui/dom';
 import { ANSWER_MAX, DOUBLE_ROUNDS, STRIKES, TEAM_NAMES, WIN_BONUS } from './logic';
 
-export const TEAM_COLORS = ['#ffd166', '#ff5d8f'];
+export const TEAM_COLORS = ['#ffd166', '#ff6b6b'];
 const who = (P: Player[], k: string | null | undefined) => P.find((p) => p.key === k);
 const nameOf = (P: Player[], k: string | null | undefined) => esc(who(P, k)?.name ?? 'Someone');
 const teamOf = (pub: any, k: string): 0 | 1 => (pub.teams[1].includes(k) ? 1 : 0);

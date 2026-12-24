@@ -332,10 +332,7 @@ body.tv { overflow: hidden; background: radial-gradient(ellipse at 50% 0%, #2a1d
 .dr-wait { grid-column: 1 / -1; display: grid; place-items: center; font-size: 40px; color: var(--muted); }
 .dr-foot { min-height: 50px; text-align: center; font-size: 34px; font-weight: 800; }
 
-/* Christmas Family Feud: the whole TV turns into a dark green Christmas living room. */
-body.tv:has(.su-tv) { --bg: #0b231c; --bg2: #12352a; --panel: #1a4537; --line: #2f6b56; --muted: #a9cbbd; background: radial-gradient(ellipse at 50% 0%, #1d5a45 0%, var(--bg) 65%) fixed, var(--bg); }
-body.tv:has(.su-tv) .stage::before { opacity: .5; background-image: radial-gradient(circle, #fff 2px, transparent 3px), radial-gradient(circle, #fff 1.5px, transparent 2.5px); background-size: 190px 170px, 130px 210px; background-position: 0 0, 60px 90px; animation: su-snow 24s linear infinite; }
-@keyframes su-snow { to { background-position: 0 1020px, 60px 1350px; } }
+/* Christmas Family Feud */
 .su-screen { height: 100%; display: grid; grid-template-columns: 276px 1fr 276px; gap: 24px; }
 .su-side { padding-top: 12px; }
 .su-team { background: var(--bg2); border: 4px solid var(--line); border-top: 14px solid var(--tc); border-radius: 24px; padding: 18px; transition: box-shadow .2s, border-color .2s; }
@@ -663,3 +660,12 @@ body.tv:has(.su-tv) .stage::before { opacity: .5; background-image: radial-gradi
 /* Names on somebody else's phone */
 .slot .crown.on { color: var(--blue); max-width: 92%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .join-panel .join-tip { font-size: 22px; color: var(--muted); margin: 18px 0 0; }
+
+/* Older games are hidden behind a switch; with only the new ones showing, the cards get more room. */
+.lobby-right h2 .switch { margin-left: auto; font-size: 24px; }
+.gcards:not(:has(> :nth-child(9))) { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.gcards:not(:has(> :nth-child(9))) .gcard { height: 190px; padding: 14px 16px; grid-template-columns: 56px minmax(0, 1fr); column-gap: 12px; }
+.gcards:not(:has(> :nth-child(9))) .gcard .gi { font-size: 44px; }
+.gcards:not(:has(> :nth-child(9))) .gcard b { font-size: 27px; line-height: 1.1; white-space: normal; }
+.gcards:not(:has(> :nth-child(9))) .gcard small { font-size: 20px; margin-top: 4px; }
+.gcards:not(:has(> :nth-child(9))) .gcard em { font-size: 18px; }

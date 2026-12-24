@@ -5,6 +5,7 @@
  */
 import '../styles/base.css';
 import '../styles/tv.css';
+import '../styles/festive.css';
 import QRCode from 'qrcode';
 import type { GameCtx, GameModule, View, HostViewCtx } from '../core/game';
 import { type HostMsg, type PhoneMsg, type StatePayload, type VipAction, isRoomCode, makeRoomCode, normalizeRoomCode, pidKey, wire } from '../core/protocol';
@@ -35,11 +36,12 @@ import {
 import { phoneOf } from '../core/share';
 import { BUILD } from '../core/build';
 import { mulberry32 } from '../core/rng';
-import { GAMES, canShare, gameById, seatsFor } from '../games';
+import { GAMES, canShare, gameById, pickerGames, seatsFor, shownPick } from '../games';
 import { trackPresence } from '../net/presence';
 import { type Transport, createTransport, hasSupabase } from '../net/transport';
 import { avatar, color } from '../ui/avatars';
 import { el, esc, fitStage, store } from '../ui/dom';
+import { dressUp } from '../ui/festive';
 import { Sfx } from '../ui/sfx';
 import { clock } from '../ui/components';
 
@@ -321,6 +323,11 @@ function doAction(a: VipAction, fromKey?: string): void {
     case 'menu':
       if (room.pub.phase !== 'lobby') toLobby();
       return;
+    case 'older':
+      if (room.pub.phase !== 'lobby') return;
+      room.pub.settings.older = a.on === true;
+      room.pub.picked = shownPick(room.pub.picked, room.pub.settings.older);
+      return broadcast();
     case 'addBot':
       if (room.pub.phase !== 'lobby') return;
       if (!addBot(room, Date.now())) return say('All 8 seats are taken.');
@@ -387,10 +394,11 @@ document.addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement) return;
   const ph = room.pub.phase;
   if (ph === 'lobby' && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
-    const i = GAMES.findIndex((g) => g.logic.id === room.pub.picked);
-    const n = GAMES.length;
+    const list = pickerGames(room.pub.settings.older);
+    const i = list.findIndex((g) => g.logic.id === room.pub.picked);
+    const n = list.length;
     const j = (i + (e.key === 'ArrowRight' ? 1 : n - 1)) % n;
-    doAction({ act: 'pick', gameId: GAMES[j].logic.id });
+    doAction({ act: 'pick', gameId: list[j].logic.id });
   } else if (e.key === 'Enter' || e.key === ' ') {
     e.preventDefault();
     doAction({ act: 'start' });
@@ -412,6 +420,7 @@ let live = false;
 
 function render(p: StatePayload): void {
   renderCorner();
+  dressUp(room.pub);
   const ph = room.pub.phase;
   if (ph === 'game' && game) {
     const view = game.mod.views.host;
@@ -466,7 +475,8 @@ function renderLobby(): void {
   const aud = room.pub.players.filter((p) => p.role === 'audience');
   const slots = Array.from({ length: 8 }, (_, i) => playerSlot(players[i])).join('');
   const picked = gameById(room.pub.picked) ?? GAMES[0];
-  const cards = GAMES.map((g) => {
+  const older = !!room.pub.settings.older;
+  const cards = pickerGames(older).map((g) => {
     const on = g.logic.id === picked.logic.id;
     return `<button class="gcard ${on ? 'on' : ''} ${g.available ? '' : 'soon'}" data-game="${g.logic.id}" style="--ac:${g.accent}">
       <span class="gi">${g.icon}${g.isNew ? '<i class="new">NEW</i>' : ''}</span><b>${esc(g.logic.title)}</b><small>${esc(g.logic.tagline)}</small>
@@ -501,7 +511,7 @@ function renderLobby(): void {
       <h2>Players <span class="muted">${players.length}/8</span>${aud.length ? ` <span class="aud">+ ${aud.length} in the audience</span>` : ''}
         <span class="bot-ctl"><button class="btn small" data-act="addBot" ${players.length >= 8 ? 'disabled' : ''}>🤖 Add bot</button>${nBots ? '<button class="btn small" data-act="removeBot">Remove bot</button>' : ''}</span></h2>
       <div class="slots">${slots}</div>
-      <h2>Pick a game</h2>
+      <h2>Pick a game <button class="switch" role="switch" aria-checked="${older}" data-act="older">Show older games<i></i></button></h2>
       <div class="gcards">${cards}</div>
       <div class="lobby-go">
         <span class="muted">${vip ? `<b style="color:${color(vip.look)}">👑 ${esc(vip.name)}</b> picks and starts on their phone, or use <kbd>←</kbd> <kbd>→</kbd> and <kbd>Enter</kbd>` : 'The first player to join is the VIP and runs the show.'}</span>
@@ -511,6 +521,7 @@ function renderLobby(): void {
   </div>`;
   main.querySelectorAll<HTMLButtonElement>('[data-game]').forEach((b) => b.addEventListener('click', () => doAction({ act: 'pick', gameId: b.dataset.game! })));
   main.querySelector('[data-act=start]')?.addEventListener('click', () => doAction({ act: 'start' }));
+  main.querySelector('[data-act=older]')?.addEventListener('click', () => doAction({ act: 'older', on: !older }));
   main.querySelector('[data-act=addBot]')?.addEventListener('click', () => doAction({ act: 'addBot' }));
   main.querySelector('[data-act=removeBot]')?.addEventListener('click', () => doAction({ act: 'removeBot' }));
   footer.innerHTML = '';
@@ -671,6 +682,7 @@ async function boot(): Promise<void> {
   const want = normalizeRoomCode(params.get('room') ?? '');
   if (saved && (!want || want === saved.room.pub.room)) {
     room = saved.room;
+    room.pub.picked = shownPick(room.pub.picked, room.pub.settings.older);
     for (const p of room.pub.players) p.connected = false;
     room.lastSeen = {};
     const g = saved.game as { id: string; state: unknown } | null;

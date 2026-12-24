@@ -87,7 +87,8 @@ src/core/room.ts       Players, VIP, audience, rejoin, kick, scores (pure, unit 
 src/core/game.ts       The game interface, timer presets
 src/core/share.ts       Shared phones: who's on which, dealing teams around them, extra time (unit tested)
 src/core/profanity.ts  The name/answer filter
-src/games/index.ts     The game list (picker order; `isNew: true` puts a game on top with a NEW label)
+src/games/index.ts     The game list (picker order; `isNew: true` puts a game on top with a NEW label, and games without it stay hidden until "Show older games" is switched on;
+                         `festive: 'pine' | 'berry'` gives it the Christmas look in src/styles/festive.css; drop the flag to undress it)
 src/games/<game>/      logic.ts (pure state machine), views.ts (TV + phone), content.json
 src/host/main.ts       The TV shell: lobby, picker, settings, results, timer ring
 src/phone/main.ts      The phone shell: join, reconnect, VIP menu, "Look at the TV!"

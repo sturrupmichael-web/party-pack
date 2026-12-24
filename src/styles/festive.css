@@ -1,0 +1,75 @@
+/*
+ * The Christmas look, for games with a `festive` palette (games/index.ts). ui/festive.ts
+ * puts data-festive on <body> while such a game or its results are on screen. Most of it
+ * is just new values for the shared colours, so any screen built from those joins in.
+ * Loaded after tv.css / phone.css on both pages.
+ */
+[data-festive] {
+  --glow: #1d5a45;
+  --candy: repeating-linear-gradient(-45deg, #d42f3c 0 14px, #fff 14px 28px);
+  --lights-a: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='36' viewBox='0 0 320 36'%3E%3Cpath d='M0 2Q80 20 160 2Q240 20 320 2' fill='none' stroke='%2307140f' stroke-width='3'/%3E%3Ccircle cx='30' cy='18' r='13' fill='%23ff5a5f' opacity='.25'/%3E%3Crect x='27' y='7' width='6' height='5' fill='%2307140f'/%3E%3Cellipse cx='30' cy='18' rx='6' ry='8.5' fill='%23ff5a5f'/%3E%3Ccircle cx='130' cy='18' r='13' fill='%23ffd166' opacity='.25'/%3E%3Crect x='127' y='7' width='6' height='5' fill='%2307140f'/%3E%3Cellipse cx='130' cy='18' rx='6' ry='8.5' fill='%23ffd166'/%3E%3Ccircle cx='230' cy='20' r='13' fill='%235fd98f' opacity='.25'/%3E%3Crect x='227' y='9' width='6' height='5' fill='%2307140f'/%3E%3Cellipse cx='230' cy='20' rx='6' ry='8.5' fill='%235fd98f'/%3E%3C/svg%3E");
+  --lights-b: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='36' viewBox='0 0 320 36'%3E%3Ccircle cx='80' cy='21' r='13' fill='%235fd98f' opacity='.25'/%3E%3Crect x='77' y='10' width='6' height='5' fill='%2307140f'/%3E%3Cellipse cx='80' cy='21' rx='6' ry='8.5' fill='%235fd98f'/%3E%3Ccircle cx='180' cy='18' r='13' fill='%23ff5a5f' opacity='.25'/%3E%3Crect x='177' y='7' width='6' height='5' fill='%2307140f'/%3E%3Cellipse cx='180' cy='18' rx='6' ry='8.5' fill='%23ff5a5f'/%3E%3Ccircle cx='285' cy='18' r='13' fill='%23ffd166' opacity='.25'/%3E%3Crect x='282' y='7' width='6' height='5' fill='%2307140f'/%3E%3Cellipse cx='285' cy='18' rx='6' ry='8.5' fill='%23ffd166'/%3E%3C/svg%3E");
+  --snow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='540' fill='%23fff'%3E%3Ccircle cx='250' cy='283' r='4' opacity='.7'/%3E%3Ccircle cx='187' cy='154' r='3' opacity='.35'/%3E%3Ccircle cx='199' cy='502' r='2' opacity='.7'/%3E%3Ccircle cx='422' cy='479' r='4' opacity='.35'/%3E%3Ccircle cx='293' cy='9' r='4' opacity='.35'/%3E%3Ccircle cx='233' cy='384' r='2' opacity='.5'/%3E%3Ccircle cx='471' cy='223' r='1.5' opacity='.7'/%3E%3Ccircle cx='427' cy='212' r='1.5' opacity='.7'/%3E%3Ccircle cx='359' cy='353' r='3' opacity='.35'/%3E%3Ccircle cx='17' cy='70' r='4' opacity='.35'/%3E%3Ccircle cx='54' cy='441' r='3' opacity='.35'/%3E%3Ccircle cx='346' cy='441' r='2' opacity='.7'/%3E%3Ccircle cx='168' cy='175' r='1.5' opacity='.7'/%3E%3Ccircle cx='95' cy='527' r='1.5' opacity='.5'/%3E%3Ccircle cx='319' cy='436' r='4' opacity='.5'/%3E%3Ccircle cx='252' cy='401' r='4' opacity='.35'/%3E%3Ccircle cx='336' cy='92' r='2' opacity='.7'/%3E%3Ccircle cx='141' cy='372' r='2' opacity='.7'/%3E%3Ccircle cx='205' cy='325' r='1.5' opacity='.5'/%3E%3Ccircle cx='128' cy='351' r='2' opacity='.5'/%3E%3Ccircle cx='269' cy='520' r='2' opacity='.35'/%3E%3Ccircle cx='203' cy='448' r='1.5' opacity='.7'/%3E%3C/svg%3E");
+  --woods: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1920' height='220' viewBox='0 0 1920 220'%3E%3Cpath d='M60 70L77 124H43ZM60 100L84 156H36ZM60 130L91 190H29ZM130 116L141 152H119ZM130 136L146 174H114ZM130 156L151 196H109ZM250 91L264 134H236ZM250 115L269 159H231ZM250 138L275 186H225ZM330 50L350 113H310ZM330 85L358 151H302ZM330 120L366 190H294ZM420 126L430 158H410ZM420 144L434 176H406ZM420 161L438 196H402ZM700 121L711 155H689ZM700 140L715 175H685ZM700 158L720 196H680ZM1230 116L1241 152H1219ZM1230 136L1246 174H1214ZM1230 156L1251 196H1209ZM1480 115L1491 149H1469ZM1480 134L1495 169H1465ZM1480 152L1500 190H1460ZM1590 62L1609 120H1571ZM1590 94L1616 156H1564ZM1590 127L1624 192H1556ZM1680 100L1693 140H1667ZM1680 122L1698 165H1662ZM1680 145L1703 190H1657ZM1780 36L1801 104H1759ZM1780 74L1810 144H1750ZM1780 111L1819 186H1741ZM1870 107L1882 145H1858ZM1870 128L1887 168H1853ZM1870 150L1892 192H1848ZM0 178Q240 140 520 178T1060 176T1500 172T1920 160V220H0Z'/%3E%3C/svg%3E");
+}
+[data-festive=pine] { --bg: #0b231c; --bg2: #12352a; --panel: #1a4537; --line: #2f6b56; --muted: #a9cbbd; --bad: #ff6474; }
+[data-festive=berry] { --bg: #2a0810; --bg2: #46111c; --panel: #5c1826; --line: #8c3143; --muted: #e6b9bd; --bad: #ff6474; --glow: #7d1a2a; }
+
+/* ---- TV ---- */
+body.tv[data-festive] { background: radial-gradient(ellipse at 50% 0%, var(--glow) 0%, var(--bg) 68%) fixed, var(--bg); }
+/* Falling snow: one 540px tile of slack above the screen, sliding down by exactly one tile. */
+.tv[data-festive] .stage::before { inset: -540px 0 0; opacity: .55; background: var(--snow); animation: snowfall 26s linear infinite; }
+@keyframes snowfall { to { transform: translateY(540px); } }
+/* Snowy hills and fir trees along the bottom, behind everything. */
+.tv[data-festive] .stage::after { content: ''; position: absolute; z-index: -1; left: 0; right: 0; bottom: 0; height: 220px; background: var(--line); opacity: .4; -webkit-mask: var(--woods) bottom / 100% 100% no-repeat; mask: var(--woods) bottom / 100% 100% no-repeat; pointer-events: none; }
+/* Two strings of bulbs that take turns glowing. */
+.tv[data-festive] .tv-head::before, .tv[data-festive] .tv-head::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 36px; background: var(--lights-a) repeat-x; animation: twinkle 3s ease-in-out infinite; pointer-events: none; }
+.tv[data-festive] .tv-head::after { background-image: var(--lights-b); animation-delay: -1.5s; }
+@keyframes twinkle { 50% { opacity: .55; } }
+
+/* Most Likely To: a Santa hat for whoever got picked. */
+.tv[data-festive] .ml-card { position: relative; }
+.tv[data-festive] .ml-card.top::before { content: ''; position: absolute; left: calc(50% - 52px); top: -22px; width: 104px; height: 73px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 70'%3E%3Cpath d='M14 56C18 20 48 2 84 22L90 40L70 34Q80 44 82 56Z' fill='%23e0303c'/%3E%3Crect x='6' y='50' width='82' height='17' rx='8.5' fill='%23fff'/%3E%3Ccircle cx='90' cy='42' r='9' fill='%23fff'/%3E%3C/svg%3E") center / contain no-repeat; transform: rotate(-8deg); }
+
+/* Odd One In: answers on gift tags. */
+.tv[data-festive] .oo-card { position: relative; background: #fffaf0; }
+.tv[data-festive] .oo-card::after { content: ''; position: absolute; right: 18px; top: 16px; width: 34px; height: 34px; border-radius: 50%; background: var(--bg); border: 6px solid #e0a526; }
+.tv[data-festive] .oo-name { color: #7a4a50; padding-right: 48px; }
+.tv[data-festive] .oo-card i { color: #94686d; }
+
+/* Same Brain: each pair is an ornament hanging from the tree. */
+.tv[data-festive] .sb-card { position: relative; }
+.tv[data-festive] .sb-card::before { content: ''; position: absolute; left: calc(50% - 34px); top: -36px; width: 68px; height: 24px; border-radius: 8px 8px 0 0; background: repeating-linear-gradient(90deg, #e0a526 0 9px, #ffd877 9px 17px); }
+.tv[data-festive] .sb-card::after { content: ''; position: absolute; left: calc(50% - 14px); top: -58px; width: 28px; height: 28px; border: 5px solid #e0a526; border-bottom: 0; border-radius: 14px 14px 0 0; }
+.tv[data-festive] .sb-ans { background: #fffaf0; }
+.tv[data-festive] .sb-card.shut .sb-ans { background: var(--panel); }
+.tv[data-festive] .sb-ans i, .tv[data-festive] .sb-ans small { color: #4f6b5e; }
+
+/* Family Feud: unopened answers are wrapped presents. */
+.tv[data-festive] .mj-tile:not(.open) { --wrap: #b3263a; border-color: transparent; background: linear-gradient(90deg, transparent calc(50% - 13px), #ffd877 0 calc(50% + 13px), transparent 0), linear-gradient(transparent calc(50% - 13px), #ffd877 0 calc(50% + 13px), transparent 0), var(--wrap); }
+.tv[data-festive] .mj-tile:not(.open):nth-child(even) { --wrap: #23805a; }
+.tv[data-festive] .mj-tile:not(.open) i { background: #fffaf0; color: #0b231c; box-shadow: 0 0 0 6px #ffd877; }
+
+.tv[data-festive] .mj-strikes span.on { background: #d42f3c; border-color: #d42f3c; }
+
+/* Pictionary: candy-cane tape, and ink that suits the page. */
+.tv[data-festive] .pc-sheet { color: #35101a; }
+.tv[data-festive] .pc-sheet::before, .tv[data-festive] .pc-sheet::after { background: var(--candy); }
+.tv[data-festive] .pc-sheet .kicker, .tv[data-festive] .pc-was, .tv[data-festive] .pc-kit, .tv[data-festive] .pc-awards small { color: #1f6b4a; }
+.tv[data-festive] .pc-hint span { border-color: #1f6b4a; }
+.tv[data-festive] .pc-clock:not(.urgent) { color: #17573c; }
+
+/* ---- Phone ---- */
+body.phone[data-festive] { background: var(--bg); }
+.phone[data-festive] .cover { background: color-mix(in srgb, var(--bg) 96%, transparent); }
+.phone[data-festive] .body { isolation: isolate; --dim: color-mix(in srgb, var(--bg) 60%, transparent); background: linear-gradient(var(--dim), var(--dim)), var(--snow), radial-gradient(ellipse at 50% 0%, var(--glow) 0%, transparent 70%); }
+/* Lights fit in the 20px every screen leaves at the top; trees sit behind the content. */
+.phone[data-festive] .body::before { content: ''; position: absolute; z-index: 1; left: 0; right: 0; top: 0; height: 18px; background: var(--lights-b) 0 0 / 160px 18px repeat-x, var(--lights-a) 0 0 / 160px 18px repeat-x; pointer-events: none; }
+.phone[data-festive] .body::after { content: ''; position: absolute; z-index: -1; left: 0; right: 0; bottom: 0; height: 110px; background: var(--line); opacity: .4; -webkit-mask: var(--woods) 0 100% / auto 100% no-repeat; mask: var(--woods) 0 100% / auto 100% no-repeat; pointer-events: none; }
+/* Shared phones: keep the player's name clear of the lights. */
+.phone[data-festive] .share-who { padding-top: 22px; }
+.phone[data-festive] .choice.bad { background: #d42f3c; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tv[data-festive] .stage::before, .tv[data-festive] .tv-head::before, .tv[data-festive] .tv-head::after { animation: none; }
+}
