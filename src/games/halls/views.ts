@@ -165,7 +165,8 @@ const host: GameViews['host'] = {
 
 // ---- Phone -----------------------------------------------------------------------
 /** The input we last sent and when, so one that got lost can be sent again. */
-let sent = { step: -1, data: null as any, at: 0 };
+let sent = { key: '', step: -1, data: null as any, at: 0 };
+const sentHere = (c: PhoneViewCtx) => sent.step === c.pub.step && sent.key === c.me.key;
 
 /** The TV has our answer or bet for this step. (Anything else moves the game to a new step.) */
 const landed = (c: PhoneViewCtx) => (c.pub.phase === 'bet' ? c.priv.bet !== null : c.pub.phase === 'final' ? c.priv.sent !== null : false);
@@ -183,7 +184,7 @@ const phone: GameViews['phone'] = {
     const p = c.pub;
     const me = c.priv;
     if (p.phase === 'teams') return `teams:${c.me.vip}:${JSON.stringify(p.teams)}`;
-    return `${p.step}:${me?.up}:${sent.step === p.step}:${me?.bet}:${me?.sent}`;
+    return `${p.step}:${me?.up}:${sentHere(c)}:${me?.bet}:${me?.sent}`;
   },
   mount(el, c) {
     const p = c.pub;
@@ -197,10 +198,10 @@ const phone: GameViews['phone'] = {
     const send = (data: Record<string, unknown>) => {
       const full = { ...data, step: p.step };
       c.send(full);
-      sent = { step: p.step, data: full, at: Date.now() };
+      sent = { key: c.me.key, step: p.step, data: full, at: Date.now() };
       phone.mount(el, c);
     };
-    const waiting = sent.step === p.step;
+    const waiting = sentHere(c);
     /** Whoever on our team is up. */
     const lead = (p.up as string[]).find((k) => p.teams[t].includes(k));
 
@@ -208,7 +209,7 @@ const phone: GameViews['phone'] = {
       const other = p.teams.length === 2 ? 3 : 2;
       el.innerHTML = `<div class="screen center"><p class="kicker">You're on team</p><h1 class="big bh-mine">${TEAM_NAMES[t]}</h1>
         <div class="bh-faces">${mates.map((k) => face(P, k, 80)).join('')}</div><p>with ${names}</p>
-        ${c.me.vip ? `<button class="btn big" data-t="shuffle">🔀 Shuffle teams</button>${p.teamLimit > 2 ? `<button class="btn big" data-t="teams">Make it ${other} teams</button>` : ''}<button class="btn primary huge" data-t="go">Start</button>` : '<p class="muted">The VIP can change the teams.</p>'}</div>`;
+        ${c.me.vip ? `${p.fixed ? '' : '<button class="btn big" data-t="shuffle">🔀 Shuffle teams</button>'}${p.teamLimit > 2 && !p.fixed ? `<button class="btn big" data-t="teams">Make it ${other} teams</button>` : ''}<button class="btn primary huge" data-t="go">Start</button>` : `<p class="muted">${p.fixed ? 'One phone per team. Nice.' : 'The VIP can change the teams.'}</p>`}</div>`;
       el.querySelectorAll<HTMLButtonElement>('[data-t]').forEach((b) => b.addEventListener('click', () => c.send({ t: b.dataset.t, n: other, step: p.step })));
       return;
     }
@@ -278,7 +279,7 @@ const phone: GameViews['phone'] = {
     const p = c.pub;
     if (!c.priv || c.priv.team === null) return;
     if (p.phase === 'reveal' || p.phase === 'finalReveal') return toldPhone(el, c);
-    if (sent.step !== p.step || landed(c) || Date.now() - sent.at < 2000) return;
+    if (!sentHere(c) || landed(c) || Date.now() - sent.at < 2000) return;
     sent.at = Date.now();
     c.send(sent.data);
   },
@@ -304,4 +305,66 @@ function toldPhone(el: HTMLElement, c: PhoneViewCtx): void {
     el.querySelectorAll<HTMLButtonElement>('[data-team]').forEach((b) => b.addEventListener('click', () => c.send({ t: 'grant', team: Number(b.dataset.team), step: p.step })));
 }
 
-export const hallsViews: GameViews = { host, phone };
+const share: GameViews['share'] = ({ pub: p, priv, mine, players: P, send }) => {
+  const seated = mine.filter((k) => priv(k)?.team != null);
+  const teams = [...new Set(seated.map((k) => priv(k).team as number))].sort();
+  const oneTeam = teams.length === 1;
+  const toSend = (data: Record<string, unknown>, as: string[]) => send({ ...data, step: p.step }, as);
+
+  if (p.phase === 'teams' && !oneTeam) {
+    if (!who(P, mine[0])?.vip) return { do: 'tv', title: 'Find your team', sub: 'The teams are on the TV.' };
+    const n = p.teams.length === 2 ? 3 : 2;
+    return {
+      do: 'own',
+      html: `<div class="screen center"><h1 class="big">Happy with the teams?</h1><p class="muted">They're on the TV.</p><button class="btn big" data-t="shuffle">🔀 Shuffle teams</button>${p.teamLimit > 2 ? `<button class="btn big" data-t="teams">Make it ${n} teams</button>` : ''}<button class="btn primary huge" data-t="go">Start</button></div>`,
+      wire: (el) => el.querySelectorAll<HTMLButtonElement>('[data-t]').forEach((b) => b.addEventListener('click', () => toSend({ t: b.dataset.t, n }, [mine[0]]))),
+    };
+  }
+  if (p.phase === 'read' || p.phase === 'buzz' || p.phase === 'miss') {
+    const left = seated.filter((k) => !p.tries.some((x: any) => x.team === priv(k).team));
+    if (left.length) {
+      const open = p.phase === 'buzz';
+      return {
+        do: 'own',
+        html: `<div class="screen share-buzz"><p class="bh-ask">${esc(p.clue)}</p><p class="kicker center-t">${!open ? 'Wait for it…' : oneTeam ? 'Know it? Tap your name!' : 'Tap whoever shouts first!'}</p>
+          <div class="share-buzzers" style="--cols:${left.length > 3 ? 2 : 1}">${teams.map((t) => left.filter((k) => priv(k).team === t).map((k) => `<button data-k="${k}" style="${tc(t)}" ${open ? '' : 'disabled'}>${nameOf(P, k)}${oneTeam ? '' : `<small>${TEAM_NAMES[t]}</small>`}</button>`).join('')).join('')}</div></div>`,
+        // Stays live after a tap: if the message got lost, tapping again just works.
+        wire: (el) =>
+          el.querySelectorAll<HTMLButtonElement>('[data-k]').forEach((b) =>
+            b.addEventListener('pointerdown', () => {
+              buzz();
+              toSend({ t: 'buzz' }, [b.dataset.k!]);
+            }),
+          ),
+      };
+    }
+  }
+  const up = seated.filter((k) => priv(k).up && !(p.phase === 'bet' && priv(k).bet !== null) && !(p.phase === 'final' && priv(k).sent !== null));
+  // Bets and last answers are secret from the other teams, so with several on one phone they need a cover.
+  if (up.length) return { do: (p.phase === 'bet' || p.phase === 'final') && !oneTeam ? 'pass' : 'each', keys: up };
+  if (oneTeam) {
+    if (p.phase !== 'reveal' && p.phase !== 'finalReveal') return { do: 'as', key: seated[0] };
+  } else if (p.phase !== 'reveal' && p.phase !== 'finalReveal') return { do: 'tv' };
+
+  // After a clue: any miss the others could allow. The phone speaks for everyone on it.
+  const mineTry = oneTeam && (p.tries as any[]).find((x) => x.team === teams[0]);
+  const ok = mineTry && (mineTry.right || mineTry.granted);
+  const misses = (p.tries as any[]).filter((x) => !x.right && !x.granted && x.text && seated.some((k) => priv(k).team !== x.team));
+  return {
+    do: 'own',
+    html: `<div class="screen center bh-told"><p class="kicker">The answer</p><h1 class="big">${esc(p.answer)}</h1>
+      ${mineTry ? `<p class="bh-got ${ok ? 't-good' : 't-bad'}">${signed(mineTry.change)} for ${TEAM_NAMES[teams[0]]}</p>${ok ? '' : '<p class="muted">Close enough? Convince the other side to allow it.</p>'}` : ''}
+      ${misses
+        .map((x) => {
+          const voted = seated.some((k) => x.grants.includes(k));
+          return `<div class="bh-miss" style="${tc(x.team)}"><span>${TEAM_NAMES[x.team]}: “${esc(x.text)}”</span><button class="btn" data-team="${x.team}" ${voted ? 'disabled' : ''}>${voted ? 'You said yes' : oneTeam ? 'Give it to them' : 'Everyone agrees, give it to them'}</button></div>`;
+        })
+        .join('')}</div>`,
+    wire: (el) =>
+      el.querySelectorAll<HTMLButtonElement>('[data-team]').forEach((b) =>
+        b.addEventListener('click', () => toSend({ t: 'grant', team: Number(b.dataset.team) }, seated.filter((k) => priv(k).team !== Number(b.dataset.team)))),
+      ),
+  };
+};
+
+export const hallsViews: GameViews = { host, phone, share };

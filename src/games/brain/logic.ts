@@ -16,6 +16,7 @@ import type { GameCtx, GameLogic, Seat, TimerInfo, Who } from '../../core/game';
 import { displayMs, inputDeadline } from '../../core/game';
 import { censor } from '../../core/profanity';
 import { shuffle } from '../../core/rng';
+import { dealPairs, passMs } from '../../core/share';
 import { norm } from '../echo/logic';
 import { loadSeen, saveSeen } from '../oddone/seen';
 import content from './content.json';
@@ -118,14 +119,6 @@ export function freshFirst(prompts: string[], seen: string[], rand: () => number
 }
 
 // ---- Teams -------------------------------------------------------------------
-/** Deal players into pairs; an odd one out makes the last team a trio. */
-export function deal(keys: string[]): string[][] {
-  const teams: string[][] = [];
-  for (let i = 0; i + 1 < keys.length; i += 2) teams.push([keys[i], keys[i + 1]]);
-  if (keys.length % 2) teams[teams.length - 1].push(keys[keys.length - 1]);
-  return teams;
-}
-
 const teamOf = (s: BrainState, k: string): number => s.teams.findIndex((t) => t.includes(k));
 
 /** The two people answering for a team this round. A trio's odd one out shifts each cycle, so nobody misses every "which of you two". */
@@ -163,7 +156,8 @@ function toAnswer(s: BrainState, round: number, ctx: GameCtx): void {
   s.match = s.teams.map(() => false);
   s.cases = s.teams.map(() => null);
   s.ready = [];
-  s.timer = inputDeadline(s.prompts[round].duo ? 30_000 : 50_000, ctx);
+  const pass = (each: number) => passMs(s.seats, answering(s), each);
+  s.timer = inputDeadline(s.prompts[round].duo ? 30_000 + pass(12_000) : 50_000 + pass(25_000), ctx);
 }
 
 function toReveal(s: BrainState, ctx: GameCtx): void {
@@ -234,7 +228,7 @@ export const brainLogic: GameLogic<BrainState> = {
   maxPlayers: 8,
 
   setup(players, ctx) {
-    const teams = deal(shuffle(players, ctx.rand).map((p) => p.key));
+    const teams = dealPairs(players, ctx.rand);
     const seen = loadSeen('brain');
     const open = freshFirst(OPEN, seen, ctx.rand);
     const duo = freshFirst(DUO, seen, ctx.rand);
@@ -268,7 +262,7 @@ export const brainLogic: GameLogic<BrainState> = {
 
     // Only the VIP's phone shows these buttons.
     if (s.phase === 'teams') {
-      if (d.t === 'shuffle') s.teams = deal(shuffle(s.teams.flat(), ctx.rand));
+      if (d.t === 'shuffle') s.teams = dealPairs(s.seats, ctx.rand);
       else if (d.t === 'swap') {
         const a = teamOf(s, String(d.a));
         const b = teamOf(s, String(d.b));
@@ -293,7 +287,7 @@ export const brainLogic: GameLogic<BrainState> = {
     if (d.t === 'plead' && canPlead(s, me)) {
       s.cases[me] = { votes: {}, ok: null };
       // Leave the table time to hear them out.
-      const least = inputDeadline(45_000, ctx);
+      const least = inputDeadline(45_000 + passMs(s.seats, jurors(s, me, ctx.active), 5000), ctx);
       if (s.timer && least && s.timer.endsAt < least.endsAt) s.timer = least;
       return true;
     }

@@ -11,6 +11,7 @@ import type { GameCtx, GameLogic, Seat, TimerInfo, Who } from '../../core/game';
 import { displayMs, inputDeadline } from '../../core/game';
 import { censor } from '../../core/profanity';
 import { shuffle } from '../../core/rng';
+import { dealTeams, handMs, passMs } from '../../core/share';
 import { store } from '../../ui/dom';
 import content from './content.json';
 import { type Answer, findAnswer, sameGuess } from './match';
@@ -147,7 +148,7 @@ function toRace(s: MajorityState, ctx: GameCtx): void {
   s.up = [takeNext(s, 0, ctx.active), takeNext(s, 1, ctx.active)];
   s.tries = [];
   s.races++;
-  enter(s, 'race', ctx, { input: 30_000 });
+  enter(s, 'race', ctx, { input: 30_000 + passMs(s.seats, s.up, 20_000) });
 }
 
 function newRound(s: MajorityState, ctx: GameCtx): void {
@@ -168,7 +169,7 @@ function newRound(s: MajorityState, ctx: GameCtx): void {
 function toTurn(s: MajorityState, ctx: GameCtx): void {
   s.up = [takeNext(s, s.control!, ctx.active)];
   s.tries = [];
-  enter(s, 'turn', ctx, { input: 30_000 });
+  enter(s, 'turn', ctx, { input: 30_000 + handMs(s.seats, s.up[0], 8000) });
 }
 
 function toSteal(s: MajorityState, ctx: GameCtx): void {
@@ -271,8 +272,7 @@ export const majorityLogic: GameLogic<MajorityState> = {
   maxPlayers: 8,
 
   setup(players, ctx) {
-    const teams: [string[], string[]] = [[], []];
-    shuffle(players, ctx.rand).forEach((p, i) => teams[i % 2].push(p.key));
+    const teams = dealTeams(players, 2, ctx.rand) as [string[], string[]];
     return {
       seats: players,
       teams,

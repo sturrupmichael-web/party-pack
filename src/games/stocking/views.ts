@@ -252,7 +252,7 @@ function drawTips(el: HTMLElement, c: PhoneViewCtx): void {
   box.dataset.sig = sig;
   box.innerHTML = tips.length
     ? tips.map((x) => `<button type="button" data-tip="${esc(x.text)}"><small>${nameOf(c.players, x.key)}</small>${esc(x.text)}</button>`).join('')
-    : '<p class="muted center-t">Your team\'s ideas show up here.</p>';
+    : `<p class="muted center-t">${c.shared ? 'Ask your team!' : "Your team's ideas show up here."}</p>`;
   box.querySelectorAll<HTMLButtonElement>('[data-tip]').forEach((b) =>
     b.addEventListener('click', () => {
       const input = el.querySelector<HTMLInputElement>('.tin')!;
@@ -262,4 +262,16 @@ function drawTips(el: HTMLElement, c: PhoneViewCtx): void {
   );
 }
 
-export const stockingViews: GameViews = { host: hostView, phone: phoneView() };
+const share: GameViews['share'] = ({ pub: p, priv, mine }) => {
+  const seated = mine.filter((k) => priv(k)?.team != null);
+  const oneTeam = seated.every((k) => priv(k).team === priv(seated[0]).team);
+  const up = seated.filter((k) => priv(k).up);
+  if (up.length) return { do: 'each', keys: up };
+  // A team mate's screen, so the team can still send ideas to a phone elsewhere.
+  const helper = p.phase === 'turn' && seated.find((k) => priv(k).team === p.turn);
+  if (helper) return { do: 'as', key: helper };
+  if (oneTeam) return { do: 'as', key: seated[0] };
+  return { do: 'tv', title: p.phase === 'teams' ? 'Find your team' : undefined, sub: p.phase === 'reveal' ? p.talk : p.phase === 'teams' ? 'The teams are on the TV.' : '' };
+};
+
+export const stockingViews: GameViews = { host: hostView, phone: phoneView(), share };
