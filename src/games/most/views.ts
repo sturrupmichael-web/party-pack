@@ -186,6 +186,24 @@ export const mostViews: GameViews = {
     },
   },
   phone: phoneView(),
+  share({ pub: p, priv, mine, players }) {
+    const seated = mine.filter((k) => p.seats.includes(k));
+    if (p.phase === 'vote') {
+      const keys = seated.filter((k) => priv(k)?.vote == null);
+      return keys.length ? { do: 'pass', keys } : { do: 'tv', title: 'All in!' };
+    }
+    const talking = seated.filter((k) => p.picked.includes(k) && !p.rested.includes(k));
+    if (p.phase === 'reveal' && talking.length) return { do: 'tv', title: `They picked ${names(players, talking)}!`, sub: 'Get that defence ready.' };
+    if (p.phase === 'defend') {
+      if (talking.length) return { do: 'each', keys: talking };
+      return { do: 'tv', title: 'Listen up', sub: 'Next you decide if you buy it.' };
+    }
+    if (p.phase === 'verdict') {
+      const keys = seated.filter((k) => !p.picked.includes(k) && priv(k)?.jury == null);
+      if (keys.length) return { do: 'each', keys };
+    }
+    return { do: 'tv' };
+  },
 };
 
 function juryRow(P: Player[], p: any): string {
@@ -195,7 +213,7 @@ function juryRow(P: Player[], p: any): string {
 function phoneView(): GameViews['phone'] {
   // The input we last sent and when, so one that got lost can be sent again.
   let sent = { step: '', data: null as unknown, at: 0 };
-  const step = (c: PhoneViewCtx) => `${c.pub.round}:${c.pub.phase}`;
+  const step = (c: PhoneViewCtx) => `${c.me.key}:${c.pub.round}:${c.pub.phase}`;
   /** The host has our answer for this step. */
   const got = (c: PhoneViewCtx) => {
     const p = c.pub;

@@ -17,6 +17,7 @@ import type { GameCtx, GameLogic, Seat, TimerInfo, Who } from '../../core/game';
 import { displayMs, inputDeadline } from '../../core/game';
 import { censor } from '../../core/profanity';
 import { shuffle } from '../../core/rng';
+import { byPhone, dealTeams, handMs, passMs, phonesAreTeams } from '../../core/share';
 import { findAnswer } from '../majority/match';
 import { loadSeen, saveSeen } from '../oddone/seen';
 import content from './content.json';
@@ -101,12 +102,6 @@ const MAX_TEAMS = TEAM_NAMES.length;
 /** Every team needs at least two people to have somebody to argue with. */
 export const teamLimit = (players: number) => Math.min(MAX_TEAMS, Math.floor(players / 2));
 
-export function deal(keys: string[], count: number): string[][] {
-  const teams: string[][] = Array.from({ length: count }, () => []);
-  keys.forEach((k, i) => teams[i % count].push(k));
-  return teams;
-}
-
 const teamOf = (s: HallsState, k: string) => s.teams.findIndex((t) => t.includes(k));
 export const clueOf = (s: HallsState): Clue => CLUES[s.at![0]][s.at![1]][s.board[s.at![0]][s.at![1]]];
 const cleared = (s: HallsState) => s.used.every((c) => c.every(Boolean));
@@ -165,7 +160,7 @@ function toPick(s: HallsState, ctx: GameCtx): void {
   s.up = [takeNext(s, s.control, ctx.active)];
   const elapsed = ctx.now - s.startedAt;
   s.lastClue = elapsed >= (s.boardNo ? LAST_CLUE_AFTER_FRESH_MS : LAST_CLUE_AFTER_MS);
-  enter(s, 'pick', ctx, { input: 20_000 });
+  enter(s, 'pick', ctx, { input: 20_000 + handMs(s.seats, s.up[0], 5000) });
 }
 
 function openClue(s: HallsState, c: number, r: number, ctx: GameCtx): void {
@@ -221,14 +216,14 @@ function toBet(s: HallsState, ctx: GameCtx): void {
   s.at = null;
   s.tries = [];
   s.up = s.teams.map((_, t) => takeNext(s, t, ctx.active));
-  enter(s, 'bet', ctx, { input: 30_000 });
+  enter(s, 'bet', ctx, { input: 30_000 + passMs(s.seats, s.up, 15_000) });
 }
 
 function toFinal(s: HallsState, ctx: GameCtx): void {
   s.bets = s.bets.map((b) => b ?? 0);
   s.up = s.teams.map((_, t) => takeNext(s, t, ctx.active));
   markSeen(FINALS[s.final].q);
-  enter(s, 'final', ctx, { input: 60_000 });
+  enter(s, 'final', ctx, { input: 60_000 + passMs(s.seats, s.up, 45_000) });
 }
 
 function toFinalReveal(s: HallsState, ctx: GameCtx): void {
@@ -317,7 +312,7 @@ export const hallsLogic: GameLogic<HallsState> = {
     const s: HallsState = {
       seats: players,
       startedAt: ctx.now,
-      teams: deal(shuffle(players, ctx.rand).map((p) => p.key), teamLimit(players.length)),
+      teams: dealTeams(players, phonesAreTeams(players, MAX_TEAMS) ? byPhone(players).length : teamLimit(players.length), ctx.rand),
       scores: [],
       phase: 'teams',
       step: 0,
@@ -351,8 +346,10 @@ export const hallsLogic: GameLogic<HallsState> = {
       // Only the VIP's phone shows these buttons.
       if (d.t === 'go') return advance(s, ctx), true;
       const count = d.t === 'shuffle' ? s.teams.length : d.t === 'teams' ? Number(d.n) : 0;
+      // One phone per team: the phones settle it.
+      if (phonesAreTeams(s.seats, MAX_TEAMS)) return false;
       if (!Number.isInteger(count) || count < 2 || count > teamLimit(s.seats.length)) return false;
-      s.teams = deal(shuffle(s.seats, ctx.rand).map((p) => p.key), count);
+      s.teams = dealTeams(s.seats, count, ctx.rand);
       // Give people time to find their new team.
       s.stepEnds = Math.max(s.stepEnds, ctx.now + 15_000);
       return true;
@@ -365,7 +362,7 @@ export const hallsLogic: GameLogic<HallsState> = {
     }
     if (d.t === 'buzz' && s.phase === 'buzz' && teamsLeft(s).includes(team)) {
       s.up = [who.key];
-      enter(s, 'answer', ctx, { input: 30_000 });
+      enter(s, 'answer', ctx, { input: 30_000 + handMs(s.seats, who.key, 5000) });
       return true;
     }
     if (d.t === 'answer' && s.phase === 'answer' && isUp && text) {
@@ -423,6 +420,8 @@ export const hallsLogic: GameLogic<HallsState> = {
       timer: s.timer,
       teams: s.teams,
       teamLimit: teamLimit(s.seats.length),
+      /** One phone per team, so there's nothing to shuffle. */
+      fixed: phonesAreTeams(s.seats, MAX_TEAMS),
       scores: s.scores,
       boardNo: s.boardNo,
       used: s.used,

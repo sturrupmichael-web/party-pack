@@ -28,6 +28,8 @@ export interface Player {
   joinedAt: number;
   /** A computer player run by the host (no phone). */
   bot?: boolean;
+  /** Plays on this player's phone instead of their own. */
+  phone?: string;
 }
 
 export interface Settings {
@@ -133,6 +135,8 @@ export function join(r: HostRoom, pid: string, rawName: string, now: number, key
     return { ok: true, key: mine.key, rejoined: true };
   }
   if (same) {
+    const owner = same.phone && playerByKey(r, same.phone);
+    if (owner) return { ok: false, error: `"${same.name}" is on ${owner.name}'s phone. Take them off there first, or pick another name.` };
     if (same.bot) return { ok: false, error: `"${name}" is one of the bots. Pick another name.` };
     if (r.banned.includes(same.key)) return { ok: false, error: 'That name was removed by the host.' };
     if (now - (r.lastSeen[same.key] ?? 0) < AWAY_MS) {
@@ -159,11 +163,9 @@ export function touch(r: HostRoom, pid: string, now: number): boolean {
   if (!key) return false;
   r.lastSeen[key] = now;
   const p = playerByKey(r, key);
-  if (p && !p.connected) {
-    p.connected = true;
-    return true;
-  }
-  return false;
+  if (!p || p.connected) return false;
+  for (const q of r.pub.players) if (q === p || q.phone === key) q.connected = true;
+  return true;
 }
 
 /** Mark quiet phones as away. Returns true if anything changed. */
@@ -171,7 +173,7 @@ export function sweep(r: HostRoom, now: number): boolean {
   let changed = false;
   for (const p of r.pub.players) {
     if (p.bot) continue;
-    const on = now - (r.lastSeen[p.key] ?? 0) < AWAY_MS;
+    const on = now - (r.lastSeen[p.phone ?? p.key] ?? 0) < AWAY_MS;
     if (on !== p.connected) {
       p.connected = on;
       changed = true;
@@ -182,8 +184,8 @@ export function sweep(r: HostRoom, now: number): boolean {
 
 /** The first seated player (by join time) is VIP; the next one inherits it. */
 export function ensureVip(r: HostRoom): void {
-  const players = seated(r).filter((p) => !p.bot);
-  for (const p of r.pub.players) if (p.role !== 'player' || p.bot) p.vip = false;
+  const players = seated(r).filter((p) => !p.bot && !p.phone);
+  for (const p of r.pub.players) if (p.role !== 'player' || p.bot || p.phone) p.vip = false;
   if (players.some((p) => p.vip)) return;
   const first = players.slice().sort((a, b) => a.joinedAt - b.joinedAt)[0];
   if (first) first.vip = true;
@@ -194,9 +196,14 @@ export function isVip(r: HostRoom, pid: string): boolean {
   return !!key && !!playerByKey(r, key)?.vip;
 }
 
-/** Remove a player for good: their device and name can't rejoin this room. */
+/**
+ * Remove a player for good: their device and name can't rejoin this room. Names on
+ * their phone go too. A name on someone else's phone is just taken off it.
+ */
 export function kick(r: HostRoom, key: string): void {
-  r.pub.players = r.pub.players.filter((p) => p.key !== key);
+  const guest = !!playerByKey(r, key)?.phone;
+  r.pub.players = r.pub.players.filter((p) => p.key !== key && p.phone !== key);
+  if (guest) return;
   for (const [pid, k] of Object.entries(r.pids)) {
     if (k === key) {
       delete r.pids[pid];
@@ -212,10 +219,39 @@ export function kick(r: HostRoom, key: string): void {
 export function leave(r: HostRoom, pid: string): void {
   const key = r.pids[pid];
   if (!key || r.pub.phase !== 'lobby') return;
-  r.pub.players = r.pub.players.filter((p) => p.key !== key);
+  r.pub.players = r.pub.players.filter((p) => p.key !== key && p.phone !== key);
   delete r.pids[pid];
   delete r.lastSeen[key];
   ensureVip(r);
+}
+
+/** Everyone playing on this player's phone, its owner first. */
+export const onPhone = (players: Player[], owner: string): Player[] => [...players.filter((p) => p.key === owner), ...players.filter((p) => p.phone === owner)];
+
+export type AddResult = { ok: true; key: string } | { ok: false; error: string };
+
+/** Add a name to a phone, for people sharing it. They get a seat and a score like anyone else. */
+export function addName(r: HostRoom, owner: string, rawName: string, now: number): AddResult {
+  const p = playerByKey(r, owner);
+  if (r.pub.phase !== 'lobby') return { ok: false, error: 'You can add names once this game is over.' };
+  if (!p || p.role !== 'player' || p.phone) return { ok: false, error: 'You need a seat first.' };
+  let name = cleanName(rawName);
+  if (r.pub.settings.filter) name = censor(name);
+  if (!name.replace(/[*\s]/g, '')) return { ok: false, error: 'Pick a different name.' };
+  if (r.pub.players.some((q) => q.name.toLowerCase() === name.toLowerCase())) return { ok: false, error: `"${name}" is already here. Pick another name.` };
+  if (seated(r).length >= MAX_PLAYERS) return { ok: false, error: `All ${MAX_PLAYERS} seats are taken.` };
+  let n = 1;
+  while (r.pub.players.some((q) => q.key === `${owner}-${n}`)) n++;
+  const key = `${owner}-${n}`;
+  r.pub.players.push({ key, name, look: freeLook(r), role: 'player', vip: false, connected: p.connected, score: 0, joinedAt: now, phone: owner });
+  return { ok: true, key };
+}
+
+/** Take a name off a phone. Only from that phone, and only in the lobby. */
+export function dropName(r: HostRoom, owner: string, key: string): boolean {
+  if (r.pub.phase !== 'lobby' || playerByKey(r, key)?.phone !== owner) return false;
+  r.pub.players = r.pub.players.filter((p) => p.key !== key);
+  return true;
 }
 
 export const BOT_NAMES = ['Robo Rita', 'Bolt', 'Chip', 'Sprocket', 'Widget', 'Pixel', 'Gizmo', 'Dot Matrix'];

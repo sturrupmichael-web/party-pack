@@ -15,6 +15,8 @@ import type { TimerMode } from './room';
 export interface Seat {
   key: string;
   name: string;
+  /** The seat whose phone this player is on, when it isn't their own (core/share.ts). */
+  phone?: string;
 }
 
 export interface GameCtx {
@@ -92,7 +94,37 @@ export interface PhoneViewCtx {
   send(data: unknown): void;
   /** Phone-local storage for drafts that should survive a refresh. */
   draft: { get(k: string): string; set(k: string, v: string): void };
+  /** This phone has more than one player on it. */
+  shared?: boolean;
 }
+
+/** What a phone with several players on it gets each time state arrives. */
+export interface ShareCtx {
+  pub: any;
+  /** The private slice of any player on this phone. */
+  priv(key: string): any;
+  /** Players on this phone who are in the game, in seating order. */
+  mine: string[];
+  /** Everyone in the room (for names and avatars). */
+  players: import('./room').Player[];
+  /** Send the same input for each of these players. */
+  send(data: unknown, as: string[]): void;
+}
+
+/** What a shared phone shows right now. */
+export type ShareStep =
+  /** These players each owe a secret input: hand the phone round, with a cover screen before each. */
+  | { do: 'pass'; keys: string[] }
+  /** These players each owe an input anyone may see: one after the other, no cover. */
+  | { do: 'each'; keys: string[] }
+  /** A race between these players: tap whoever was first, and they go first. */
+  | { do: 'first'; keys: string[]; title: string; sub: string }
+  /** This player's own screen fits everyone on the phone. */
+  | { do: 'as'; key: string }
+  /** Nothing to do but watch. */
+  | { do: 'tv'; title?: string; sub?: string }
+  /** A screen of its own, redrawn whenever `html` changes. */
+  | { do: 'own'; html: string; wire(el: HTMLElement): void };
 
 /**
  * A screen that mounts once per `key` and updates in place otherwise, so
@@ -107,6 +139,8 @@ export interface View<C> {
 export interface GameViews {
   host: View<HostViewCtx>;
   phone: View<PhoneViewCtx>;
+  /** How a phone shared by several players plays this game. Without it, names added to a phone sit the game out. */
+  share?(c: ShareCtx): ShareStep;
 }
 
 export interface GameModule {

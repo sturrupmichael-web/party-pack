@@ -11,8 +11,8 @@ import '../styles/base.css';
 import '../styles/phone.css';
 import type { PhoneViewCtx, View } from '../core/game';
 import { type HostMsg, type PhoneMsg, type StatePayload, type VipAction, isRoomCode, normalizeRoomCode, pidKey, wire } from '../core/protocol';
-import { NAME_MAX, type Player, cleanName, standings } from '../core/room';
-import { GAMES, gameById, seatsFor } from '../games';
+import { MAX_PLAYERS, NAME_MAX, type Player, cleanName, onPhone, standings } from '../core/room';
+import { GAMES, canShare, gameById, seatsFor } from '../games';
 import { trackPresence } from '../net/presence';
 import { type Transport, createTransport, hasSupabase } from '../net/transport';
 import { avatar, color } from '../ui/avatars';
@@ -20,6 +20,7 @@ import { lookAtTv } from '../ui/common';
 import { clock } from '../ui/components';
 import { el, esc, store } from '../ui/dom';
 import { BUILD } from '../core/build';
+import { sharedPhone } from './shared';
 
 /**
  * The TV and this phone must run the same version, or they read game data
@@ -168,6 +169,9 @@ function play(room: string, myName: string): void {
   let joinedOnce = false;
   let current: { key: string; view: View<PhoneViewCtx> | null } | null = null;
   let closed = false;
+  const shared = sharedPhone(body);
+  /** The screen for adding names to this phone is open. */
+  let naming = false;
 
   const showToast = (t: string) => {
     toast.textContent = t;
@@ -215,7 +219,10 @@ function play(room: string, myName: string): void {
     }
     joinedOnce = true;
     const rank = standings(r.players).find((x) => x.p.key === me!.key);
-    top.innerHTML = `${avatar(me.look, 36)}<b class="nm" style="color:${color(me.look)}">${esc(me.name)}</b>${me.vip ? '<span class="vip">👑 VIP</span>' : ''}${me.role === 'audience' ? '<span class="aud">Audience</span>' : ''}<span class="score">${me.role === 'player' ? `${me.score} pts${rank ? ` · #${rank.place}` : ''}` : ''}</span>`;
+    /** Everyone playing on this phone. */
+    const crew = onPhone(r.players, me.key);
+    if (crew.length > 1) top.innerHTML = `<span class="crew">${crew.map((p) => avatar(p.look, 30, p.name)).join('')}</span>${me.vip ? '<span class="vip">👑 VIP</span>' : ''}<span class="score">${crew.length} on this phone</span>`;
+    else top.innerHTML = `${avatar(me.look, 36)}<b class="nm" style="color:${color(me.look)}">${esc(me.name)}</b>${me.vip ? '<span class="vip">👑 VIP</span>' : ''}${me.role === 'audience' ? '<span class="aud">Audience</span>' : ''}<span class="score">${me.role === 'player' ? `${me.score} pts${rank ? ` · #${rank.place}` : ''}` : ''}</span>`;
     root.style.setProperty('--me', color(me.look));
 
     // VIP controls during a game.
@@ -245,11 +252,17 @@ function play(room: string, myName: string): void {
       delete vipBar.dataset.ready;
     }
 
+    if (r.phase !== 'lobby') naming = false;
     if (r.phase === 'game') {
       const mod = gameById(r.gameId);
       const g = st.game as any;
       if (!mod?.views || !g) return mountScreen('wait', lookAtTv());
       timer(g.timer ?? null);
+      if (crew.length > 1 && mod.views.share) {
+        current = null;
+        const send = (data: unknown, as: string[]) => say('input', { inst: r.inst!, data, as });
+        return shared.render({ mod, inst: r.inst!, pub: g, priv: st.priv, mine: crew, players: r.players, send, draft });
+      }
       const c: PhoneViewCtx = { pub: g, priv: st.priv[me.key] ?? null, me, players: r.players, send: (data) => say('input', { inst: r.inst!, data }), draft };
       const key = `game:${r.inst}:${mod.views.phone.key(c)}`;
       if (current?.key !== key) {
@@ -262,10 +275,11 @@ function play(room: string, myName: string): void {
       return;
     }
     timer(null);
+    shared.reset();
     if (r.phase === 'results') {
       const got = Math.round(r.result?.points[me.key] ?? 0);
       const key = `results:${r.played.length}:${me.vip}:${me.role}`;
-      const sub = me.role === 'player' ? `${got ? `+${got} this game · ` : ''}${me.score} total${rank ? ` · #${rank.place}` : ''}` : '';
+      const sub = crew.length > 1 ? '' : me.role === 'player' ? `${got ? `+${got} this game · ` : ''}${me.score} total${rank ? ` · #${rank.place}` : ''}` : '';
       return mountScreen(
         key,
         me.vip
@@ -278,19 +292,29 @@ function play(room: string, myName: string): void {
     if (me.role === 'audience') {
       return mountScreen('lobby-aud', lookAtTv("You're in the audience", "You'll get a seat at the next game if there's room."));
     }
+    if (naming) return namesScreen(r.players);
+    const addBtn = `<button class="btn ${crew.length > 1 ? '' : 'ghost'}" data-names>👥 ${crew.length > 1 ? crew.map((p) => esc(p.name)).join(', ') : 'Add players on this phone'}</button>`;
+    const wireNames = (b: HTMLElement) =>
+      b.querySelector('[data-names]')?.addEventListener('click', () => {
+        naming = true;
+        render();
+      });
+    const crewKey = crew.map((p) => p.name).join();
     if (!me.vip) {
       const vipP = r.players.find((p) => p.vip);
       const picked = gameById(r.picked);
       return mountScreen(
-        `lobby:${r.picked}:${vipP?.key}:${me.look}`,
-        `<div class="screen center">${avatar(me.look, 140)}<h1 class="big">You're in!</h1><p class="muted">${vipP ? `Waiting for ${esc(vipP.name)} (VIP) to start${picked ? ` <b>${esc(picked.logic.title)}</b>` : ''}.` : 'Waiting for the game to start.'}</p><button class="link" data-leave>Leave room</button></div>`,
-        (b) =>
+        `lobby:${r.picked}:${vipP?.key}:${me.look}:${crewKey}`,
+        `<div class="screen center">${avatar(me.look, 140)}<h1 class="big">You're in!</h1><p class="muted">${vipP ? `Waiting for ${esc(vipP.name)} (VIP) to start${picked ? ` <b>${esc(picked.logic.title)}</b>` : ''}.` : 'Waiting for the game to start.'}</p>${addBtn}<button class="link" data-leave>Leave room</button></div>`,
+        (b) => {
+          wireNames(b);
           b.querySelector('[data-leave]')?.addEventListener('click', () => {
             say('leave', {});
             clearSession();
             active?.close();
             showJoin('', room);
-          }),
+          });
+        },
       );
     }
     const seatedP = r.players.filter((p) => p.role === 'player');
@@ -298,11 +322,11 @@ function play(room: string, myName: string): void {
     const nBots = seatedP.filter((p) => p.bot).length;
     const picked = gameById(r.picked) ?? GAMES[0];
     const playing = seatsFor(picked, seatedP).length;
-    const need = picked.available && playing < picked.logic.minPlayers ? `Needs ${picked.logic.minPlayers}+ players${nBots && !picked.logic.bot ? ' (no bots)' : ''}` : '';
+    const need = picked.available && playing < picked.logic.minPlayers ? `Needs ${picked.logic.minPlayers}+ players${!canShare(picked) && seatedP.some((p) => p.phone) ? ', one phone each' : nBots && !picked.logic.bot ? ' (no bots)' : ''}` : '';
     mountScreen(
-      `vip:${r.picked}:${seatedN}:${nBots}`,
+      `vip:${r.picked}:${seatedN}:${nBots}:${crewKey}`,
       `<div class="screen vip-menu">
-        <div class="vip-head"><p class="kicker">👑 Pick a game</p>
+        <div class="vip-head"><button class="btn small" data-names>👥 ${crew.length > 1 ? `${crew.length} on this phone` : 'Add players'}</button>
         <span class="bot-ctl"><button class="btn small" data-bot="-" ${nBots ? '' : 'disabled'}>−</button><b>🤖 ${nBots}</b><button class="btn small" data-bot="+" ${seatedN >= 8 ? 'disabled' : ''}>+</button></span></div>
         <div class="glist">${GAMES.filter((g) => g.available).map(
           (g) => `<button class="gbtn ${g.logic.id === r.picked ? 'on' : ''}" data-g="${g.logic.id}" ${g.available ? '' : 'disabled'} style="--ac:${g.accent}"><span>${g.icon}</span>${g.isNew ? '<i class="new">NEW</i>' : ''}<b>${esc(g.logic.title)}${g.logic.bot ? ' <i class="botok">🤖</i>' : ''}</b><small>${g.available ? esc(g.logic.tagline) : 'Coming soon'}</small></button>`,
@@ -310,11 +334,54 @@ function play(room: string, myName: string): void {
         <button class="btn primary huge" data-start ${need || !picked.available ? 'disabled' : ''}>${need || `Start ${esc(picked.logic.title)}`}</button>
       </div>`,
       (b) => {
+        wireNames(b);
         b.querySelectorAll<HTMLButtonElement>('[data-g]').forEach((x) => x.addEventListener('click', () => vip({ act: 'pick', gameId: x.dataset.g! })));
         b.querySelector('[data-start]')?.addEventListener('click', () => vip({ act: 'start' }));
         b.querySelectorAll<HTMLButtonElement>('[data-bot]').forEach((x) => x.addEventListener('click', () => vip({ act: x.dataset.bot === '+' ? 'addBot' : 'removeBot' })));
       },
     );
+  }
+
+  /** Add or take off the names of people sharing this phone. */
+  function namesScreen(players: Player[]): void {
+    mountScreen(
+      'names',
+      `<div class="screen names">
+        <p class="kicker center-t">Who's playing on this phone?</p>
+        <form class="names-add"><input class="tin" maxlength="${NAME_MAX}" placeholder="Name" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" /><button class="btn primary">Add</button></form>
+        <div class="names-list"></div>
+        <p class="muted center-t names-tip">Add everyone and play the whole game on this phone, or add just your team and let the others use theirs.</p>
+        <button class="btn primary huge" data-done>Done</button>
+      </div>`,
+      (b) => {
+        const input = b.querySelector<HTMLInputElement>('.tin')!;
+        b.querySelector('form')!.addEventListener('submit', (e) => {
+          e.preventDefault();
+          if (cleanName(input.value)) say('seat', { act: 'add', name: input.value });
+          input.value = '';
+          input.focus();
+        });
+        b.querySelector('[data-done]')!.addEventListener('click', () => {
+          // A name typed but not added yet still counts.
+          if (cleanName(input.value)) say('seat', { act: 'add', name: input.value });
+          naming = false;
+          render();
+        });
+      },
+    );
+    const list = body.querySelector<HTMLElement>('.names-list')!;
+    const crew = onPhone(players, me!.key);
+    const html = crew
+      .map((p) => `<button type="button" ${p.phone ? `data-drop="${p.key}" aria-label="Take ${esc(p.name)} off"` : 'disabled'} style="--pc:${color(p.look)}">${avatar(p.look, 34)}<span>${esc(p.name)}</span>${p.phone ? '<i>✕</i>' : ''}</button>`)
+      .join('');
+    if (list.dataset.html === html) return;
+    list.dataset.html = html;
+    list.innerHTML = html;
+    list.querySelectorAll<HTMLButtonElement>('[data-drop]').forEach((x) => x.addEventListener('click', () => say('seat', { act: 'drop', key: x.dataset.drop! })));
+    const full = players.filter((p) => p.role === 'player').length >= MAX_PLAYERS;
+    const input = body.querySelector<HTMLInputElement>('.tin')!;
+    input.disabled = full;
+    input.placeholder = full ? 'All 8 seats are taken' : 'Name';
   }
 
   // Our key is pidKey(pid) unless we took over a seat by name; then find it by name.

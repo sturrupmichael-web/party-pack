@@ -16,6 +16,7 @@
 import type { GameCtx, GameLogic, Seat, TimerInfo, Who } from '../../core/game';
 import { displayMs, inputDeadline } from '../../core/game';
 import { shuffle } from '../../core/rng';
+import { passMs } from '../../core/share';
 import content from './content.json';
 
 /** Each one finishes the sentence "Most likely to…". */
@@ -92,7 +93,7 @@ function show(s: MostState, phase: Phase, ms: number, ctx: GameCtx): void {
 
 function toVote(s: MostState, ctx: GameCtx): void {
   s.phase = 'vote';
-  s.timer = inputDeadline(35_000, ctx);
+  s.timer = inputDeadline(35_000 + passMs(s.seats, voters(s, ctx.active), 14_000), ctx);
   s.votes = {};
   s.crowd = {};
   s.picked = [];
@@ -117,7 +118,7 @@ function toDefend(s: MostState, ctx: GameCtx): void {
 
 function toVerdict(s: MostState, ctx: GameCtx): void {
   s.phase = 'verdict';
-  s.timer = inputDeadline(20_000, ctx);
+  s.timer = inputDeadline(20_000 + passMs(s.seats, jurors(s, ctx.active), 5000), ctx);
 }
 
 function toResult(s: MostState, ctx: GameCtx): void {

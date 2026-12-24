@@ -162,6 +162,42 @@ export const oddoneViews: GameViews = {
     },
   },
   phone: phoneView(),
+  share({ pub: p, priv, mine, players, send }) {
+    const seated = mine.filter((k) => p.seats.includes(k));
+    if (p.phase === 'answer' || p.phase === 'vote') {
+      const keys = seated.filter((k) => priv(k)?.[p.phase] == null);
+      return keys.length ? { do: 'pass', keys } : { do: 'tv', title: 'All in!' };
+    }
+    if (p.phase !== 'talk') return { do: 'tv', sub: p.phase === 'show' ? 'Whose answer looks strange?' : '' };
+    const ready = seated.every((k) => p.ready.includes(k));
+    const html = `<div class="screen oo-talk">
+      <p class="kicker center-t">Forgot your question? Tap your name, and don't let anyone see.</p>
+      <div class="share-peeks">${seated.map((k) => `<button class="pbtn" data-k="${k}">${avatar(who(players, k)?.look ?? 0, 34)}<span>${esc(who(players, k)?.name)}</span></button>`).join('')}</div>
+      <button class="card-btn open hidden" data-card></button>
+      ${ready ? '<p class="oo-readied">✓ Ready. Waiting for the others.</p>' : '<button class="btn primary huge" data-ready>Everyone\'s ready to vote</button>'}
+    </div>`;
+    return {
+      do: 'own',
+      html,
+      wire(el) {
+        const card = el.querySelector<HTMLElement>('[data-card]')!;
+        const names = el.querySelector<HTMLElement>('.share-peeks')!;
+        const open = (on: boolean) => {
+          card.classList.toggle('hidden', !on);
+          names.classList.toggle('hidden', on);
+        };
+        names.querySelectorAll<HTMLButtonElement>('[data-k]').forEach((b) =>
+          b.addEventListener('click', () => {
+            const k = b.dataset.k!;
+            card.innerHTML = `<small class="muted">${esc(who(players, k)?.name)}, you were asked</small><div class="oo-ask">${esc(priv(k)?.question)}</div><small class="muted">You said</small><b class="big">${answerText(p, players, k)}</b><small class="muted">Tap to hide</small>`;
+            open(true);
+          }),
+        );
+        card.addEventListener('click', () => open(false));
+        el.querySelector('[data-ready]')?.addEventListener('click', () => send({ t: 'ready', round: p.round }, seated));
+      },
+    };
+  },
 };
 
 function phoneView(): GameViews['phone'] {

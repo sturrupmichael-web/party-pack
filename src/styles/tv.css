@@ -659,3 +659,7 @@ body.tv:has(.su-tv) .stage::before { opacity: .5; background-image: radial-gradi
 .pc-board .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pc-board em { font-style: normal; font-size: 26px; color: var(--good); }
 .pc-board b { font-size: 36px; font-weight: 900; }
+
+/* Names on somebody else's phone */
+.slot .crown.on { color: var(--blue); max-width: 92%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.join-panel .join-tip { font-size: 22px; color: var(--muted); margin: 18px 0 0; }

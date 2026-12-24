@@ -15,6 +15,7 @@ import type { GameCtx, GameLogic, Seat, TimerInfo, Who } from '../../core/game';
 import { displayMs, inputDeadline } from '../../core/game';
 import { censor } from '../../core/profanity';
 import { shuffle } from '../../core/rng';
+import { dealTeams, handMs } from '../../core/share';
 import { store } from '../../ui/dom';
 import { type Answer, findAnswer, sameGuess } from '../majority/match';
 import content from './content.json';
@@ -129,7 +130,7 @@ function toTurn(s: StockingState, team: Team, ctx: GameCtx): void {
   s.guess = null;
   s.tips = {};
   s.nope = null;
-  s.timer = inputDeadline(40_000, ctx);
+  s.timer = inputDeadline(40_000 + handMs(s.seats, s.up, 8000), ctx);
 }
 
 function toShow(s: StockingState, phase: 'turnEnd' | 'reveal' | 'over', ms: number, ctx: GameCtx): void {
@@ -215,8 +216,7 @@ export const stockingLogic: GameLogic<StockingState> = {
   maxPlayers: 8,
 
   setup(players, ctx) {
-    const teams: [string[], string[]] = [[], []];
-    shuffle(players, ctx.rand).forEach((p, i) => teams[i % 2].push(p.key));
+    const teams = dealTeams(players, 2, ctx.rand) as [string[], string[]];
     return {
       seats: players,
       teams,

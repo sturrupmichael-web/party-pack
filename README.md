@@ -46,6 +46,12 @@ Served at **https://michaelsturrup.com/party-pack/**:
    Bots play Tumble Steps, Hot Sauce and Snack Swap (marked 🤖); other games simply leave them out.
    A game adds bots by giving its logic a `bot: { wants, move }` (see `src/core/game.ts`).
 
+- **Sharing phones.** Join on one phone, tap **👥 Add players** and type everyone's names (or just your team's).
+  Each name gets its own seat, score and turn. The new games (marked `1+ 📱`) play from one phone for the whole
+  table, one phone per team, or any mix. Secret answers get a "Pass the phone to…" cover screen; in Buzz the Halls
+  you buzz by tapping a name. Two or three phones with two or more names each become the teams. Odd One In plays
+  fewer rounds when a phone has to go round, to stay within 30 minutes. The older games still need a phone each and
+  leave added names out.
 - **Late joiners** become the **audience**: they can play along and vote but don't score. They get a seat at
   the menu if there's room (8 seats).
 - **Settings (⚙ on the TV)**: timers (Normal / Relaxed / No timer), profanity filter, sound, kick a player,
@@ -79,11 +85,13 @@ The architecture follows Crokinole's party mode.
 src/core/protocol.ts   Wire messages, room codes
 src/core/room.ts       Players, VIP, audience, rejoin, kick, scores (pure, unit tested)
 src/core/game.ts       The game interface, timer presets
+src/core/share.ts       Shared phones: who's on which, dealing teams around them, extra time (unit tested)
 src/core/profanity.ts  The name/answer filter
 src/games/index.ts     The game list (picker order; `isNew: true` puts a game on top with a NEW label)
 src/games/<game>/      logic.ts (pure state machine), views.ts (TV + phone), content.json
 src/host/main.ts       The TV shell: lobby, picker, settings, results, timer ring
 src/phone/main.ts      The phone shell: join, reconnect, VIP menu, "Look at the TV!"
+src/phone/shared.ts    Runs a phone with several players on it
 src/net/               Supabase / BroadcastChannel transport, site-wide presence
 src/ui/                Avatars (inline SVG), sound effects (synthesised), helpers
 tests/                 Unit tests (vitest)
@@ -95,6 +103,11 @@ Implement `GameLogic` from `src/core/game.ts`: `setup`, `onInput`, `tick`, `skip
 `publicState`, `privateState`. Keep it pure (no DOM, time comes in as `ctx.now`) and its state plain JSON.
 Then write a `host` and a `phone` view (each is `{ key, mount, update }`: it mounts once per key and updates in
 place, so typing and animations aren't interrupted), and add it to `src/games/index.ts`.
+
+To let several players share a phone, add `share` to the views: given the state, it says what the shared phone
+shows (`ShareStep` in `src/core/game.ts`), such as "pass it round these players" or "show this player's screen".
+`tests/share.test.ts` then plays the game through on six phone set-ups and checks its length. Without `share`,
+names added to a phone sit the game out.
 
 ## Adding content
 

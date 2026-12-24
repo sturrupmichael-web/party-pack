@@ -1,0 +1,88 @@
+/**
+ * Phones shared by several players. One phone can hold a whole table's names, or
+ * one team's. Every name is a normal seat (its own score, avatar and turn); the
+ * seat just points at the phone it's played from. These helpers are the pure
+ * parts: who's on which phone, how to deal teams around that, and how much
+ * longer a step needs when a phone has to go round.
+ */
+import type { Seat } from './game';
+import { shuffle } from './rng';
+
+/** The phone a seat is played from: its own, unless it's a name on someone else's. */
+export const phoneOf = (s: { key: string; phone?: string }): string => s.phone ?? s.key;
+
+/** Seats grouped by phone, in seating order. */
+export function byPhone(seats: Seat[]): string[][] {
+  const phones = new Map<string, string[]>();
+  for (const s of seats) phones.set(phoneOf(s), [...(phones.get(phoneOf(s)) ?? []), s.key]);
+  return [...phones.values()];
+}
+
+/** The most of these players that any one phone has to go round. */
+export function busiest(seats: Seat[], keys: string[]): number {
+  return Math.max(0, ...byPhone(seats).map((g) => g.filter((k) => keys.includes(k)).length));
+}
+
+/** Extra time for a step everyone answers: `each` for every hand-over on the busiest phone. */
+export const passMs = (seats: Seat[], keys: string[], each: number): number => Math.max(0, busiest(seats, keys) - 1) * each;
+
+/** Extra time when this player's phone isn't just theirs, to get it into their hands. */
+export function handMs(seats: Seat[], key: string, ms: number): number {
+  return byPhone(seats).some((g) => g.length > 1 && g.includes(key)) ? ms : 0;
+}
+
+/** One phone per team: two or more phones, no more than there can be teams, and nobody alone on one. */
+export function phonesAreTeams(seats: Seat[], maxTeams: number): boolean {
+  const phones = byPhone(seats);
+  return phones.length >= 2 && phones.length <= maxTeams && phones.every((g) => g.length >= 2);
+}
+
+/**
+ * Random teams as even as they can be, keeping people who share a phone on the
+ * same team wherever that fits. When it's one phone per team, the phones are
+ * the teams, even if one has more names on it.
+ */
+export function dealTeams(seats: Seat[], count: number, rand: () => number): string[][] {
+  const phones = shuffle(byPhone(seats), rand).map((g) => shuffle(g, rand));
+  if (phones.length === count && phonesAreTeams(seats, count)) return phones;
+  const cap = Math.ceil(seats.length / count);
+  const teams: string[][] = Array.from({ length: count }, () => []);
+  const smallest = () => teams.reduce((a, b) => (b.length < a.length ? b : a));
+  const loose: string[] = [];
+  for (const g of phones.sort((a, b) => b.length - a.length)) {
+    if (g.length > 1 && smallest().length + g.length <= cap) smallest().push(...g);
+    else loose.push(...g);
+  }
+  for (const k of shuffle(loose, rand)) smallest().push(k);
+  return teams;
+}
+
+/**
+ * Teams of two, with one team of three when the number is odd (or when that's
+ * how a phone's names divide). Partners share a phone wherever possible.
+ */
+export function dealPairs(seats: Seat[], rand: () => number): string[][] {
+  const teams: string[][] = [];
+  const loose: string[] = [];
+  for (const g of shuffle(byPhone(seats), rand)) {
+    const keys = shuffle(g, rand);
+    if (keys.length === 1) loose.push(keys[0]);
+    else teams.push(...pairUp(keys));
+  }
+  const last = loose.length % 2 ? loose.pop()! : null;
+  if (loose.length) teams.push(...pairUp(loose));
+  if (last) {
+    // A leftover makes a pair with someone from a trio, or else makes a trio.
+    const trio = teams.find((t) => t.length === 3);
+    if (trio) teams.push([trio.pop()!, last]);
+    else teams[teams.length - 1].push(last);
+  }
+  return teams;
+}
+
+function pairUp(keys: string[]): string[][] {
+  const teams: string[][] = [];
+  for (let i = 0; i + 1 < keys.length; i += 2) teams.push([keys[i], keys[i + 1]]);
+  if (keys.length % 2) teams[teams.length - 1].push(keys[keys.length - 1]);
+  return teams;
+}

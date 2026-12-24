@@ -140,6 +140,18 @@ export const majorityViews: GameViews = {
     },
   },
   phone: phoneView(),
+  share({ pub: p, priv, mine }) {
+    const seated = mine.filter((k) => priv(k)?.team != null);
+    const oneTeam = seated.every((k) => priv(k).team === priv(seated[0]).team);
+    const up = seated.filter((k) => priv(k).up && !priv(k).sent);
+    if (up.length > 1) return { do: 'first', keys: up, title: '🏁 Race! Shout an answer', sub: `${p.question} Tap whoever shouts first. The other one still gets a go.` };
+    if (up.length) return { do: 'each', keys: up };
+    // A team mate's screen, so the team can still send ideas to a phone elsewhere.
+    const helper = p.phase === 'steal' && seated.find((k) => priv(k).team === teamOf(p, p.up[0]));
+    if (helper && !seated.includes(p.up[0])) return { do: 'as', key: helper };
+    if (oneTeam) return { do: 'as', key: seated[0] };
+    return { do: 'tv', title: p.phase === 'teams' ? 'Find your team' : undefined, sub: p.phase === 'reveal' ? p.talk : p.phase === 'teams' ? 'The teams are on the TV.' : '' };
+  },
 };
 
 // ---- Phone -------------------------------------------------------------------------
@@ -148,7 +160,7 @@ function phoneView(): GameViews['phone'] {
   /** The last answer sent, so it can be sent again if the TV never got it. */
   let sent: { key: string; text: string; at: number } | null = null;
   const nopes = (c: PhoneViewCtx) => c.priv?.nope?.n ?? 0;
-  const sentKey = (c: PhoneViewCtx) => `${c.pub.step}:${nopes(c)}`;
+  const sentKey = (c: PhoneViewCtx) => `${c.me.key}:${c.pub.step}:${nopes(c)}`;
 
   const view: GameViews['phone'] = {
     key: (c) => {
@@ -249,7 +261,7 @@ function drawTips(el: HTMLElement, c: PhoneViewCtx): void {
   const tips = (c.priv?.tips ?? []) as Array<{ key: string; text: string }>;
   const html = tips.length
     ? tips.map((x) => `<button type="button" data-tip="${esc(x.text)}"><small>${esc(who(c.players, x.key)?.name ?? '')}</small>${esc(x.text)}</button>`).join('')
-    : '<p class="muted center-t">Ask your team! Their ideas show up here.</p>';
+    : `<p class="muted center-t">Ask your team!${c.shared ? '' : ' Their ideas show up here.'}</p>`;
   if (box.innerHTML === html) return;
   box.innerHTML = html;
   box.querySelectorAll<HTMLButtonElement>('[data-tip]').forEach((b) =>
