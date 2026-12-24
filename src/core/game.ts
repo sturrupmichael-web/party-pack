@@ -41,6 +41,25 @@ export interface TimerInfo {
   total: number;
 }
 
+/** A button on the host's bar, such as "Allow Holly's answer". */
+export interface HostAction {
+  id: string;
+  label: string;
+}
+
+export interface HostTools<S> {
+  /** Whose score can be put right: the teams, or the players where there are none. */
+  scores(s: S): Array<{ id: string; name: string; score: number }>;
+  /** How much one press of + or − changes a score. */
+  step: number;
+  /** Change a score. The game keeps it from going below zero. */
+  adjust(s: S, id: string, by: number): void;
+  /** Rulings the host can make right now. */
+  actions?(s: S, ctx: GameCtx): HostAction[];
+  /** Make one of them. Return true if the state changed. */
+  act?(s: S, id: string, ctx: GameCtx): boolean;
+}
+
 export interface GameLogic<S = any> {
   id: string;
   title: string;
@@ -66,6 +85,11 @@ export interface GameLogic<S = any> {
   publicState(s: S, ctx: GameCtx): { timer?: TimerInfo | null } & Record<string, unknown>;
   /** What only this player's phone may see (or null). */
   privateState(s: S, who: Who, ctx: GameCtx): unknown;
+  /**
+   * Buttons on the laptop for a host who isn't playing. Everyone can see that
+   * screen, so nothing here may give away a secret.
+   */
+  host?: HostTools<S>;
   /**
    * Computer players. Games without this leave bots out. `wants` is cheap and
    * asked every tick; `move` is asked once the bot has "thought" for a moment

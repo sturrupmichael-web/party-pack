@@ -12,7 +12,7 @@ import '../styles/phone.css';
 import '../styles/festive.css';
 import type { PhoneViewCtx, View } from '../core/game';
 import { type HostMsg, type PhoneMsg, type StatePayload, type VipAction, isRoomCode, normalizeRoomCode, pidKey, wire } from '../core/protocol';
-import { MAX_PLAYERS, NAME_MAX, type Player, cleanName, onPhone, standings } from '../core/room';
+import { BOT_SEATS, MAX_PLAYERS, NAME_MAX, type Player, cleanName, onPhone, standings } from '../core/room';
 import { GAMES, canShare, gameById, pickerGames, seatsFor } from '../games';
 import { trackPresence } from '../net/presence';
 import { type Transport, createTransport, hasSupabase } from '../net/transport';
@@ -298,7 +298,7 @@ function play(room: string, myName: string): void {
       return mountScreen('lobby-aud', lookAtTv("You're in the audience", "You'll get a seat at the next game if there's room."));
     }
     if (naming) return namesScreen(r.players);
-    const addBtn = `<button class="btn ${crew.length > 1 ? '' : 'ghost'}" data-names>👥 ${crew.length > 1 ? crew.map((p) => esc(p.name)).join(', ') : 'Add players on this phone'}</button>`;
+    const addBtn = `<button class="btn ${crew.length > 1 ? '' : 'ghost'}" data-names>👥 ${crew.length > 6 ? `${crew.length} players on this phone` : crew.length > 1 ? crew.map((p) => esc(p.name)).join(', ') : 'Add players on this phone'}</button>`;
     const wireNames = (b: HTMLElement) =>
       b.querySelector('[data-names]')?.addEventListener('click', () => {
         naming = true;
@@ -333,7 +333,7 @@ function play(room: string, myName: string): void {
       `vip:${older}:${r.picked}:${seatedN}:${nBots}:${crewKey}`,
       `<div class="screen vip-menu">
         <div class="vip-head"><button class="btn small" data-names>👥 ${crew.length > 1 ? `${crew.length} on this phone` : 'Add players'}</button>
-        <span class="bot-ctl"><button class="btn small" data-bot="-" ${nBots ? '' : 'disabled'}>−</button><b>🤖 ${nBots}</b><button class="btn small" data-bot="+" ${seatedN >= 8 ? 'disabled' : ''}>+</button></span></div>
+        <span class="bot-ctl"><button class="btn small" data-bot="-" ${nBots ? '' : 'disabled'}>−</button><b>🤖 ${nBots}</b><button class="btn small" data-bot="+" ${seatedN >= BOT_SEATS ? 'disabled' : ''}>+</button></span></div>
         <button class="switch" role="switch" aria-checked="${older}" data-older>Show older games<i></i></button>
         <div class="glist">${pickerGames(older).filter((g) => g.available).map(
           (g) => `<button class="gbtn ${g.logic.id === r.picked ? 'on' : ''}" data-g="${g.logic.id}" ${g.available ? '' : 'disabled'} style="--ac:${g.accent}"><span>${g.icon}</span>${g.isNew ? '<i class="new">NEW</i>' : ''}<b>${esc(g.logic.title)}${g.logic.bot ? ' <i class="botok">🤖</i>' : ''}</b><small>${g.available ? esc(g.logic.tagline) : 'Coming soon'}</small></button>`,
@@ -389,7 +389,7 @@ function play(room: string, myName: string): void {
     const full = players.filter((p) => p.role === 'player').length >= MAX_PLAYERS;
     const input = body.querySelector<HTMLInputElement>('.tin')!;
     input.disabled = full;
-    input.placeholder = full ? 'All 8 seats are taken' : 'Name';
+    input.placeholder = full ? `All ${MAX_PLAYERS} seats are taken` : 'Name';
   }
 
   // Our key is pidKey(pid) unless we took over a seat by name; then find it by name.

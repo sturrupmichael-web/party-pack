@@ -1,7 +1,7 @@
 import type { GameViews, PhoneViewCtx } from '../../core/game';
 import type { Player } from '../../core/room';
 import { avatar } from '../../ui/avatars';
-import { lookAtTv, plural } from '../../ui/common';
+import { listNames, lookAtTv, plural } from '../../ui/common';
 import { sentScreen, textForm } from '../../ui/components';
 import { esc } from '../../ui/dom';
 import { ANSWER_MAX, COAL_MAX, SCORE_SCALE, TEAM_NAMES, WIN_BONUS } from './logic';
@@ -78,7 +78,7 @@ function most(P: Player[], counts: Record<string, number>): { names: string; n: 
 let last: { step: number; shown: boolean[]; tipped: number; sig: string } | null = null;
 
 const hostView: GameViews['host'] = {
-  key: (c) => (c.pub.phase === 'teams' ? 'teams' : c.pub.phase === 'over' ? 'over' : `r${c.pub.round}`),
+  key: (c) => (c.pub.phase === 'teams' ? `teams:${c.pub.teams}` : c.pub.phase === 'over' ? 'over' : `r${c.pub.round}`),
   mount(el, c) {
     const p = c.pub;
     const P = c.players;
@@ -160,7 +160,7 @@ function phoneView(): GameViews['phone'] {
   const sentKey = (c: PhoneViewCtx) => `${c.pub.step}:${c.priv?.nope?.n ?? 0}`;
 
   const view: GameViews['phone'] = {
-    key: (c) => (c.priv?.up ? `up:${sentKey(c)}` : `w:${c.pub.step}:${c.pub.phase}`),
+    key: (c) => (c.priv?.up ? `up:${sentKey(c)}` : `w:${c.pub.step}:${c.pub.phase}${c.pub.phase === 'teams' ? c.pub.teams : ''}`),
     mount(box, c) {
       const p = c.pub;
       const pr = c.priv ?? {};
@@ -172,7 +172,7 @@ function phoneView(): GameViews['phone'] {
 
       if (p.phase === 'teams') {
         const mates = (p.teams[t] as string[]).filter((k) => k !== c.me.key).map((k) => rawName(P, k));
-        return void (el.innerHTML = lookAtTv(`You're on Team ${TEAM_NAMES[t]}`, mates.length ? `With ${mates.join(' and ')}` : 'All by yourself. Good luck!'));
+        return void (el.innerHTML = lookAtTv(`You're on Team ${TEAM_NAMES[t]}`, mates.length ? `With ${listNames(mates)}` : 'All by yourself. Good luck!'));
       }
       if (p.phase === 'over') {
         const won = p.winner === t;

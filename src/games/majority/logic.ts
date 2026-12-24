@@ -10,8 +10,9 @@
 import type { GameCtx, GameLogic, Seat, TimerInfo, Who } from '../../core/game';
 import { displayMs, inputDeadline } from '../../core/game';
 import { censor } from '../../core/profanity';
+import { MAX_PLAYERS } from '../../core/room';
 import { shuffle } from '../../core/rng';
-import { dealTeams, handMs, passMs } from '../../core/share';
+import { crowdMs, dealTeams, handMs, passMs, phonesAreTeams } from '../../core/share';
 import { store } from '../../ui/dom';
 import content from './content.json';
 import { type Answer, findAnswer, sameGuess } from './match';
@@ -85,6 +86,8 @@ export interface MajorityState {
   coinFlip: boolean;
   /** Team mates' whispered ideas during a steal. */
   tips: Record<string, string>;
+  /** The miss the host can still take back. */
+  lastMiss: { key: string; steal: boolean; text: string | null } | null;
   /** Told only to the player: that answer doesn't use up your go. */
   nope: { key: string; text: string; n: number } | null;
   winner: Team | null;
@@ -162,6 +165,7 @@ function newRound(s: MajorityState, ctx: GameCtx): void {
   s.races = 0;
   s.coinFlip = false;
   s.tips = {};
+  s.lastMiss = null;
   markSeen(question(s).id);
   toRace(s, ctx);
 }
@@ -183,11 +187,14 @@ function endRound(s: MajorityState, team: Team, stolen: boolean, ctx: GameCtx): 
   s.scores[team] += s.bank;
   s.history.push({ id: question(s).id, team, pot: s.bank, stolen });
   s.up = [];
+  s.lastMiss = null;
   enter(s, 'reveal', ctx, { show: 20_000 });
 }
 
+const leader = (s: MajorityState): Team | null => (s.scores[0] === s.scores[1] ? null : s.scores[0] > s.scores[1] ? 0 : 1);
+
 function toOver(s: MajorityState, ctx: GameCtx): void {
-  s.winner = s.scores[0] === s.scores[1] ? null : s.scores[0] > s.scores[1] ? 0 : 1;
+  s.winner = leader(s);
   enter(s, 'over', ctx, { show: 14_000 });
 }
 
@@ -219,6 +226,7 @@ function answer(s: MajorityState, text: string | null, ctx: GameCtx): void {
   s.tries = [{ key, text, hit }];
   if (hit !== null) show(s, hit, key);
   else if (text) s.misses.push(text);
+  s.lastMiss = hit === null ? { key, steal: s.phase === 'steal', text } : null;
   if (s.phase === 'steal') return enter(s, 'stealEnd', ctx, { show: 5000 });
   if (hit === null) s.strikes++;
   enter(s, 'turnEnd', ctx, { show: hit === null ? 2800 : 2400 });
@@ -231,6 +239,30 @@ function wasted(s: MajorityState, key: string, text: string): boolean {
   if (!why) return false;
   s.nope = { key, text: `“${text}” ${why}. Try another!`, n: (s.nope?.n ?? 0) + 1 };
   return true;
+}
+
+/** The host takes back the last miss: no strike, and the same player goes again. */
+function takeBack(s: MajorityState, ctx: GameCtx): boolean {
+  const m = s.lastMiss;
+  if (!m) return false;
+  // Whoever has come up since loses that go, not their place in the line.
+  if (waiting(s) && s.up[0]) rewind(s, s.up[0]);
+  if (m.text) s.misses.splice(s.misses.lastIndexOf(m.text), 1);
+  if (!m.steal) s.strikes--;
+  s.lastMiss = null;
+  s.up = [m.key];
+  const team = teamOf(s, m.key)!;
+  s.next[team] = (s.teams[team].indexOf(m.key) + 1) % s.teams[team].length;
+  s.tries = [];
+  if (m.steal) enter(s, 'steal', ctx, { input: 45_000 });
+  else enter(s, 'turn', ctx, { input: 30_000 + handMs(s.seats, m.key, 8000) });
+  return true;
+}
+
+/** Make this player next in their team's line. */
+function rewind(s: MajorityState, key: string): void {
+  const t = teamOf(s, key)!;
+  s.next[t] = s.teams[t].indexOf(key);
 }
 
 /** Move on from a step that only shows something. */
@@ -269,7 +301,7 @@ export const majorityLogic: GameLogic<MajorityState> = {
   title: 'Family Feud',
   tagline: 'Two teams. Guess the most popular answers.',
   minPlayers: 4,
-  maxPlayers: 8,
+  maxPlayers: MAX_PLAYERS,
 
   setup(players, ctx) {
     const teams = dealTeams(players, 2, ctx.rand) as [string[], string[]];
@@ -280,7 +312,7 @@ export const majorityLogic: GameLogic<MajorityState> = {
       round: 0,
       phase: 'teams',
       step: 0,
-      stepEnds: ctx.now + displayMs(16_000, ctx),
+      stepEnds: ctx.now + displayMs(16_000 + crowdMs(players.length), ctx),
       timer: null,
       next: [0, 0],
       shown: [],
@@ -294,6 +326,7 @@ export const majorityLogic: GameLogic<MajorityState> = {
       tries: [],
       coinFlip: false,
       tips: {},
+      lastMiss: null,
       nope: null,
       winner: null,
       scores: [0, 0],
@@ -351,6 +384,28 @@ export const majorityLogic: GameLogic<MajorityState> = {
   skip(s, ctx) {
     if (waiting(s)) giveUp(s, ctx);
     else advance(s, ctx);
+  },
+
+  host: {
+    step: 50,
+    scores: (s) => TEAM_NAMES.map((name, t) => ({ id: String(t), name: `Team ${name}`, score: s.scores[t] })),
+    adjust(s, id, by) {
+      const t = Number(id);
+      if (t !== 0 && t !== 1) return;
+      s.scores[t] = Math.max(0, s.scores[t] + by);
+      if (s.phase === 'over') s.winner = leader(s);
+    },
+    actions(s) {
+      if (s.phase === 'teams') return phonesAreTeams(s.seats, 2) ? [] : [{ id: 'shuffle', label: '🔀 Shuffle teams' }];
+      return s.lastMiss ? [{ id: 'back', label: '↩ Take back that miss' }] : [];
+    },
+    act(s, id, ctx) {
+      if (id === 'back') return takeBack(s, ctx);
+      if (id !== 'shuffle' || s.phase !== 'teams' || phonesAreTeams(s.seats, 2)) return false;
+      s.teams = dealTeams(s.seats, 2, ctx.rand) as [string[], string[]];
+      s.stepEnds = Math.max(s.stepEnds, ctx.now + 12_000);
+      return true;
+    },
   },
 
   isOver: (s) => s.phase === 'done',

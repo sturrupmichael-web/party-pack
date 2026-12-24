@@ -5,7 +5,8 @@
  */
 import { censor } from './profanity';
 
-export const MAX_PLAYERS = 8;
+/** One look (icon and colour) each, so everyone can be told apart. */
+export const MAX_PLAYERS = 16;
 export const NAME_MAX = 12;
 /** A phone that hasn't said hello for this long shows as reconnecting. */
 export const AWAY_MS = 10_000;
@@ -259,9 +260,12 @@ export function dropName(r: HostRoom, owner: string, key: string): boolean {
 export const BOT_NAMES = ['Robo Rita', 'Bolt', 'Chip', 'Sprocket', 'Widget', 'Pixel', 'Gizmo', 'Dot Matrix'];
 export const bots = (r: HostRoom): Player[] => seated(r).filter((p) => p.bot);
 
-/** Seat a computer player. Only in the lobby, and only while there's a free seat. */
+/** Bots fill in for a short-handed table, so none join one this big. */
+export const BOT_SEATS = 8;
+
+/** Seat a computer player. Only in the lobby, and only at a small table. */
 export function addBot(r: HostRoom, now: number): Player | null {
-  if (r.pub.phase !== 'lobby' || seated(r).length >= MAX_PLAYERS) return null;
+  if (r.pub.phase !== 'lobby' || seated(r).length >= BOT_SEATS) return null;
   const taken = new Set(r.pub.players.map((p) => p.name.toLowerCase()));
   const name = BOT_NAMES.find((n) => !taken.has(n.toLowerCase())) ?? `Bot ${bots(r).length + 1}`;
   let n = 1;
@@ -283,9 +287,16 @@ export function removeBot(r: HostRoom): boolean {
 export function seatAudience(r: HostRoom): void {
   for (const a of audience(r).sort((x, y) => x.joinedAt - y.joinedAt)) {
     if (seated(r).length >= MAX_PLAYERS) break;
-    a.look = freeLook(r);
+    // Somebody who only sat a game out keeps their look, unless it's been taken.
+    if (seated(r).some((p) => p.look === a.look)) a.look = freeLook(r);
     a.role = 'player';
   }
+  ensureVip(r);
+}
+
+/** Players a game has no room for watch it as the audience. They get their seats and scores back at the menu. */
+export function benchExtras(r: HostRoom, extras: Player[]): void {
+  for (const p of extras) if (!p.bot) p.role = 'audience';
   ensureVip(r);
 }
 

@@ -38,7 +38,7 @@ describe('names on a phone', () => {
   it('refuses taken names, full rooms, and changes during a game', () => {
     const { r, ann, bob } = room();
     expect(addName(r, ann, 'bob', 2).ok).toBe(false);
-    for (let i = 0; i < 10; i++) addName(r, ann, `N${i}`, 2);
+    for (let i = 0; i < 20; i++) addName(r, ann, `N${i}`, 2);
     expect(seated(r)).toHaveLength(MAX_PLAYERS);
     const n0 = seated(r).find((p) => p.name === 'N0')!.key;
     expect(dropName(r, bob, n0)).toBe(false);
@@ -227,10 +227,15 @@ const LAYOUTS: Array<[string, number[]]> = [
   ['one shared phone and one of their own', [5, 1]],
   ['one phone for four', [4]],
   ['one phone for eight', [8]],
+  ['fifteen on three team phones', [5, 5, 5]],
+  ['fifteen on two team phones', [8, 7]],
+  ['fifteen on one phone', [15]],
+  ['fifteen phones', Array(15).fill(1)],
 ];
 
 describe.each(GAMES.filter((g) => g.views.share).map((g) => [g.logic.title, g.logic.id]))('%s on shared phones', (_t, id) => {
-  it.each(LAYOUTS)('%s: plays to the end', (name, phones) => {
+  const fits = LAYOUTS.filter(([, phones]) => phones.reduce((a, b) => a + b) <= gameById(id)!.logic.maxPlayers);
+  it.each(fits)('%s: plays to the end', (name, phones) => {
     const runs = [1, 2, 3].map((seed) => play(gameById(id)!, phones, seed));
     const minutes = runs.map((r) => r.minutes);
     if (process.env.SHOW_TIMES) console.log(id.padEnd(9), name.padEnd(40), minutes.map((m) => m.toFixed(1)).join(' '), 'timeouts', runs.map((r) => r.timeouts).join(' '), [...runs[0].steps].join());

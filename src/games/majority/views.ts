@@ -1,7 +1,7 @@
 import type { GameViews, PhoneViewCtx } from '../../core/game';
 import type { Player } from '../../core/room';
 import { avatar } from '../../ui/avatars';
-import { lookAtTv } from '../../ui/common';
+import { listNames, lookAtTv } from '../../ui/common';
 import { sentScreen, textForm } from '../../ui/components';
 import { esc } from '../../ui/dom';
 import { ANSWER_MAX, DOUBLE_ROUNDS, STRIKES, TEAM_NAMES, WIN_BONUS } from './logic';
@@ -71,7 +71,7 @@ let last: { step: number; phase: string; shown: boolean[]; sent: number; sig: st
 
 export const majorityViews: GameViews = {
   host: {
-    key: (c) => (c.pub.phase === 'teams' ? 'teams' : c.pub.phase === 'over' ? 'over' : `r${c.pub.round}`),
+    key: (c) => (c.pub.phase === 'teams' ? `teams:${c.pub.teams}` : c.pub.phase === 'over' ? 'over' : `r${c.pub.round}`),
     mount(el, c) {
       const p = c.pub;
       const P = c.players;
@@ -167,7 +167,7 @@ function phoneView(): GameViews['phone'] {
       const p = c.pub;
       const pr = c.priv ?? {};
       if (pr.up) return `up:${p.step}:${nopes(c)}:${pr.sent ? 1 : 0}`;
-      return `w:${p.step}:${p.phase}`;
+      return `w:${p.step}:${p.phase}${p.phase === 'teams' ? p.teams : ''}`;
     },
     mount(el, c: PhoneViewCtx) {
       const p = c.pub;
@@ -229,7 +229,7 @@ function phoneView(): GameViews['phone'] {
         return void (el.innerHTML = `<div class="screen center ${hit === mine ? 'good-bg' : 'bad-bg'}"><div class="result-face">${hit ? '✅' : '❌'}</div><h1 class="big">${hit ? "It's on the board!" : 'Not up there!'}</h1><p>Look at the TV!</p></div>`);
       }
       const names = (p.up as string[]).map((k) => who(P, k)?.name ?? 'Someone');
-      if (p.phase === 'teams') return void (el.innerHTML = lookAtTv(`You're on Team ${TEAM_NAMES[t]}`, `With ${(p.teams[t] as string[]).filter((k) => k !== c.me.key).map((k) => who(P, k)?.name ?? '').join(' and ')}`));
+      if (p.phase === 'teams') return void (el.innerHTML = lookAtTv(`You're on Team ${TEAM_NAMES[t]}`, `With ${listNames((p.teams[t] as string[]).filter((k) => k !== c.me.key).map((k) => who(P, k)?.name ?? ''))}`));
       if (p.phase === 'race') return void (el.innerHTML = lookAtTv(`${names.join(' vs ')}`, 'No helping the racers!'));
       if (p.phase === 'raceEnd') return void (el.innerHTML = lookAtTv(p.control === null ? 'Racing again!' : p.control === t ? 'Your team plays the board!' : `Team ${TEAM_NAMES[p.control]} plays the board`));
       if (p.phase === 'steal') return void (el.innerHTML = lookAtTv(`${names[0]} is trying to steal`, 'Fingers crossed they miss.'));
