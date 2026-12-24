@@ -61,9 +61,11 @@ describe('Buzz the Halls', () => {
   it("never names one clue's answer in another that could share its board", () => {
     const flat = (x: string) => ` ${x.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f'’.]/g, '').replace(/[^a-z0-9]+/g, ' ').trim()} `;
     const at = CLUES.flatMap((col, c) => col.flatMap((pool, r) => pool.map((clue) => ({ clue, square: `${c}:${r}` }))));
-    for (const { clue, square } of at)
-      for (const x of at)
-        if (x.square !== square) expect(flat(`${x.clue.q} ${x.clue.note ?? ''}`).includes(flat(clue.a).replace(/^ a /, ' ')), `${clue.a} / ${x.clue.q}`).toBe(false);
+    const leaks = at.flatMap(({ clue, square }) => {
+      const answer = flat(clue.a).replace(/^ a /, ' ');
+      return at.filter((x) => x.square !== square && flat(`${x.clue.q} ${x.clue.note ?? ''}`).includes(answer)).map((x) => `${clue.a} / ${x.clue.q}`);
+    });
+    expect(leaks).toEqual([]);
   });
 
   it('right scores the clue and takes control; the answer stays hidden until then', () => {

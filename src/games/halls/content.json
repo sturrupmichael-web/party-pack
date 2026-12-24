@@ -29,7 +29,7 @@
         ],
         "400": [
           {"q":"\"Keep the change, ya filthy animal\" comes from this made-up gangster film.","a":"Angels with Filthy Souls","also":["filthy souls"]},
-          {"q":"In a 2003 romcom, Emma Thompson expects a gold necklace and unwraps a CD by this singer.","a":"Joni Mitchell","note":"Worst present you've ever had from a partner?"},
+          {"q":"In a 2003 romcom, Emma Thompson expects a necklace and unwraps a CD by this singer.","a":"Joni Mitchell","note":"Worst present you've ever had from a partner?"},
           {"q":"This 1987 buddy cop film opens with \"Jingle Bell Rock\" and a fall from a high-rise.","a":"Lethal Weapon"},
           {"q":"Paul Giamatti is a grumpy teacher stuck at a boarding school over Christmas in this 2023 film.","a":"The Holdovers","also":["holdover"]},
           {"q":"This 1942 film introduced \"White Christmas\" and shares its name with a hotel chain.","a":"Holiday Inn"}
@@ -118,7 +118,7 @@
           {"q":"Italian sailors carried off the bones of Saint Nicholas in 1087 and took them to this city.","a":"Bari"},
           {"q":"The story goes that Santa tracking began in 1955 with a wrong number in this store's ad.","a":"Sears","also":["sears roebuck"]},
           {"q":"This fantasy author wrote his children illustrated letters from Father Christmas.","a":"J.R.R. Tolkien","also":["tolkien","jrr tolkien","tolkein"]},
-          {"q":"Saint Nicholas is also the patron saint of this trade, which hangs up three gold balls.","a":"Pawnbrokers","also":["pawnbroker","pawnbroking","pawn shop","pawnshop","pawn"]}
+          {"q":"Saint Nicholas is also the patron saint of this trade, which hangs up three golden balls.","a":"Pawnbrokers","also":["pawnbroker","pawnbroking","pawn shop","pawnshop","pawn"]}
         ],
         "500": [
           {"q":"This New York professor is usually credited with \"A Visit from St. Nicholas\".","a":"Clement Clarke Moore","also":["moore","clement moore","clement clark moore"]},
