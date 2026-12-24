@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { GAMES, pickerGames, shownPick } from '../src/games';
 import { packName } from '../src/ui/festive';
+import { COLORS, FESTIVE_NAMES, avatar, useFestiveIcons } from '../src/ui/avatars';
 
 describe('game picker order', () => {
   it('puts every new game before the older ones', () => {
@@ -33,5 +34,16 @@ describe('game picker order', () => {
   it('goes by its Christmas name only while the older games are hidden', () => {
     expect(packName().first).toBe('Christmas Family');
     expect(packName(true).first).toBe('Game Night');
+  });
+});
+
+describe('player icons', () => {
+  it('gives 16 players different looks, in either set', () => {
+    expect(new Set(COLORS).size).toBe(16);
+    expect(new Set(FESTIVE_NAMES).size).toBe(16);
+    for (const on of [true, false]) {
+      useFestiveIcons(on);
+      expect(new Set(Array.from({ length: 16 }, (_, i) => avatar(i))).size).toBe(16);
+    }
   });
 });

@@ -1,4 +1,5 @@
 import { GAMES, gameById } from '../games';
+import { useFestiveIcons } from './avatars';
 import type { RoomPublic } from '../core/room';
 
 /** The pack's name, in two parts so pages can put the second in gold (or on its own line). */
@@ -28,6 +29,7 @@ export function dressUp(room?: Pick<RoomPublic, 'phase' | 'gameId' | 'result' | 
   const palette = id ? gameById(id)?.festive : isChristmas(older) ? 'pine' : undefined;
   if (palette) document.body.dataset.festive = palette;
   else delete document.body.dataset.festive;
+  useFestiveIcons(isChristmas(older));
   const { first, second } = packName(older);
   document.title = `${document.body.classList.contains('phone') ? 'Join · ' : ''}${first} ${second}`;
 }

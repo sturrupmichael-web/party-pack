@@ -309,7 +309,7 @@ function play(room: string, myName: string): void {
       const vipP = r.players.find((p) => p.vip);
       const picked = gameById(r.picked);
       return mountScreen(
-        `lobby:${r.picked}:${vipP?.key}:${me.look}:${crewKey}`,
+        `lobby:${!!r.settings.older}:${r.picked}:${vipP?.key}:${me.look}:${crewKey}`,
         `<div class="screen center">${avatar(me.look, 140)}<h1 class="big">You're in!</h1><p class="muted">${vipP ? `Waiting for ${esc(vipP.name)} (VIP) to start${picked ? ` <b>${esc(picked.logic.title)}</b>` : ''}.` : 'Waiting for the game to start.'}</p>${addBtn}<button class="link" data-leave>Leave room</button></div>`,
         (b) => {
           wireNames(b);
