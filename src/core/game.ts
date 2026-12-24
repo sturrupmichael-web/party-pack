@@ -46,6 +46,10 @@ export interface GameLogic<S = any> {
   tagline: string;
   minPlayers: number;
   maxPlayers: number;
+  /** Replaces "3–8 players" in the picker, for games not played one phone each. */
+  needs?: string;
+  /** The game ends on its own scoreboard, so the shell's results screen is skipped. */
+  ownScoreboard?: boolean;
   setup(players: Seat[], ctx: GameCtx): S;
   /** A phone's input. Return true if the state changed. */
   onInput(s: S, who: Who, data: unknown, ctx: GameCtx): boolean;

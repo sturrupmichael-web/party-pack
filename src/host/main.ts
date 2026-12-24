@@ -329,6 +329,7 @@ function finishGame(): void {
   if (!game) return;
   const points = game.mod.logic.results(game.state);
   applyResult(room, { gameId: game.mod.logic.id, title: game.mod.logic.title, points });
+  if (game.mod.logic.ownScoreboard) return toLobby();
   room.pub.phase = 'results';
   room.pub.gameId = null;
   room.pub.inst = null;
@@ -395,7 +396,7 @@ function render(p: StatePayload): void {
     } else view.update?.(main.firstElementChild as HTMLElement, c);
     lastShell = 'game';
     setTimer((p.game as any)?.timer ?? null, p.hostNow);
-    footer.innerHTML = `<span class="hint">${vipHint()} <kbd>Enter</kbd> skip · <kbd>Esc</kbd> end game</span>${scoreStrip()}`;
+    footer.innerHTML = `<span class="hint">${vipHint()} <kbd>Enter</kbd> skip · <kbd>Esc</kbd> end game</span>${game.mod.logic.ownScoreboard ? '' : scoreStrip()}`;
     endBtn.classList.remove('hidden');
     return;
   }
@@ -439,7 +440,7 @@ function renderLobby(): void {
     const on = g.logic.id === picked.logic.id;
     return `<button class="gcard ${on ? 'on' : ''} ${g.available ? '' : 'soon'}" data-game="${g.logic.id}" style="--ac:${g.accent}">
       <span class="gi">${g.icon}${g.isNew ? '<i class="new">NEW</i>' : ''}</span><b>${esc(g.logic.title)}</b><small>${esc(g.logic.tagline)}</small>
-      <em>${g.available ? `${g.logic.minPlayers}–${g.logic.maxPlayers} players${g.logic.id === 'phish' ? ' · bonus' : ''}${g.logic.bot ? ' · 🤖' : ''}` : 'Coming soon'}</em>
+      <em>${g.available ? `${g.logic.needs ?? `${g.logic.minPlayers}–${g.logic.maxPlayers} players`}${g.logic.id === 'phish' ? ' · bonus' : ''}${g.logic.bot ? ' · 🤖' : ''}` : 'Coming soon'}</em>
       ${room.pub.played.includes(g.logic.id) ? '<i class="played">played</i>' : ''}
     </button>`;
   }).join('');
