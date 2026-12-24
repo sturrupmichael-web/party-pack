@@ -305,7 +305,7 @@ function play(room: string, myName: string): void {
         <div class="vip-head"><p class="kicker">👑 Pick a game</p>
         <span class="bot-ctl"><button class="btn small" data-bot="-" ${nBots ? '' : 'disabled'}>−</button><b>🤖 ${nBots}</b><button class="btn small" data-bot="+" ${seatedN >= 8 ? 'disabled' : ''}>+</button></span></div>
         <div class="glist">${GAMES.filter((g) => g.available).map(
-          (g) => `<button class="gbtn ${g.logic.id === r.picked ? 'on' : ''}" data-g="${g.logic.id}" ${g.available ? '' : 'disabled'} style="--ac:${g.accent}"><span>${g.icon}</span><b>${esc(g.logic.title)}${g.logic.bot ? ' <i class="botok">🤖</i>' : ''}</b><small>${g.available ? esc(g.logic.tagline) : 'Coming soon'}</small></button>`,
+          (g) => `<button class="gbtn ${g.logic.id === r.picked ? 'on' : ''}" data-g="${g.logic.id}" ${g.available ? '' : 'disabled'} style="--ac:${g.accent}"><span>${g.icon}</span>${g.isNew ? '<i class="new">NEW</i>' : ''}<b>${esc(g.logic.title)}${g.logic.bot ? ' <i class="botok">🤖</i>' : ''}</b><small>${g.available ? esc(g.logic.tagline) : 'Coming soon'}</small></button>`,
         ).join('')}</div>
         <button class="btn primary huge" data-start ${need || !picked.available ? 'disabled' : ''}>${need || `Start ${esc(picked.logic.title)}`}</button>
       </div>`,

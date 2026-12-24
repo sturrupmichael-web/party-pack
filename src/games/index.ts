@@ -1,6 +1,7 @@
 /**
  * The game registry. To add a game: write its logic (core/game.ts GameLogic)
- * and views, then list it here. The order here is the order in the picker.
+ * and views, then list it here. The picker shows games marked `isNew` first (with
+ * a NEW label), then the rest, each in the order listed.
  */
 import type { GameModule } from '../core/game';
 import { dialLogic } from './dial/logic';
@@ -32,7 +33,7 @@ import { phishViews } from './phish/views';
 import { swatchLogic } from './swatch/logic';
 import { swatchViews } from './swatch/views';
 
-export const GAMES: GameModule[] = [
+const LISTED: GameModule[] = [
   { logic: moleLogic, views: moleViews, accent: '#b388ff', icon: '🕵️', available: true },
   { logic: echoLogic, views: echoViews, accent: '#4cc9f0', icon: '🔊', available: true },
   { logic: dialLogic, views: dialViews, accent: '#ffb703', icon: '🎛️', available: true },
@@ -42,12 +43,15 @@ export const GAMES: GameModule[] = [
   { logic: snackLogic, views: snackViews, accent: '#ff8c42', icon: '🍱', available: true },
   { logic: doodleLogic, views: doodleViews, accent: '#a3e635', icon: '✏️', available: true },
   { logic: tumbleLogic, views: tumbleViews, accent: '#4cc9f0', icon: '🎲', available: true },
-  { logic: oddoneLogic, views: oddoneViews, accent: '#2dd4bf', icon: '🤨', available: true },
-  { logic: mostLogic, views: mostViews, accent: '#ffb703', icon: '👉', available: true },
-  { logic: brainLogic, views: brainViews, accent: '#f15bb5', icon: '🧠', available: true },
-  { logic: majorityLogic, views: majorityViews, accent: '#ffd166', icon: '📣', available: true },
+  { logic: oddoneLogic, views: oddoneViews, accent: '#2dd4bf', icon: '🤨', available: true, isNew: true },
+  { logic: mostLogic, views: mostViews, accent: '#ffb703', icon: '👉', available: true, isNew: true },
+  { logic: brainLogic, views: brainViews, accent: '#f15bb5', icon: '🧠', available: true, isNew: true },
+  { logic: majorityLogic, views: majorityViews, accent: '#ffd166', icon: '📣', available: true, isNew: true },
   { logic: phishLogic, views: phishViews, accent: '#ff4d6d', icon: '🎣', available: true },
 ];
+
+/** Picker order: new games first. */
+export const GAMES: GameModule[] = [...LISTED.filter((g) => g.isNew), ...LISTED.filter((g) => !g.isNew)];
 
 export function gameById(id: string | null | undefined): GameModule | undefined {
   return GAMES.find((g) => g.logic.id === id);
