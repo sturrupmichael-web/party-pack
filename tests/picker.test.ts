@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { GAMES, pickerGames, shownPick } from '../src/games';
+import { packName } from '../src/ui/festive';
 
 describe('game picker order', () => {
   it('puts every new game before the older ones', () => {
@@ -27,5 +28,10 @@ describe('game picker order', () => {
     expect(shownPick('mole', true)).toBe('mole');
     expect(shownPick('mole')).toBe(pickerGames()[0].logic.id);
     expect(shownPick('poster')).toBe('poster');
+  });
+
+  it('goes by its Christmas name only while the older games are hidden', () => {
+    expect(packName().first).toBe('Christmas Family');
+    expect(packName(true).first).toBe('Game Night');
   });
 });

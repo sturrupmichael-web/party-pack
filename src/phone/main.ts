@@ -20,7 +20,7 @@ import { avatar, color } from '../ui/avatars';
 import { lookAtTv } from '../ui/common';
 import { clock } from '../ui/components';
 import { el, esc, store } from '../ui/dom';
-import { dressUp } from '../ui/festive';
+import { dressUp, packName } from '../ui/festive';
 import { BUILD } from '../core/build';
 import { sharedPhone } from './shared';
 
@@ -108,7 +108,8 @@ function showJoin(err = '', room = ''): void {
   dressUp();
   app.innerHTML = '';
   const form = el('form', 'screen join');
-  form.innerHTML = `<div class="logo-big">◆</div><h1>Game Night <b>Pack</b></h1><p class="muted">Join the game on the TV</p>`;
+  const pack = packName();
+  form.innerHTML = `<div class="logo-big">${pack.logo}</div><h1>${pack.first} <b>${pack.second}</b></h1><p class="muted">Join the game on the TV</p>`;
   const code = el('input') as HTMLInputElement;
   code.placeholder = 'ROOM CODE';
   code.className = 'code-in';
