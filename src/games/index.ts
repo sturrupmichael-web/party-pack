@@ -21,10 +21,14 @@ import { stockingLogic } from './stocking/logic';
 import { stockingViews } from './stocking/views';
 import { tumbleLogic } from './tumble/logic';
 import { tumbleViews } from './tumble/views';
+import { brainLogic } from './brain/logic';
+import { brainViews } from './brain/views';
 import { oddoneLogic } from './oddone/logic';
 import { oddoneViews } from './oddone/views';
 import { mostLogic } from './most/logic';
 import { mostViews } from './most/views';
+import { majorityLogic } from './majority/logic';
+import { majorityViews } from './majority/views';
 import { phishLogic } from './phish/logic';
 import { phishViews } from './phish/views';
 import { swatchLogic } from './swatch/logic';
@@ -43,6 +47,8 @@ export const GAMES: GameModule[] = [
   { logic: stockingLogic, views: stockingViews, accent: '#ef3b3b', icon: '🧦', available: true },
   { logic: oddoneLogic, views: oddoneViews, accent: '#2dd4bf', icon: '🤨', available: true },
   { logic: mostLogic, views: mostViews, accent: '#ffb703', icon: '👉', available: true },
+  { logic: brainLogic, views: brainViews, accent: '#f15bb5', icon: '🧠', available: true },
+  { logic: majorityLogic, views: majorityViews, accent: '#ffd166', icon: '📣', available: true },
   { logic: phishLogic, views: phishViews, accent: '#ff4d6d', icon: '🎣', available: true },
 ];
 
