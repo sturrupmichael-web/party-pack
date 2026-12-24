@@ -1,5 +1,5 @@
 /**
- * Poster Child: draw-and-guess on real paper with a real marker. Only one phone
+ * Pictionary: draw-and-guess on real paper with a real marker. Only one phone
  * is used. The names are typed in on it, then it's passed to whoever is drawing:
  * it shows them three secret topics (worth 100, 200 or 300), they pick one, start
  * the clock and draw on the poster board while everyone else shouts guesses. The
@@ -153,7 +153,7 @@ function addName(s: PosterState, raw: string, filter: boolean): boolean {
 
 export const posterLogic: GameLogic<PosterState> = {
   id: 'poster',
-  title: 'Poster Child',
+  title: 'Pictionary',
   tagline: 'Draw on real paper while everyone shouts. One phone runs it.',
   minPlayers: 1,
   maxPlayers: 8,

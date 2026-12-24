@@ -119,7 +119,7 @@ const host: GameViews['host'] = {
     const p = c.pub;
     if (p.phase === 'teams') {
       el.innerHTML = `<div class="intro">
-        <h1 class="title-l">🔔 Buzz the Halls</h1>
+        <h1 class="title-l">🔔 Christmas Jeopardy</h1>
         <div class="bh-teams"></div>
         <ol class="rules small-rules">
           <li>The team in control picks a clue. Read it out loud, then <b>buzz</b> on your phone.</li>

@@ -1,5 +1,5 @@
 /**
- * Stocking Up: Team Naughty against Team Nice. Five stockings hang on the
+ * Christmas Family Feud: Team Naughty against Team Nice. Five stockings hang on the
  * mantel, each hiding a popular answer to a Christmas question. The teams take
  * turns: one player sends the guess, team mates whisper ideas to their phone.
  * A right answer scores its points on the spot. A wrong one earns a lump of
@@ -210,7 +210,7 @@ function advance(s: StockingState, ctx: GameCtx): void {
 
 export const stockingLogic: GameLogic<StockingState> = {
   id: 'stocking',
-  title: 'Stocking Up',
+  title: 'Christmas Family Feud',
   tagline: 'Naughty vs Nice. Guess the top Christmas answers.',
   minPlayers: 2,
   maxPlayers: 8,

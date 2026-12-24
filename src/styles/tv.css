@@ -332,7 +332,7 @@ body.tv { overflow: hidden; background: radial-gradient(ellipse at 50% 0%, #2a1d
 .dr-wait { grid-column: 1 / -1; display: grid; place-items: center; font-size: 40px; color: var(--muted); }
 .dr-foot { min-height: 50px; text-align: center; font-size: 34px; font-weight: 800; }
 
-/* Stocking Up */
+/* Christmas Family Feud */
 .su-screen { height: 100%; display: grid; grid-template-columns: 276px 1fr 276px; gap: 24px; }
 .su-side { padding-top: 12px; }
 .su-team { background: var(--bg2); border: 4px solid var(--line); border-top: 14px solid var(--tc); border-radius: 24px; padding: 18px; transition: box-shadow .2s, border-color .2s; }
@@ -389,7 +389,7 @@ body.tv { overflow: hidden; background: radial-gradient(ellipse at 50% 0%, #2a1d
 .gcards:has(> :nth-child(16)) { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
 .gcards:has(> :nth-child(16)) .gcard { grid-template-columns: 30px minmax(0, 1fr); column-gap: 6px; padding: 8px; }
 .gcards:has(> :nth-child(16)) .gcard .gi { font-size: 25px; }
-.gcards:has(> :nth-child(16)) .gcard b { font-size: 18px; }
+.gcards:has(> :nth-child(16)) .gcard b { font-size: 18px; line-height: 1.1; white-space: normal; }
 .gcards:has(> :nth-child(16)) .gcard small { font-size: 16px; }
 .gcards:has(> :nth-child(16)) .gcard em { font-size: 14px; }
 
@@ -536,7 +536,7 @@ body.tv { overflow: hidden; background: radial-gradient(ellipse at 50% 0%, #2a1d
 .sb-pct small { font-size: 26px; color: var(--muted); }
 .sb-sum p { font-size: 24px; color: var(--muted); margin: 10px 0 0; }
 
-/* Majority Rules */
+/* Family Feud */
 .mj-screen { height: 100%; display: grid; grid-template-columns: 270px 1fr 270px; gap: 36px; }
 .mj-team { background: var(--bg2); border: 4px solid var(--line); border-top: 14px solid var(--tc); border-radius: 24px; padding: 18px; transition: box-shadow .2s, border-color .2s; }
 .mj-team.active { border-color: var(--tc); box-shadow: 0 0 40px color-mix(in srgb, var(--tc) 45%, transparent); }
@@ -570,7 +570,7 @@ body.tv { overflow: hidden; background: radial-gradient(ellipse at 50% 0%, #2a1d
 .mj-status small { display: block; font-size: 30px; font-weight: 500; color: var(--muted); margin-top: 8px; }
 .mj-status > small:not(:last-child) { display: inline; margin: 0; }
 
-/* Buzz the Halls */
+/* Christmas Jeopardy */
 .bh-screen { height: 100%; display: flex; flex-direction: column; gap: 18px; text-align: center; }
 .bh-teams { display: flex; justify-content: center; align-items: flex-end; gap: 32px; margin: 0 0 24px; }
 .bh-team { min-width: 340px; background: var(--bg2); border: 4px solid var(--line); border-top: 14px solid var(--tc); border-radius: 24px; padding: 16px 24px; text-align: left; }
@@ -621,7 +621,7 @@ body.tv { overflow: hidden; background: radial-gradient(ellipse at 50% 0%, #2a1d
 .bh-up b { display: block; color: var(--tc); font-size: 30px; }
 .bh-up span { font-size: 28px; }
 
-/* Poster Child: a sheet of poster board taped to the screen, the scoreboard beside it. */
+/* Pictionary: a sheet of poster board taped to the screen, the scoreboard beside it. */
 .stage:has(.pc-clock) .tv-timer { display: none; }
 .pc-tv { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 520px; gap: 48px; }
 .pc-sheet { position: relative; margin: 14px 0 10px; padding: 36px 60px; background: #fffaf0; color: #1a1333; border-radius: 6px; box-shadow: 0 14px 0 rgba(0,0,0,.35); transform: rotate(-.6deg); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; font-size: 36px; }

@@ -156,7 +156,7 @@ function play(mod: GameModule, phones: number[], seed: number): { minutes: numbe
       if (pub.phase === 'bet') return { t: 'bet', step: pub.step, n: 0.5 };
       return { t: 'answer', step: pub.step, text: word() };
     }
-    // Majority Rules and Stocking Up. Now and then somebody knows one.
+    // Family Feud and Christmas Family Feud. Now and then somebody knows one.
     const q = (gameAnswers[L.id] ?? {})[pub.question] ?? [];
     const left = q.filter((_: string, i: number) => !pub.board[i]);
     return { t: 'answer', step: pub.step, text: rand() < 0.55 && left.length ? left[0] : `zz${n++}q` };

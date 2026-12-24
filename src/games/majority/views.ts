@@ -78,7 +78,7 @@ export const majorityViews: GameViews = {
       if (p.phase === 'teams') {
         c.sfx.whoosh();
         el.innerHTML = `<div class="intro">
-          <h1 class="title-l">📣 Majority Rules</h1>
+          <h1 class="title-l">📣 Family Feud</h1>
           <div class="mj-intro">${panel(P, p, 0)}${panel(P, p, 1)}</div>
           <ol class="rules small-rules">
             <li>One player from each team <b>races</b> to name a popular answer. The better one takes the board.</li>

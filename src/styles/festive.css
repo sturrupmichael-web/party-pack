@@ -45,12 +45,14 @@ body.tv[data-festive] { background: radial-gradient(ellipse at 50% 0%, var(--glo
 .tv[data-festive] .sb-card.shut .sb-ans { background: var(--panel); }
 .tv[data-festive] .sb-ans i, .tv[data-festive] .sb-ans small { color: #4f6b5e; }
 
-/* Majority Rules: unopened answers are wrapped presents. */
+/* Family Feud: unopened answers are wrapped presents. */
 .tv[data-festive] .mj-tile:not(.open) { --wrap: #b3263a; border-color: transparent; background: linear-gradient(90deg, transparent calc(50% - 13px), #ffd877 0 calc(50% + 13px), transparent 0), linear-gradient(transparent calc(50% - 13px), #ffd877 0 calc(50% + 13px), transparent 0), var(--wrap); }
 .tv[data-festive] .mj-tile:not(.open):nth-child(even) { --wrap: #23805a; }
 .tv[data-festive] .mj-tile:not(.open) i { background: #fffaf0; color: #0b231c; box-shadow: 0 0 0 6px #ffd877; }
 
-/* Poster Child: candy-cane tape, and ink that suits the page. */
+.tv[data-festive] .mj-strikes span.on { background: #d42f3c; border-color: #d42f3c; }
+
+/* Pictionary: candy-cane tape, and ink that suits the page. */
 .tv[data-festive] .pc-sheet { color: #35101a; }
 .tv[data-festive] .pc-sheet::before, .tv[data-festive] .pc-sheet::after { background: var(--candy); }
 .tv[data-festive] .pc-sheet .kicker, .tv[data-festive] .pc-was, .tv[data-festive] .pc-kit, .tv[data-festive] .pc-awards small { color: #1f6b4a; }
@@ -64,6 +66,9 @@ body.phone[data-festive] { background: var(--bg); }
 /* Lights fit in the 20px every screen leaves at the top; trees sit behind the content. */
 .phone[data-festive] .body::before { content: ''; position: absolute; z-index: 1; left: 0; right: 0; top: 0; height: 18px; background: var(--lights-b) 0 0 / 160px 18px repeat-x, var(--lights-a) 0 0 / 160px 18px repeat-x; pointer-events: none; }
 .phone[data-festive] .body::after { content: ''; position: absolute; z-index: -1; left: 0; right: 0; bottom: 0; height: 110px; background: var(--line); opacity: .4; -webkit-mask: var(--woods) 0 100% / auto 100% no-repeat; mask: var(--woods) 0 100% / auto 100% no-repeat; pointer-events: none; }
+/* Shared phones: keep the player's name clear of the lights. */
+.phone[data-festive] .share-who { padding-top: 22px; }
+.phone[data-festive] .choice.bad { background: #d42f3c; }
 
 @media (prefers-reduced-motion: reduce) {
   .tv[data-festive] .stage::before, .tv[data-festive] .tv-head::before, .tv[data-festive] .tv-head::after { animation: none; }
