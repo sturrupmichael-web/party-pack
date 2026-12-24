@@ -32,6 +32,8 @@ import { majorityLogic } from './majority/logic';
 import { majorityViews } from './majority/views';
 import { hallsLogic } from './halls/logic';
 import { hallsViews } from './halls/views';
+import { posterLogic } from './poster/logic';
+import { posterViews } from './poster/views';
 import { phishLogic } from './phish/logic';
 import { phishViews } from './phish/views';
 import { swatchLogic } from './swatch/logic';
@@ -53,6 +55,7 @@ const LISTED: GameModule[] = [
   { logic: mostLogic, views: mostViews, accent: '#ffb703', icon: '👉', available: true, isNew: true },
   { logic: brainLogic, views: brainViews, accent: '#f15bb5', icon: '🧠', available: true, isNew: true },
   { logic: majorityLogic, views: majorityViews, accent: '#ffd166', icon: '📣', available: true, isNew: true },
+  { logic: posterLogic, views: posterViews, accent: '#ff8c42', icon: '🖍️', available: true, isNew: true },
   { logic: phishLogic, views: phishViews, accent: '#ff4d6d', icon: '🎣', available: true },
 ];
 
