@@ -8,6 +8,10 @@
  * Ties: matching a tied pick scores half, and the tied players argue that it's
  * the other one. The table then picks who it really is. If nobody gets two
  * votes there is no majority, so nobody scores and the game moves on.
+ *
+ * Rounds vary a lot in length (some people talk), so the game runs by the
+ * clock: the first round to start after LAST_ROUND_AFTER_MS is the last one.
+ * That lands a game between 20 and 30 minutes.
  */
 import type { GameCtx, GameLogic, Seat, TimerInfo, Who } from '../../core/game';
 import { displayMs, inputDeadline } from '../../core/game';
@@ -16,7 +20,7 @@ import content from './content.json';
 
 /** Each one finishes the sentence "Most likely to…". */
 export const PROMPTS = content.prompts as string[];
-export const ROUNDS = 10;
+export const LAST_ROUND_AFTER_MS = 20 * 60_000;
 export const MATCH_POINTS = 300;
 export const TIE_POINTS = 150;
 /** For talking your way out of it. */
@@ -26,6 +30,10 @@ type Phase = 'intro' | 'vote' | 'reveal' | 'defend' | 'verdict' | 'result' | 'fi
 
 export interface MostState {
   seats: Seat[];
+  startedAt: number;
+  /** This round is the last one. */
+  lastRound: boolean;
+  /** Shuffled; one per round, until time is up. */
   prompts: string[];
   round: number;
   phase: Phase;
@@ -119,8 +127,9 @@ function toResult(s: MostState, ctx: GameCtx): void {
 }
 
 function next(s: MostState, ctx: GameCtx): void {
-  if (s.round + 1 >= s.prompts.length) return show(s, 'final', 25_000, ctx);
+  if (s.lastRound) return show(s, 'final', 25_000, ctx);
   s.round++;
+  s.lastRound = ctx.now - s.startedAt >= LAST_ROUND_AFTER_MS || s.round + 1 >= s.prompts.length;
   toVote(s, ctx);
 }
 
@@ -156,7 +165,9 @@ export const mostLogic: GameLogic<MostState> = {
   setup(players, ctx) {
     const s: MostState = {
       seats: players,
-      prompts: shuffle(PROMPTS, ctx.rand).slice(0, ROUNDS),
+      startedAt: ctx.now,
+      lastRound: false,
+      prompts: shuffle(PROMPTS, ctx.rand),
       round: 0,
       phase: 'intro',
       stepEnds: 0,
@@ -215,7 +226,7 @@ export const mostLogic: GameLogic<MostState> = {
     return {
       phase: s.phase,
       round: s.round,
-      rounds: s.prompts.length,
+      lastRound: s.lastRound,
       timer: s.timer,
       seats: s.seats.map((p) => p.key),
       prompt: s.phase === 'intro' ? null : s.prompts[s.round],

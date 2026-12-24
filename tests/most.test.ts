@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { GameCtx } from '../src/core/game';
 import { mulberry32 } from '../src/core/rng';
-import { DEFENCE_POINTS, MATCH_POINTS, PROMPTS, ROUNDS, TIE_POINTS, clearedBy, mostLogic as M, topPicks } from '../src/games/most/logic';
+import { DEFENCE_POINTS, LAST_ROUND_AFTER_MS, MATCH_POINTS, PROMPTS, TIE_POINTS, clearedBy, mostLogic as M, topPicks } from '../src/games/most/logic';
 
 const keys = ['a', 'b', 'c', 'd', 'e', 'f'];
 function harness(timer: GameCtx['timer'] = 'normal') {
@@ -14,6 +14,7 @@ function harness(timer: GameCtx['timer'] = 'normal') {
     s,
     input,
     pub: () => M.publicState(s, ctx()) as any,
+    now: () => now,
     skip: () => M.skip(s, ctx()),
     wait: (ms: number) => ((now += ms), M.tick(s, ctx())),
     drop: (k: string) => (active = active.filter((x) => x !== k)),
@@ -104,11 +105,41 @@ describe('Most Likely To', () => {
     h.skip();
     h.vote('cccccc');
     for (let i = 0; i < 100 && h.s.phase !== 'final'; i++) h.wait(100_000);
-    expect(h.s.round).toBe(ROUNDS - 1);
+    expect(h.s.lastRound).toBe(true);
     expect(h.pub().titles.c).toEqual([h.s.prompts[0]]);
     h.wait(100_000);
     expect(M.isOver(h.s)).toBe(true);
     expect(M.results(h.s).a).toBe(MATCH_POINTS);
+  });
+
+  /** Plays a whole game where every vote, defence and verdict takes `secs` seconds. Returns minutes. */
+  function play(timer: GameCtx['timer'], secs: [number, number, number]) {
+    const h = harness(timer);
+    const t0 = h.now();
+    let at = t0;
+    let phase = '';
+    while (!M.isOver(h.s)) {
+      if (h.s.phase !== phase) [phase, at] = [h.s.phase, h.now()];
+      const [vote, talk, judge] = secs;
+      const waited = h.now() - at;
+      if (phase === 'vote' && waited >= vote * 1000) h.vote('bbbbca');
+      else if (phase === 'defend' && waited >= talk * 1000) h.input('b', { t: 'rest' });
+      else if (phase === 'verdict' && waited >= judge * 1000) for (const k of ['a', 'c', 'd', 'e', 'f']) h.input(k, { t: 'jury', pick: 'no' });
+      h.wait(250);
+    }
+    return { mins: (h.now() - t0) / 60_000, rounds: h.s.round + 1 };
+  }
+
+  it('takes 20 to 30 minutes whether the table is quick or slow', () => {
+    expect(LAST_ROUND_AFTER_MS).toBe(1_200_000);
+    for (const timer of ['normal', 'relaxed'] as const) {
+      for (const secs of [[5, 10, 4], [15, 40, 8], [34, 59, 19]] as Array<[number, number, number]>) {
+        const g = play(timer, secs);
+        expect(g.mins).toBeGreaterThanOrEqual(20);
+        expect(g.mins).toBeLessThanOrEqual(30);
+        expect(g.rounds).toBeLessThan(PROMPTS.length);
+      }
+    }
   });
 
   it('counting', () => {
