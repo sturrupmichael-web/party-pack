@@ -371,6 +371,37 @@ body.tv { overflow: hidden; background: radial-gradient(ellipse at 50% 0%, #2a1d
 .endbtn:hover { opacity: 1; border-color: var(--bad); }
 .endbtn.armed { opacity: 1; background: var(--bad); border-color: var(--bad); color: #fff; }
 
+/* Odd One In */
+.oo-say { font-size: 38px; margin: 0 0 20px; }
+.oo-board { height: 100%; display: flex; flex-direction: column; text-align: center; gap: 24px; }
+.oo-head { height: 170px; display: flex; flex-direction: column; justify-content: center; padding: 0 60px; }
+.oo-q { font-size: 56px; font-weight: 900; line-height: 1.12; margin: 6px 0 0; color: var(--gold); }
+.oo-q.wait { color: var(--ink); }
+.oo-cards { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: minmax(0, 1fr); gap: 20px; }
+.oo-cards.n4 { grid-template-columns: repeat(2, 1fr); }
+.oo-cards.n7, .oo-cards.n8 { grid-template-columns: repeat(4, 1fr); }
+.oo-card { background: #fff; color: var(--bg); border-radius: 24px; border-bottom: 12px solid var(--pc); padding: 14px 22px; display: flex; flex-direction: column; min-height: 0; overflow: hidden; animation: pop .45s both; }
+.oo-name { display: flex; align-items: center; gap: 12px; font-size: 30px; font-weight: 700; color: #6b6590; }
+.oo-card > b { flex: 1; display: grid; place-items: center; font-size: 66px; font-weight: 900; line-height: 1.08; overflow-wrap: anywhere; }
+.oo-card.long > b { font-size: 42px; }
+.oo-card i { font-size: 36px; color: #8a85a8; }
+.oo-foot { height: 170px; }
+.oo-foot .lock-row { margin: 0; flex-wrap: nowrap; }
+.oo-foot .lock-chip { min-width: 0; font-size: 26px; }
+.oo-foot .lock-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.oo-votes { display: flex; flex-direction: column; gap: 12px; width: 1100px; }
+.oo-vote { display: flex; align-items: center; gap: 24px; background: var(--bg2); border-radius: 24px; padding: 8px 28px; font-size: 40px; animation: fade-in .4s both; }
+.oo-voters { flex: 1; display: flex; gap: 8px; justify-content: flex-end; }
+.oo-vote em { font-style: normal; font-weight: 900; font-size: 56px; color: var(--gold); min-width: 60px; text-align: right; }
+.oo-reveal .title-xl { margin: 0 0 6px; font-size: 100px; }
+.oo-reveal .outcome { margin: 0 0 20px; }
+.oo-two { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; width: 1500px; margin-bottom: 28px; }
+.oo-two > div { background: var(--bg2); border: 4px solid var(--line); border-radius: 28px; padding: 24px 32px; }
+.oo-two > .odd { border-color: var(--pc); }
+.oo-two small { display: block; color: var(--muted); font-size: 28px; margin-bottom: 8px; }
+.oo-two b { font-size: 42px; line-height: 1.2; }
+.oo-two p { margin: 12px 0 0; font-size: 32px; overflow-wrap: anywhere; }
+
 /* Most Likely To */
 .ml-prompt { font-size: 104px; font-weight: 900; line-height: 1.08; letter-spacing: -1px; margin: 20px 0 40px; max-width: 1600px; color: var(--gold); text-wrap: balance; }
 .ml-prompt.mid { font-size: 60px; margin: 8px 0 26px; }

@@ -524,7 +524,7 @@ function frame(): void {
     arc.style.strokeDasharray = `${len}`;
     arc.style.strokeDashoffset = `${len * (1 - left / timerInfo.total)}`;
     timerBox.querySelector('.secs')!.textContent = clock(left);
-    timerBox.classList.toggle('long', left >= 99_500);
+    timerBox.classList.toggle('long', sec >= 100);
     timerBox.classList.toggle('urgent', sec <= 5);
     if (sec !== lastSec) {
       if (sec <= 5 && sec > 0) sfx.tick();
