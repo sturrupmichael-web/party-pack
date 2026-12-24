@@ -24,6 +24,7 @@ Served at **https://michaelsturrup.com/party-pack/**:
 | 🍱 **Snack Swap**: everyone secretly keeps one snack from their hand and passes the rest, three rounds. 🍕 4 slices = 12, 🌮 most tacos +4, 🍟 tripled by 🥣 dip, 🥨 worth your variety, 🌶️ only pays off at 3+, 🍪 saved for the end. Snack points ×50 go to the scoreboard. Cards and rules live in `src/games/snack/content.json`. | Simultaneous drafting | 3–8 | ✅ |
 | ✏️ **Doodle Relay**: everyone gets a secret prompt and draws it on their phone. Books pass along: guess the drawing, draw the guess, and so on (up to 6 steps). Then each book replays on the TV. A guess that matches what was being drawn scores 100 for guesser and drawer; a book that ends back on its prompt scores 100 for everyone in it. Prompts live in `src/games/doodle/content.json`. | Draw-and-guess chain | 3–8 | ✅ |
 | 🎲 **Tumble Steps**: everyone gets 4 dice and turns go around one die at a time until everyone is out; flick from your phone (drag back to aim and set power, let go). Dice re-roll every time they tumble down a step and knock each other around. Dice are 3D and really roll: the face they land on comes from how they rolled. The ×4 step is three pockets with holes between them; drop in a hole and the die is out. Dice only ever go down a level: knocks and bounces can't push them back up a step. Once all dice are thrown each die scores face × its step (×1 to ×4); off the end or stuck on the launch pad scores nothing. Board points ×25 to the scoreboard. | Dexterity / physics | 2–8 | ✅ |
+| 🤨 **Odd One In**: everyone answers the same question, except one player whose question was slightly different, and nobody is told, not even them. The answers go up, then the question most people had, and the odd one has to talk their way out of it. Everyone votes: 300 for spotting them; the odd one gets 100 per player fooled, plus 500 if they aren't the clear top vote. Nine rounds, 20–30 minutes. | Hidden question, group argument | 3–8 | ✅ |
 | 🎣 Phish or Legit (bonus): spot the scam email, link or text | Speed quiz | 1–8 | ✅ |
 
 ## How to play
@@ -100,6 +101,7 @@ Each game's prompts live in `src/games/<game>/content.json`. Edit the JSON and p
 | Dial In | `src/games/dial/content.json` | `spectrums`: `["Mild", "Spicy"]` pairs, left end first. |
 | Cover Story | `src/games/cover/content.json` | `words`: short common words, ideally with two meanings. Each game uses 25. |
 | Swatch Watch | `src/games/swatch/grid.ts` | The grid is generated (no content file). |
+| Odd One In | `src/games/oddone/content.json` | `pairs`: `{ "kind": "number" \| "text" \| "who", "a": "…", "b": "…" }`, plus an optional `pre` such as `"$"` for numbers. Either question can be the odd one, so an answer to one should be believable for the other. |
 | Phish or Legit | `src/games/phish/content.json` | See below. |
 
 **Phish or Legit**: each item has
