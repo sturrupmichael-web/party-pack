@@ -381,3 +381,9 @@ h2 { margin: .2em 0; }
 /* Short phones, new games only: keep long names clear of the NEW strip. */
 @media (max-height: 760px) { .gbtn:has(.new) { padding-right: 18px; } }
 @media (max-height: 620px) { .vip-menu { gap: 10px; } .glist:not(:has(> :nth-child(17))) .gbtn b { font-size: 13px; line-height: 1.05; } .glist + .btn { padding: .6em 1em; font-size: 20px; } }
+
+/* Big teams: five or six people in a row won't fit, so wrap them. */
+.sb-pair:has(> :nth-child(4)) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; }
+.sb-pair:has(> :nth-child(4)) button { flex-direction: row; min-height: 40px; gap: 4px; font-size: .8em; }
+.sb-pair:has(> :nth-child(4)) svg { width: 24px; height: 24px; flex: none; }
+.sb-duo .pgrid:has(> :nth-child(3)) { flex: 1; height: auto; }

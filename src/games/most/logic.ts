@@ -15,6 +15,7 @@
  */
 import type { GameCtx, GameLogic, Seat, TimerInfo, Who } from '../../core/game';
 import { displayMs, inputDeadline } from '../../core/game';
+import { MAX_PLAYERS } from '../../core/room';
 import { shuffle } from '../../core/rng';
 import { passMs } from '../../core/share';
 import content from './content.json';
@@ -161,7 +162,7 @@ export const mostLogic: GameLogic<MostState> = {
   title: 'Most Likely To',
   tagline: 'Point the finger in secret, then make them defend themselves.',
   minPlayers: 3,
-  maxPlayers: 8,
+  maxPlayers: MAX_PLAYERS,
 
   setup(players, ctx) {
     const s: MostState = {
@@ -217,6 +218,14 @@ export const mostLogic: GameLogic<MostState> = {
   },
 
   skip: advance,
+
+  host: {
+    step: 50,
+    scores: (s) => s.seats.map((p) => ({ id: p.key, name: p.name, score: s.points[p.key] ?? 0 })),
+    adjust(s, id, by) {
+      if (s.seats.some((p) => p.key === id)) s.points[id] = Math.max(0, (s.points[id] ?? 0) + by);
+    },
+  },
 
   isOver: (s) => s.phase === 'done',
   results: (s) => ({ ...s.points }),

@@ -141,7 +141,7 @@ function play(mod: GameModule, phones: number[], seed: number): { minutes: numbe
       return { t: 'vote', round: pub.round, pick: any(pub.seats) };
     }
     if (L.id === 'oddone') {
-      if (pub.phase === 'vote') return { t: 'vote', round: pub.round, target: any(pub.seats.filter((k: string) => k !== key)) };
+      if (pub.phase === 'vote') return { t: 'vote', round: pub.round, target: any(pub.panel.filter((k: string) => k !== key)) };
       return { t: 'answer', round: pub.round, text: pub.kind === 'who' ? any(pub.seats) : pub.kind === 'number' ? '12' : word() };
     }
     if (L.id === 'brain') {

@@ -8,6 +8,10 @@
  * With an odd number of players one team has three, and its members take turns
  * sitting a round out, so every team always has exactly two answers to match.
  *
+ * With a crowd, pairs would mean too many teams. So there are two or three big
+ * ones: each round one of them is the brain and answers in secret, then the rest
+ * of the team agree on what they think the brain said, and one of them sends it.
+ *
  * The game runs by the clock, not a round count: the first round to start after
  * 20 minutes is the last one (double points), so a game takes 20-30 minutes
  * however long the arguing goes on.
@@ -15,8 +19,9 @@
 import type { GameCtx, GameLogic, Seat, TimerInfo, Who } from '../../core/game';
 import { displayMs, inputDeadline } from '../../core/game';
 import { censor } from '../../core/profanity';
+import { MAX_PLAYERS } from '../../core/room';
 import { shuffle } from '../../core/rng';
-import { dealPairs, passMs } from '../../core/share';
+import { CREW_NAMES, CROWD, dealCrews, dealPairs, handMs, passMs } from '../../core/share';
 import { norm } from '../echo/logic';
 import { loadSeen, saveSeen } from '../oddone/seen';
 import content from './content.json';
@@ -58,6 +63,10 @@ export interface Case {
 export interface BrainState {
   seats: Seat[];
   teams: string[][];
+  /** Big teams: one is the brain, the rest guess together. */
+  crews: boolean;
+  /** With big teams, this round's [brain, whoever sends the guess] for each. */
+  pairs: string[][] | null;
   prompts: Array<{ text: string; duo: boolean }>;
   round: number;
   startedAt: number;
@@ -73,6 +82,8 @@ export interface BrainState {
   /** Per team, this round: did they match? */
   match: boolean[];
   cases: Array<Case | null>;
+  /** The host has ruled on this team's answers, so there's nothing left to plead. */
+  ruled: boolean[];
   ready: string[];
   hits: number[];
   score: number[];
@@ -123,10 +134,21 @@ const teamOf = (s: BrainState, k: string): number => s.teams.findIndex((t) => t.
 
 /** The two people answering for a team this round. A trio's odd one out shifts each cycle, so nobody misses every "which of you two". */
 export function pairOf(s: BrainState, t: number): string[] {
+  if (s.pairs) return s.pairs[t];
   const team = s.teams[t];
   const out = (s.round + Math.floor(s.round / CYCLE)) % 3;
   return team.length < 3 ? team : team.filter((_, i) => i !== out);
 }
+
+/** Next brain and sender in a big team, passing over anyone whose phone is away. */
+function crewPair(s: BrainState, t: number, active: string[]): string[] {
+  const team = s.teams[t];
+  const line = team.map((_, i) => team[(s.round + i) % team.length]);
+  const on = line.filter((k) => active.includes(k));
+  return (on.length > 1 ? on : line).slice(0, 2);
+}
+
+const deal = (seats: Seat[], rand: () => number): string[][] => (seats.length >= CROWD ? dealCrews(seats, rand) : dealPairs(seats, rand));
 
 const answering = (s: BrainState): string[] => s.teams.flatMap((_, t) => pairOf(s, t));
 const seatsIn = (s: BrainState, active: string[]): string[] => active.filter((k) => teamOf(s, k) >= 0);
@@ -135,7 +157,7 @@ const worth = (s: BrainState): number => (s.prompts[s.round].duo ? DUO_POINTS : 
 
 /** Both partners wrote something, it didn't match, and it's a matter of opinion. */
 function canPlead(s: BrainState, t: number): boolean {
-  return s.phase === 'argue' && !s.prompts[s.round].duo && !s.match[t] && !s.cases[t] && pairOf(s, t).every((k) => s.answers[k]);
+  return s.phase === 'argue' && !s.prompts[s.round].duo && !s.match[t] && !s.cases[t] && !s.ruled[t] && pairOf(s, t).every((k) => s.answers[k]);
 }
 
 // ---- Steps -------------------------------------------------------------------
@@ -155,9 +177,13 @@ function toAnswer(s: BrainState, round: number, ctx: GameCtx): void {
   s.shown = 0;
   s.match = s.teams.map(() => false);
   s.cases = s.teams.map(() => null);
+  s.ruled = s.teams.map(() => false);
   s.ready = [];
+  s.pairs = s.crews ? s.teams.map((_, t) => crewPair(s, t, ctx.active)) : null;
   const pass = (each: number) => passMs(s.seats, answering(s), each);
-  s.timer = inputDeadline(s.prompts[round].duo ? 30_000 + pass(12_000) : 50_000 + pass(25_000), ctx);
+  // The brain first, then a huddle.
+  if (s.crews) s.timer = inputDeadline((s.prompts[round].duo ? 50_000 : 80_000) + Math.max(...s.teams.map((_, t) => handMs(s.seats, pairOf(s, t)[0], 10_000))) + pass(12_000), ctx);
+  else s.timer = inputDeadline(s.prompts[round].duo ? 30_000 + pass(12_000) : 50_000 + pass(25_000), ctx);
 }
 
 function toReveal(s: BrainState, ctx: GameCtx): void {
@@ -225,16 +251,20 @@ export const brainLogic: GameLogic<BrainState> = {
   title: 'Same Brain',
   tagline: 'Teams of two. Answer alone, match your partner, argue about it.',
   minPlayers: 4,
-  maxPlayers: 8,
+  maxPlayers: MAX_PLAYERS,
 
   setup(players, ctx) {
-    const teams = dealPairs(players, ctx.rand);
+    const teams = deal(players, ctx.rand);
+    const crews = players.length >= CROWD;
     const seen = loadSeen('brain');
     const open = freshFirst(OPEN, seen, ctx.rand);
-    const duo = freshFirst(DUO, seen, ctx.rand);
+    // "Get you both thrown out" only makes sense for two.
+    const duo = freshFirst(crews ? DUO.filter((d) => !/\bboth\b|\btwo\b/.test(d)) : DUO, seen, ctx.rand);
     return {
       seats: players,
       teams,
+      crews,
+      pairs: null,
       prompts: duo.flatMap((d, i) => [
         ...open.slice(i * (CYCLE - 1), (i + 1) * (CYCLE - 1)).map((text) => ({ text, duo: false })),
         { text: d, duo: true },
@@ -249,6 +279,7 @@ export const brainLogic: GameLogic<BrainState> = {
       shown: 0,
       match: teams.map(() => false),
       cases: teams.map(() => null),
+      ruled: teams.map(() => false),
       ready: [],
       hits: teams.map(() => 0),
       score: teams.map(() => 0),
@@ -262,7 +293,7 @@ export const brainLogic: GameLogic<BrainState> = {
 
     // Only the VIP's phone shows these buttons.
     if (s.phase === 'teams') {
-      if (d.t === 'shuffle') s.teams = dealPairs(s.seats, ctx.rand);
+      if (d.t === 'shuffle') s.teams = deal(s.seats, ctx.rand);
       else if (d.t === 'swap') {
         const a = teamOf(s, String(d.a));
         const b = teamOf(s, String(d.b));
@@ -277,7 +308,9 @@ export const brainLogic: GameLogic<BrainState> = {
     if (d.t === 'answer' && s.phase === 'answer' && !s.answers[who.key]) {
       const pair = pairOf(s, me);
       if (!pair.includes(who.key)) return false;
-      const a = s.prompts[s.round].duo ? pair.find((k) => k === d.pick) : String(d.text ?? '').replace(/\s+/g, ' ').trim().slice(0, ANSWER_MAX);
+      // The team only starts guessing once the brain has locked in, so nobody can be talked round.
+      if (s.crews && who.key === pair[1] && !s.answers[pair[0]]) return false;
+      const a = s.prompts[s.round].duo ? (s.crews ? s.teams[me] : pair).find((k) => k === d.pick) : String(d.text ?? '').replace(/\s+/g, ' ').trim().slice(0, ANSWER_MAX);
       if (!a) return false;
       s.answers[who.key] = a;
       if (allIn(s, ctx.active)) toReveal(s, ctx);
@@ -333,6 +366,43 @@ export const brainLogic: GameLogic<BrainState> = {
     else if (s.phase === 'final') s.phase = 'done';
   },
 
+  host: {
+    step: 50,
+    scores: (s) => s.teams.map((team, t) => ({ id: String(t), name: s.crews ? CREW_NAMES[t] : team.map((k) => s.seats.find((p) => p.key === k)?.name ?? '').join(' & '), score: s.score[t] })),
+    adjust(s, id, by) {
+      const t = Number(id);
+      if (s.score[t] !== undefined) s.score[t] = Math.max(0, s.score[t] + by);
+    },
+    actions(s) {
+      if (s.phase === 'teams') return [{ id: 'shuffle', label: '🔀 Shuffle teams' }];
+      if (s.phase !== 'argue') return [];
+      const label = (t: number) => (s.crews ? CREW_NAMES[t] : `team ${t + 1}`);
+      return s.teams.flatMap((_, t) => {
+        if (s.match[t]) return [{ id: `no${t}`, label: `✗ No match for ${label(t)}` }];
+        return pairOf(s, t).every((k) => s.answers[k]) ? [{ id: `ok${t}`, label: `✓ Allow ${label(t)}` }] : [];
+      });
+    },
+    act(s, id, ctx) {
+      if (id === 'shuffle' && s.phase === 'teams') {
+        s.teams = deal(s.seats, ctx.rand);
+        return true;
+      }
+      const t = Number(id.slice(2));
+      if (s.phase !== 'argue' || s.match[t] === undefined || s.match[t] !== id.startsWith('no')) return false;
+      const c = s.cases[t];
+      if (s.match[t]) {
+        s.match[t] = false;
+        s.hits[t]--;
+        s.score[t] = Math.max(0, s.score[t] - worth(s));
+      } else if (pairOf(s, t).every((k) => s.answers[k])) award(s, t);
+      else return false;
+      // A ruling settles any vote on it.
+      if (c) s.cases[t] = null;
+      s.ruled[t] = true;
+      return true;
+    },
+  },
+
   isOver: (s) => s.phase === 'done',
 
   results(s) {
@@ -349,6 +419,7 @@ export const brainLogic: GameLogic<BrainState> = {
       round: s.round,
       worth: worth(s),
       last: s.last,
+      crews: s.crews,
       prompt: s.phase === 'teams' ? null : text,
       duo,
       /** Who still owes an answer is public; what they wrote isn't. */
