@@ -43,7 +43,7 @@ import { trackPresence } from '../net/presence';
 import { type Transport, createTransport, hasSupabase } from '../net/transport';
 import { avatar, color } from '../ui/avatars';
 import { el, esc, fitStage, store } from '../ui/dom';
-import { dressUp, packName } from '../ui/festive';
+import { dressUp, isChristmas, packName } from '../ui/festive';
 import { Sfx } from '../ui/sfx';
 import { clock } from '../ui/components';
 
@@ -166,8 +166,12 @@ function ctx(): GameCtx {
     active: seated(room)
       .filter((p) => p.connected)
       .map((p) => p.key),
+    rehearse: rehearsing(),
   };
 }
+
+/** The play-test switch is on, and it's on show. */
+const rehearsing = (): boolean => !!room.pub.settings.rehearse && isChristmas(room.pub.settings.older);
 
 function whoOf(p: Player) {
   return { key: p.key, role: p.role };
@@ -335,6 +339,10 @@ function doAction(a: VipAction, fromKey?: string): void {
       if (room.pub.phase !== 'lobby') return;
       room.pub.settings.older = a.on === true;
       room.pub.picked = shownPick(room.pub.picked, room.pub.settings.older);
+      return broadcast();
+    case 'rehearse':
+      if (room.pub.phase !== 'lobby') return;
+      room.pub.settings.rehearse = a.on === true;
       return broadcast();
     case 'addBot':
       if (room.pub.phase !== 'lobby') return;
@@ -567,14 +575,14 @@ function renderLobby(): void {
       <div class="kicker">Room code</div>
       <div class="code">${room.pub.room}</div>
       ${qrBig ? `<img class="qr" src="${qrBig}" alt="QR code to join room ${room.pub.room}" />` : '<div class="qr"></div>'}
-      <p class="join-tip">Sharing a phone? Join once, then tap <b>Add players</b>.</p>
+      <p class="join-tip">${rehearsing() ? '<b>Play-test:</b> 6 people? Three phones, two names each. 5 people? Two phones.' : 'Sharing a phone? Join once, then tap <b>Add players</b>.'}</p>
       ${offline}
     </section>
     <section class="lobby-right">
       <h2>Players <span class="muted">${players.length}/${MAX_PLAYERS}</span>${aud.length ? ` <span class="aud">+ ${aud.length} in the audience</span>` : ''}
         <span class="bot-ctl"><button class="btn small" data-act="addBot" ${players.length >= BOT_SEATS ? 'disabled' : ''}>🤖 Add bot</button>${nBots ? '<button class="btn small" data-act="removeBot">Remove bot</button>' : ''}</span></h2>
       <div class="slots ${players.length > 8 ? 'many' : ''}">${slots}</div>
-      <h2>Pick a game <button class="switch" role="switch" aria-checked="${older}" data-act="older">Show older games<i></i></button></h2>
+      <h2>Pick a game ${isChristmas(older) ? `<button class="switch" role="switch" aria-checked="${rehearsing()}" data-act="rehearse">Play-test with 5–6<i></i></button>` : ''}<button class="switch" role="switch" aria-checked="${older}" data-act="older">Show older games<i></i></button></h2>
       <div class="gcards">${cards}</div>
       <div class="lobby-go">
         <span class="muted">${vip ? `<b style="color:${color(vip.look)}">👑 ${esc(vip.name)}</b> picks and starts on their phone, or use <kbd>←</kbd> <kbd>→</kbd> and <kbd>Enter</kbd>` : 'The first player to join is the VIP and runs the show.'}</span>
@@ -585,6 +593,7 @@ function renderLobby(): void {
   main.querySelectorAll<HTMLButtonElement>('[data-game]').forEach((b) => b.addEventListener('click', () => doAction({ act: 'pick', gameId: b.dataset.game! })));
   main.querySelector('[data-act=start]')?.addEventListener('click', () => doAction({ act: 'start' }));
   main.querySelector('[data-act=older]')?.addEventListener('click', () => doAction({ act: 'older', on: !older }));
+  main.querySelector('[data-act=rehearse]')?.addEventListener('click', () => doAction({ act: 'rehearse', on: !rehearsing() }));
   main.querySelector('[data-act=addBot]')?.addEventListener('click', () => doAction({ act: 'addBot' }));
   main.querySelector('[data-act=removeBot]')?.addEventListener('click', () => doAction({ act: 'removeBot' }));
   footer.innerHTML = '';

@@ -17,6 +17,7 @@ import type { GameCtx, GameLogic, Seat, TimerInfo, Who } from '../../core/game';
 import { displayMs, inputDeadline } from '../../core/game';
 import { MAX_PLAYERS } from '../../core/room';
 import { shuffle } from '../../core/rng';
+import { loadSeen, saveSeen } from '../oddone/seen';
 import { passMs } from '../../core/share';
 import content from './content.json';
 
@@ -93,6 +94,8 @@ function show(s: MostState, phase: Phase, ms: number, ctx: GameCtx): void {
 }
 
 function toVote(s: MostState, ctx: GameCtx): void {
+  const text = s.prompts[s.round];
+  saveSeen([...loadSeen('most').filter((x) => x !== text), text], 'most');
   s.phase = 'vote';
   s.timer = inputDeadline(35_000 + passMs(s.seats, voters(s, ctx.active), 14_000), ctx);
   s.votes = {};
@@ -165,11 +168,13 @@ export const mostLogic: GameLogic<MostState> = {
   maxPlayers: MAX_PLAYERS,
 
   setup(players, ctx) {
+    const seen = loadSeen('most');
     const s: MostState = {
       seats: players,
       startedAt: ctx.now,
       lastRound: false,
-      prompts: shuffle(PROMPTS, ctx.rand),
+      // Prompts this TV hasn't used come first, then the ones used longest ago.
+      prompts: shuffle(PROMPTS, ctx.rand).sort((a, b) => seen.lastIndexOf(a) - seen.lastIndexOf(b)),
       round: 0,
       phase: 'intro',
       stepEnds: 0,

@@ -61,6 +61,9 @@ Served at **https://michaelsturrup.com/party-pack/**:
   (allow or reject a Christmas Jeopardy answer, take back a Family Feud miss, say who guessed a Pictionary drawing, settle a Same Brain argument). Everyone can
   see that screen, so the buttons never give away an answer or a topic. A game gets them by adding `host` to its logic
   (`HostTools` in `src/core/game.ts`).
+- **Play-test with 5–6** (next to "Show older games", so only while the pack is in its Christmas look): five or six people play
+  by the big group's rules, as a rehearsal. Teams, turns and host buttons match a game with fifteen. It changes Odd One In,
+  Same Brain and Pictionary; the other four new games have the same rules at any size. With nine or more it makes no difference.
 - **Settings (⚙ on the TV)**: timers (Normal / Relaxed / No timer), profanity filter, sound, kick a player,
   reset scores, new room code. With **No timer**, a step waits for everyone or for Skip.
 - **Kick** asks for a second click. A kicked phone can't rejoin that room.

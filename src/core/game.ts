@@ -28,6 +28,8 @@ export interface GameCtx {
   filter: boolean;
   /** Seated players whose phones are connected right now. */
   active: string[];
+  /** Play-test: use the big group's rules and teams, however few are playing. */
+  rehearse?: boolean;
 }
 
 export interface Who {

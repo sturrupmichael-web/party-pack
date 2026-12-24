@@ -16,7 +16,7 @@ import { displayMs, inputDeadline } from '../../core/game';
 import { censor } from '../../core/profanity';
 import { MAX_PLAYERS } from '../../core/room';
 import { shuffle } from '../../core/rng';
-import { CROWD, busiest, crowdMs, dealCrews, passMs } from '../../core/share';
+import { busiest, crowdMs, dealCrews, isCrowd, passMs } from '../../core/share';
 import content from './content.json';
 import { loadSeen, saveSeen } from './seen';
 
@@ -45,7 +45,7 @@ export function roundsFor(seats: Seat[]): number {
 export function crowdRounds(seats: Seat[], teams: string[][]): number {
   const each = teams.map((t) => 22 * busiest(seats, t) + 14 * busiest(seats, seats.map((p) => p.key).filter((k) => !t.includes(k))));
   const round = 135 + each.reduce((a, b) => a + b) / teams.length;
-  return Math.min(3, Math.max(1, Math.round((26 * 60) / round / teams.length))) * teams.length;
+  return Math.min(4, Math.max(1, Math.round((26 * 60) / round / teams.length))) * teams.length;
 }
 /** That many rounds, spread over the kinds of question. */
 export function mixFor(rounds: number): Record<Kind, number> {
@@ -149,7 +149,8 @@ function toAnswer(s: OddState, ctx: GameCtx): void {
 }
 
 function toShow(s: OddState, ctx: GameCtx): void {
-  if (!s.answers[odd(s)] || Object.keys(s.answers).length < 3) {
+  // A team of two is fine: the rest are choosing between them.
+  if (!s.answers[odd(s)] || Object.keys(s.answers).length < Math.min(3, panel(s).length)) {
     s.void = true;
     s.phase = 'reveal';
     s.timer = null;
@@ -237,7 +238,7 @@ export const oddoneLogic: GameLogic<OddState> = {
 
   setup(players, ctx) {
     const seen = loadSeen();
-    const teams = players.length >= CROWD ? shuffle(dealCrews(players, ctx.rand), ctx.rand) : null;
+    const teams = isCrowd(players.length, ctx) ? shuffle(dealCrews(players, ctx.rand), ctx.rand) : null;
     const rounds = teams ? crowdRounds(players, teams) : roundsFor(players);
     const pairs = pickPairs(seen, ctx.rand, mixFor(rounds));
     const used = pairs.map((p) => p.a);

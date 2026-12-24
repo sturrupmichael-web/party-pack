@@ -110,13 +110,13 @@ describe('dealing teams around phones', () => {
  * Plays a whole game using only what each phone is told to show, one person at a
  * time per phone, at a plausible pace. Reports how long it took.
  */
-function play(mod: GameModule, phones: number[], seed: number): { minutes: number; steps: Set<string>; timeouts: number } {
+function play(mod: GameModule, phones: number[], seed: number, rehearse = false): { minutes: number; steps: Set<string>; timeouts: number } {
   const L = mod.logic;
   const seats = seatsOn(phones);
   const rand = mulberry32(seed);
   const t0 = 1_800_000_000_000;
   let now = t0;
-  const ctx = (): GameCtx => ({ now, rand, timer: 'normal', filter: true, active: seats.map((s) => s.key) });
+  const ctx = (): GameCtx => ({ now, rand, timer: 'normal', filter: true, active: seats.map((s) => s.key), rehearse });
   const s = L.setup(seats, ctx());
   const steps = new Set<string>();
   let timeouts = 0;
@@ -241,5 +241,14 @@ describe.each(GAMES.filter((g) => g.views.share).map((g) => [g.logic.title, g.lo
     if (process.env.SHOW_TIMES) console.log(id.padEnd(9), name.padEnd(40), minutes.map((m) => m.toFixed(1)).join(' '), 'timeouts', runs.map((r) => r.timeouts).join(' '), [...runs[0].steps].join());
     for (const m of minutes) expect(m).toBeLessThan(31);
     if (phones.reduce((a, b) => a + b) === 6) for (const m of minutes) expect(m).toBeGreaterThan(18);
+  });
+});
+
+describe.each(GAMES.filter((g) => g.views.share).map((g) => [g.logic.title, g.logic.id]))('play-testing %s', (_t, id) => {
+  it.each([[[2, 2, 2]], [[3, 3]], [[3, 2]], [[2, 2, 1]], [[1, 1, 1, 1, 1]]])('plays to the end on phones of %j', (phones) => {
+    const minutes = [1, 2, 3].map((seed) => play(gameById(id)!, phones, seed, true).minutes);
+    if (process.env.SHOW_TIMES) console.log('playtest', id.padEnd(9), JSON.stringify(phones), minutes.map((m) => m.toFixed(1)).join(' '));
+    for (const m of minutes) expect(m).toBeLessThan(31);
+    for (const m of minutes) expect(m).toBeGreaterThan(18);
   });
 });

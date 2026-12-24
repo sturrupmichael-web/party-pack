@@ -21,7 +21,7 @@ import { displayMs, inputDeadline } from '../../core/game';
 import { censor } from '../../core/profanity';
 import { MAX_PLAYERS } from '../../core/room';
 import { shuffle } from '../../core/rng';
-import { CREW_NAMES, CROWD, dealCrews, dealPairs, handMs, passMs } from '../../core/share';
+import { CREW_NAMES, dealCrews, dealPairs, handMs, isCrowd, passMs } from '../../core/share';
 import { norm } from '../echo/logic';
 import { loadSeen, saveSeen } from '../oddone/seen';
 import content from './content.json';
@@ -148,7 +148,7 @@ function crewPair(s: BrainState, t: number, active: string[]): string[] {
   return (on.length > 1 ? on : line).slice(0, 2);
 }
 
-const deal = (seats: Seat[], rand: () => number): string[][] => (seats.length >= CROWD ? dealCrews(seats, rand) : dealPairs(seats, rand));
+const deal = (seats: Seat[], crews: boolean, rand: () => number): string[][] => (crews ? dealCrews(seats, rand) : dealPairs(seats, rand));
 
 const answering = (s: BrainState): string[] => s.teams.flatMap((_, t) => pairOf(s, t));
 const seatsIn = (s: BrainState, active: string[]): string[] => active.filter((k) => teamOf(s, k) >= 0);
@@ -254,8 +254,8 @@ export const brainLogic: GameLogic<BrainState> = {
   maxPlayers: MAX_PLAYERS,
 
   setup(players, ctx) {
-    const teams = deal(players, ctx.rand);
-    const crews = players.length >= CROWD;
+    const crews = isCrowd(players.length, ctx);
+    const teams = deal(players, crews, ctx.rand);
     const seen = loadSeen('brain');
     const open = freshFirst(OPEN, seen, ctx.rand);
     // "Get you both thrown out" only makes sense for two.
@@ -293,7 +293,7 @@ export const brainLogic: GameLogic<BrainState> = {
 
     // Only the VIP's phone shows these buttons.
     if (s.phase === 'teams') {
-      if (d.t === 'shuffle') s.teams = deal(s.seats, ctx.rand);
+      if (d.t === 'shuffle') s.teams = deal(s.seats, s.crews, ctx.rand);
       else if (d.t === 'swap') {
         const a = teamOf(s, String(d.a));
         const b = teamOf(s, String(d.b));
@@ -384,7 +384,7 @@ export const brainLogic: GameLogic<BrainState> = {
     },
     act(s, id, ctx) {
       if (id === 'shuffle' && s.phase === 'teams') {
-        s.teams = deal(s.seats, ctx.rand);
+        s.teams = deal(s.seats, s.crews, ctx.rand);
         return true;
       }
       const t = Number(id.slice(2));

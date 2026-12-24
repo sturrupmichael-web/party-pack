@@ -20,10 +20,13 @@ const CROWD_GAMES = GAMES.filter((g) => g.isNew).map((g) => g.logic.id);
 /** Three phones with five names on each. */
 const FIFTEEN: Seat[] = [0, 1, 2].flatMap((p) => Array.from({ length: 5 }, (_, i) => ({ key: i ? `p${p}-${i}` : `p${p}`, name: `P${p}${i}`, ...(i ? { phone: `p${p}` } : {}) })));
 
-function table<S>(L: GameLogic<S>, seats = FIFTEEN, seed = 4) {
+/** Two from each phone, for a play-test. */
+const SIX = FIFTEEN.filter((p) => !/-[234]$/.test(p.key));
+
+function table<S>(L: GameLogic<S>, seats = FIFTEEN, seed = 4, rehearse = false) {
   let now = 1_000_000;
   const rand = mulberry32(seed);
-  const ctx = (): GameCtx => ({ now, rand, timer: 'normal', filter: true, active: seats.map((s) => s.key) });
+  const ctx = (): GameCtx => ({ now, rand, timer: 'normal', filter: true, active: seats.map((s) => s.key), rehearse });
   const s = L.setup(seats, ctx()) as any;
   return {
     s,
@@ -175,8 +178,8 @@ describe('the Family Feuds with fifteen', () => {
 });
 
 describe('Pictionary with fifteen', () => {
-  const start = () => {
-    const h = table(posterLogic);
+  const start = (seats = FIFTEEN, rehearse = false) => {
+    const h = table(posterLogic, seats, 4, rehearse);
     h.send('p0', { t: 'begin' });
     expect(h.s.phase).toBe('teams');
     return h;
@@ -211,9 +214,9 @@ describe('Pictionary with fifteen', () => {
     expect(Object.values(got).filter((n) => n === 200)).toHaveLength(5);
   });
 
-  it('everyone draws once in 20 to 31 minutes', () => {
-    for (const secs of [85, 100, 115]) {
-      const h = start();
+  it('everyone draws in 20 to 31 minutes, with six too', () => {
+    for (const [secs, seats] of [85, 100, 115].flatMap((t) => [[t, FIFTEEN], [t, SIX]] as Array<[number, Seat[]]>)) {
+      const h = start(seats, seats === SIX);
       h.send('p0', { t: 'start' });
       let spent = 0;
       while (h.s.phase !== 'final') {
@@ -224,7 +227,7 @@ describe('Pictionary with fifteen', () => {
         spent += secs;
         h.send('p0', { t: 'next' });
       }
-      expect(new Set(h.s.rounds.map((r: any) => r.drawer)).size, `${secs}s`).toBe(15);
+      expect(new Set(h.s.rounds.map((r: any) => r.drawer)).size, `${secs}s`).toBe(seats.length);
       expect(spent / 60).toBeGreaterThanOrEqual(20);
       expect(spent / 60).toBeLessThanOrEqual(31);
     }
@@ -331,5 +334,37 @@ describe('Same Brain with fifteen', () => {
       (h.skip(), h.skip(), h.skip());
     }
     expect(brains.size).toBe(5);
+  });
+});
+
+describe('play-testing the big group with six', () => {
+  const teamSizes = (t: unknown[][]) => t.map((x) => x.length);
+
+  it('three phones are three teams, as they will be with fifteen', () => {
+    const odd = table(oddoneLogic, SIX, 4, true).s;
+    const brain = table(brainLogic, SIX, 4, true).s;
+    const poster = table(posterLogic, SIX, 4, true);
+    poster.send('p0', { t: 'begin' });
+    for (const s of [odd, brain, poster.s]) expect(teamSizes(s.teams)).toEqual([2, 2, 2]);
+    expect(brain.crews).toBe(true);
+    expect(teamSizes(table(hallsLogic, SIX, 4, true).s.teams)).toEqual([2, 2, 2]);
+  });
+
+  it('without it, six people get the small-group rules', () => {
+    expect(table(oddoneLogic, SIX).s.teams).toBeNull();
+    expect(table(brainLogic, SIX).s.crews).toBe(false);
+  });
+
+  it('a team of two on the spot still makes a round', () => {
+    const h = table(oddoneLogic, SIX, 4, true);
+    h.wait(60_000);
+    for (const k of panel(h.s)) h.send(k, { t: 'answer', text: h.s.plan[0].kind === 'who' ? 'p0' : '7' });
+    expect(h.s).toMatchObject({ phase: 'show', void: false });
+  });
+
+  it('makes no difference to fifteen', () => {
+    for (const L of [oddoneLogic, brainLogic, hallsLogic, majorityLogic, stockingLogic]) {
+      expect(JSON.stringify(table(L as GameLogic<any>, FIFTEEN, 4, true).s)).toBe(JSON.stringify(table(L as GameLogic<any>).s));
+    }
   });
 });

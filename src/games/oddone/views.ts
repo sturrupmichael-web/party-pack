@@ -48,7 +48,7 @@ function answerCards(c: HostViewCtx): string {
 
 function boardHead(p: any): string {
   if (p.phase === 'show') return `<div class="kicker">Round ${p.round + 1} of ${p.rounds}</div><h1 class="oo-q wait">${p.team === null ? "Here's what you all said…" : `Here's what the ${CREW_NAMES[p.team]} said…`}</h1>`;
-  return `<div class="kicker">${p.team === null ? 'Most of you' : 'Most of them'} were asked</div><h1 class="oo-q pop">${esc(p.question)}</h1>`;
+  return `<div class="kicker">${p.team === null ? 'Most of you were' : p.panel.length > 2 ? 'Most of them were' : 'Just one of them was'} asked</div><h1 class="oo-q pop">${esc(p.question)}</h1>`;
 }
 
 function boardFoot(c: HostViewCtx): string {
