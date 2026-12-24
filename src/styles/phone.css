@@ -227,3 +227,10 @@ h2 { margin: .2em 0; }
 .stale-tv { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(18, 12, 44, .94); text-align: center; }
 .stale-tv b { display: block; font-size: 1.6em; margin-bottom: 10px; color: var(--gold); }
 .stale-tv p { margin: 0; color: #fff; line-height: 1.4; }
+
+/* Majority Rules */
+.mj-ask { font-size: 1.35em; font-weight: 900; text-align: center; line-height: 1.2; }
+.mj-tips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.mj-tips button { border: 3px solid var(--me); background: var(--bg2); border-radius: 14px; padding: 8px 14px; font-weight: 700; }
+.mj-tips small { display: block; color: var(--muted); font-weight: 500; }
+.mj-talk b { font-size: 1.4em; }

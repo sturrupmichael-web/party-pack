@@ -19,6 +19,8 @@ import { doodleLogic } from './doodle/logic';
 import { doodleViews } from './doodle/views';
 import { tumbleLogic } from './tumble/logic';
 import { tumbleViews } from './tumble/views';
+import { majorityLogic } from './majority/logic';
+import { majorityViews } from './majority/views';
 import { phishLogic } from './phish/logic';
 import { phishViews } from './phish/views';
 import { swatchLogic } from './swatch/logic';
@@ -34,6 +36,7 @@ export const GAMES: GameModule[] = [
   { logic: snackLogic, views: snackViews, accent: '#ff8c42', icon: '🍱', available: true },
   { logic: doodleLogic, views: doodleViews, accent: '#a3e635', icon: '✏️', available: true },
   { logic: tumbleLogic, views: tumbleViews, accent: '#4cc9f0', icon: '🎲', available: true },
+  { logic: majorityLogic, views: majorityViews, accent: '#ffd166', icon: '📣', available: true },
   { logic: phishLogic, views: phishViews, accent: '#ff4d6d', icon: '🎣', available: true },
 ];
 
