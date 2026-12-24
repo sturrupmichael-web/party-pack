@@ -329,4 +329,36 @@ function arguePhone(el: HTMLElement, c: PhoneViewCtx): void {
   );
 }
 
-export const brainViews: GameViews = { host, phone };
+const share: GameViews['share'] = ({ pub: p, priv, mine, players, send }) => {
+  const seated = mine.filter((k) => priv(k));
+  const teams = p.teams as any[];
+  const oneTeam = seated.every((k) => priv(k).team === priv(seated[0]).team);
+  if (p.phase === 'teams') return players.find((x) => x.key === mine[0])?.vip || oneTeam ? { do: 'as', key: mine[0] } : { do: 'tv', title: 'Find your partner', sub: 'The teams are on the TV.' };
+  if (p.phase === 'answer') {
+    const keys = seated.filter((k) => !priv(k).out && priv(k).answer === null);
+    return keys.length ? { do: 'pass', keys } : { do: 'tv', title: 'All in!', sub: "Don't say a word!" };
+  }
+  if (p.phase === 'argue') {
+    const open = teams.map((_, i) => i).filter((i) => teams[i].case?.ok === null);
+    const voters = seated.filter((k) => open.some((i) => i !== priv(k).team && priv(k).votes[i] === null));
+    if (voters.length) return { do: 'each', keys: voters };
+    const plead = teams.map((_, i) => i).filter((i) => teams[i].canPlead && seated.some((k) => priv(k).team === i));
+    const ready = seated.every((k) => p.ready.includes(k));
+    const html = `<div class="screen sb-argue"><div class="sb-status"><h1 class="big">${open.length ? 'Votes are in' : 'Talk it out'}</h1><p class="muted">${plead.length ? 'Different words, same thing? Tap your pair, make your case, and the others vote.' : 'Tap below when you are finished.'}</p></div>
+      ${plead.map((i) => `<button class="btn big share-plead" style="--tc:${tc(i)}" data-plead="${i}">⚖️ ${names(players, teams[i].pair)}</button>`).join('')}
+      <button class="btn huge ${ready ? '' : 'primary'}" data-ready ${ready ? 'disabled' : ''}>${ready ? 'Waiting for the others' : 'Done talking'}</button></div>`;
+    return {
+      do: 'own',
+      html,
+      wire(el) {
+        el.querySelectorAll<HTMLButtonElement>('[data-plead]').forEach((b) =>
+          b.addEventListener('click', () => send({ t: 'plead', round: p.round }, [seated.find((k) => priv(k).team === Number(b.dataset.plead))!])),
+        );
+        el.querySelector('[data-ready]')!.addEventListener('click', () => send({ t: 'ready', round: p.round }, seated));
+      },
+    };
+  }
+  return p.phase === 'final' && oneTeam ? { do: 'as', key: mine[0] } : { do: 'tv' };
+};
+
+export const brainViews: GameViews = { host, phone, share };

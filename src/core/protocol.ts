@@ -6,7 +6,9 @@
  *    hello  { sync }          heartbeat every few seconds; sync=true asks for a fresh state
  *    join   { name }          join or rejoin (same device or same name gets the same seat)
  *    leave  {}                leave the lobby
- *    input  { inst, data }    a game input; inst is the game instance it was meant for
+ *    input  { inst, data, as } a game input; inst is the game instance it was meant for, `as` the
+ *                             players it's from when the phone is shared (left out: the phone's owner)
+ *    seat   SeatAction        add or take off a name on a shared phone (lobby only)
  *    vip    VipAction         VIP controls: pick / start / skip / menu / addBot / removeBot
  *
  *  host → phones
@@ -33,11 +35,14 @@ export interface Wire<T extends string = string, P = unknown> {
 
 export type VipAction = { act: 'pick'; gameId: string } | { act: 'start' } | { act: 'skip' } | { act: 'menu' } | { act: 'addBot' } | { act: 'removeBot' };
 
+export type SeatAction = { act: 'add'; name: string } | { act: 'drop'; key: string };
+
 export type PhoneMsg =
   | Wire<'hello', { sync: boolean }>
   | Wire<'join', { name: string }>
   | Wire<'leave', Record<string, never>>
-  | Wire<'input', { inst: string; data: unknown }>
+  | Wire<'input', { inst: string; data: unknown; as?: string[] }>
+  | Wire<'seat', SeatAction>
   | Wire<'vip', VipAction>;
 
 export interface StatePayload {

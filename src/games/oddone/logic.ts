@@ -12,6 +12,7 @@ import type { GameCtx, GameLogic, Seat, TimerInfo, Who } from '../../core/game';
 import { displayMs, inputDeadline } from '../../core/game';
 import { censor } from '../../core/profanity';
 import { shuffle } from '../../core/rng';
+import { busiest, passMs } from '../../core/share';
 import content from './content.json';
 import { loadSeen, saveSeen } from './seen';
 
@@ -27,6 +28,20 @@ export const PAIRS = content.pairs as Pair[];
 /** How many rounds of each kind of question. 9 rounds is 20 to 30 minutes with six people. */
 export const MIX: Record<Kind, number> = { number: 3, text: 3, who: 3 };
 export const ROUNDS = MIX.number + MIX.text + MIX.who;
+/**
+ * Passing a phone round takes time, so the more names share one, the fewer
+ * rounds fit in the same 20 to 30 minutes.
+ */
+export function roundsFor(seats: Seat[]): number {
+  const most = busiest(seats, seats.map((p) => p.key));
+  // Seconds: 135 of talk and reveals, then about 32 a player to answer and vote.
+  return Math.min(ROUNDS, Math.round((26 * 60) / (135 + 32 * most)));
+}
+/** That many rounds, spread over the kinds of question. */
+export function mixFor(rounds: number): Record<Kind, number> {
+  const kinds = Object.keys(MIX) as Kind[];
+  return Object.fromEntries(kinds.map((k, i) => [k, Math.floor(rounds / 3) + (i < rounds % 3 ? 1 : 0)])) as Record<Kind, number>;
+}
 export const ANSWER_MAX = 40;
 export const TALK_MS = 100_000;
 export const POINTS = { spot: 300, fool: 100, escape: 500 };
@@ -65,12 +80,12 @@ const everyone = (s: OddState, ctx: GameCtx, done: (k: string) => boolean) => {
 };
 
 /** Fresh pairs first; once a kind runs low, the longest-unseen come back round. */
-export function pickPairs(seen: string[], rand: () => number): Pair[] {
+export function pickPairs(seen: string[], rand: () => number, mix = MIX): Pair[] {
   const out: Pair[] = [];
-  for (const kind of Object.keys(MIX) as Kind[]) {
+  for (const kind of Object.keys(mix) as Kind[]) {
     const pool = shuffle(PAIRS.filter((p) => p.kind === kind), rand);
     pool.sort((x, y) => seen.lastIndexOf(x.a) - seen.lastIndexOf(y.a));
-    out.push(...pool.slice(0, MIX[kind]));
+    out.push(...pool.slice(0, mix[kind]));
   }
   return shuffle(out, rand);
 }
@@ -112,7 +127,7 @@ function toAnswer(s: OddState, ctx: GameCtx): void {
   const on = activeSeats(s, ctx);
   if (on.length && !on.includes(odd(s))) s.odds[s.round] = on[Math.floor(ctx.rand() * on.length)];
   s.phase = 'answer';
-  s.timer = inputDeadline(75_000, ctx);
+  s.timer = inputDeadline(75_000 + passMs(s.seats, on, 30_000), ctx);
 }
 
 function toShow(s: OddState, ctx: GameCtx): void {
@@ -135,7 +150,7 @@ function toTalk(s: OddState, ctx: GameCtx): void {
 
 function toVote(s: OddState, ctx: GameCtx): void {
   s.phase = 'vote';
-  s.timer = inputDeadline(40_000, ctx);
+  s.timer = inputDeadline(40_000 + passMs(s.seats, activeSeats(s, ctx), 12_000), ctx);
 }
 
 function toVerdict(s: OddState, ctx: GameCtx): void {
@@ -203,19 +218,20 @@ export const oddoneLogic: GameLogic<OddState> = {
 
   setup(players, ctx) {
     const seen = loadSeen();
-    const pairs = pickPairs(seen, ctx.rand);
+    const rounds = roundsFor(players);
+    const pairs = pickPairs(seen, ctx.rand, mixFor(rounds));
     const used = pairs.map((p) => p.a);
     saveSeen([...seen.filter((x) => !used.includes(x)), ...used]);
     // Everyone is in the bag more often than needed, so nobody can work out whose turn it must be.
     const keys = players.map((p) => p.key);
-    const copies = Math.max(2, Math.ceil(ROUNDS / keys.length) + 1);
+    const copies = Math.max(2, Math.ceil(rounds / keys.length) + 1);
     const s: OddState = {
       seats: players,
       plan: pairs.map((p) => {
         const [main, other] = ctx.rand() < 0.5 ? [p.a, p.b] : [p.b, p.a];
         return { kind: p.kind, pre: p.pre ?? '', main, odd: other };
       }),
-      odds: shuffle(Array.from({ length: copies }, () => keys).flat(), ctx.rand).slice(0, ROUNDS),
+      odds: shuffle(Array.from({ length: copies }, () => keys).flat(), ctx.rand).slice(0, rounds),
       round: 0,
       phase: 'ready',
       stepEnds: 0,

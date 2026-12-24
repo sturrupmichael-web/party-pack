@@ -66,7 +66,10 @@ export function gameById(id: string | null | undefined): GameModule | undefined 
   return GAMES.find((g) => g.logic.id === id);
 }
 
-/** Who plays this game: everyone seated, minus bots for games bots can't play. */
-export function seatsFor<P extends { bot?: boolean }>(mod: GameModule, seatedPlayers: P[]): P[] {
-  return mod.logic.bot ? seatedPlayers : seatedPlayers.filter((p) => !p.bot);
+/** Several players can share a phone in this game. (Poster Child has just the one phone anyway.) */
+export const canShare = (mod: GameModule): boolean => !!mod.views.share || mod.logic.id === 'poster';
+
+/** Who plays this game: everyone seated, minus bots and names on a shared phone where the game can't have them. */
+export function seatsFor<P extends { bot?: boolean; phone?: string }>(mod: GameModule, seatedPlayers: P[]): P[] {
+  return seatedPlayers.filter((p) => (mod.logic.bot || !p.bot) && (canShare(mod) || !p.phone));
 }

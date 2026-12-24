@@ -11,11 +11,14 @@ import type { GameCtx, GameModule, View, HostViewCtx } from '../core/game';
 import { type HostMsg, type PhoneMsg, type StatePayload, type VipAction, isRoomCode, makeRoomCode, normalizeRoomCode, pidKey, wire } from '../core/protocol';
 import {
   type HostRoom,
+  MAX_PLAYERS,
   type Player,
   type TimerMode,
   addBot,
+  addName,
   applyResult,
   bots,
+  dropName,
   isVip,
   join,
   kick,
@@ -30,9 +33,10 @@ import {
   sweep,
   touch,
 } from '../core/room';
+import { phoneOf } from '../core/share';
 import { BUILD } from '../core/build';
 import { mulberry32 } from '../core/rng';
-import { GAMES, gameById, seatsFor } from '../games';
+import { GAMES, canShare, gameById, seatsFor } from '../games';
 import { trackPresence } from '../net/presence';
 import { type Transport, createTransport, hasSupabase } from '../net/transport';
 import { avatar, color } from '../ui/avatars';
@@ -232,9 +236,29 @@ function onMessage(raw: unknown): void {
       return broadcast();
     case 'input': {
       const key = room.pids[pid];
-      const p = key ? playerByKey(room, key) : undefined;
-      if (!p || !game || room.pub.phase !== 'game' || msg.payload?.inst !== room.pub.inst) return;
-      if (game.mod.logic.onInput(game.state, whoOf(p), msg.payload.data, ctx())) afterChange();
+      if (!key || !game || room.pub.phase !== 'game' || msg.payload?.inst !== room.pub.inst) return;
+      // A shared phone says who it's speaking for, and may only speak for the names on it.
+      const as = Array.isArray(msg.payload.as) ? msg.payload.as : [key];
+      let changed = false;
+      for (const k of as.slice(0, MAX_PLAYERS)) {
+        const p = playerByKey(room, String(k));
+        if (p && phoneOf(p) === key && game.mod.logic.onInput(game.state, whoOf(p), msg.payload.data, ctx())) changed = true;
+      }
+      if (changed) afterChange();
+      return;
+    }
+    case 'seat': {
+      const key = room.pids[pid];
+      if (!key) return;
+      const a = msg.payload;
+      if (a?.act === 'drop') {
+        if (dropName(room, key, String(a.key))) broadcast();
+      } else if (a?.act === 'add') {
+        const res = addName(room, key, String(a.name ?? ''), now);
+        if (!res.ok) return sendTo('err', key, res.error);
+        sfx.join();
+        broadcast();
+      }
       return;
     }
     case 'vip':
@@ -316,8 +340,8 @@ function startGame(say: (t: string) => void): void {
   const players = seatsFor(mod, seated(room));
   const { minPlayers, maxPlayers, title } = mod.logic;
   if (!players.some((p) => !p.bot)) return say('Someone needs to join on a phone first.');
-  if (players.length < minPlayers) return say(`${title} needs at least ${minPlayers} players${bots(room).length && !mod.logic.bot ? " (bots can't play this one)" : ''}.`);
-  const seats = players.slice(0, maxPlayers).map((p) => ({ key: p.key, name: p.name }));
+  if (players.length < minPlayers) return say(`${title} needs at least ${minPlayers} players${leftOut(mod)}.`);
+  const seats = players.slice(0, maxPlayers).map((p) => ({ key: p.key, name: p.name, ...(p.phone ? { phone: p.phone } : {}) }));
   game = { mod, state: mod.logic.setup(seats, ctx()) };
   botDue = {};
   room.pub.phase = 'game';
@@ -325,6 +349,12 @@ function startGame(say: (t: string) => void): void {
   room.pub.inst = Math.random().toString(36).slice(2, 10);
   room.pub.result = null;
   broadcast();
+}
+
+/** Why a game counts fewer players than there are seats filled. */
+function leftOut(mod: GameModule): string {
+  if (!canShare(mod) && seated(room).some((p) => p.phone)) return ', each on their own phone';
+  return !mod.logic.bot && bots(room).length ? ' (no bots)' : '';
 }
 
 function finishGame(): void {
@@ -431,7 +461,7 @@ function renderCorner(): void {
 
 function playerSlot(p: Player | undefined): string {
   if (!p) return `<div class="slot empty"><div class="ph"></div><span>Waiting…</span></div>`;
-  return `<div class="slot pop ${p.connected ? '' : 'away'} ${p.bot ? 'bot' : ''}" style="--pc:${color(p.look)}">${avatar(p.look, 84)}<span class="nm">${esc(p.name)}</span>${p.vip ? '<span class="crown">👑 VIP</span>' : ''}${p.bot ? '<span class="crown">🤖 Bot</span>' : ''}${p.connected ? '' : '<small>reconnecting…</small>'}<small class="sc">${p.score} pts</small></div>`;
+  return `<div class="slot pop ${p.connected ? '' : 'away'} ${p.bot ? 'bot' : ''}" style="--pc:${color(p.look)}">${avatar(p.look, 84)}<span class="nm">${esc(p.name)}</span>${p.vip ? '<span class="crown">👑 VIP</span>' : ''}${p.bot ? '<span class="crown">🤖 Bot</span>' : ''}${p.phone ? `<span class="crown on">📱 ${esc(playerByKey(room, p.phone)?.name ?? '')}</span>` : ''}${p.connected ? '' : '<small>reconnecting…</small>'}<small class="sc">${p.score} pts</small></div>`;
 }
 
 function renderLobby(): void {
@@ -443,7 +473,7 @@ function renderLobby(): void {
     const on = g.logic.id === picked.logic.id;
     return `<button class="gcard ${on ? 'on' : ''} ${g.available ? '' : 'soon'}" data-game="${g.logic.id}" style="--ac:${g.accent}">
       <span class="gi">${g.icon}${g.isNew ? '<i class="new">NEW</i>' : ''}</span><b>${esc(g.logic.title)}</b><small>${esc(g.logic.tagline)}</small>
-      <em>${g.available ? `${g.logic.needs ?? `${g.logic.minPlayers}–${g.logic.maxPlayers} players`}${g.logic.id === 'phish' ? ' · bonus' : ''}${g.logic.bot ? ' · 🤖' : ''}` : 'Coming soon'}</em>
+      <em>${g.available ? `${g.logic.needs ?? `${g.logic.minPlayers}–${g.logic.maxPlayers} players`}${g.logic.id === 'phish' ? ' · bonus' : ''}${g.logic.bot ? ' · 🤖' : ''}${g.views.share ? ' · 1+ 📱' : ''}` : 'Coming soon'}</em>
       ${room.pub.played.includes(g.logic.id) ? '<i class="played">played</i>' : ''}
     </button>`;
   }).join('');
@@ -458,7 +488,7 @@ function renderLobby(): void {
   const need = !players.some((p) => !p.bot)
     ? 'Waiting for players'
     : picked.available && playing.length < picked.logic.minPlayers
-      ? `${picked.logic.title} needs ${picked.logic.minPlayers}+ players${nBots && !picked.logic.bot ? ' (no bots)' : ''}`
+      ? `${picked.logic.title} needs ${picked.logic.minPlayers}+ players${leftOut(picked)}`
       : '';
   main.innerHTML = `<div class="lobby">
     <section class="join-panel">
@@ -467,6 +497,7 @@ function renderLobby(): void {
       <div class="kicker">Room code</div>
       <div class="code">${room.pub.room}</div>
       ${qrBig ? `<img class="qr" src="${qrBig}" alt="QR code to join room ${room.pub.room}" />` : '<div class="qr"></div>'}
+      <p class="join-tip">Sharing a phone? Join once, then tap <b>Add players</b>.</p>
       ${offline}
     </section>
     <section class="lobby-right">
