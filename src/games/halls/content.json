@@ -51,7 +51,7 @@
       "clues": {
         "100": [
           {"q":"A couple trade insults, starting in the drunk tank, in this 1987 Christmas duet.","a":"Fairytale of New York","also":["fairy tale of new york"],"note":"What's the best insult ever used in this family?"},
-          {"q":"Eartha Kitt asks for a yacht, a duplex and the deed to a platinum mine in this song.","a":"Santa Baby","note":"What's top of your shameless wish list?"},
+          {"q":"Eartha Kitt asks for a sable, a yacht and decorations from Tiffany in this song.","a":"Santa Baby","note":"What's top of your shameless wish list?"},
           {"q":"A guest keeps trying to go home and the host keeps pouring in this much-debated duet.","a":"Baby, It's Cold Outside","also":["its cold outside"],"note":"Charming or creepy? You have one minute."},
           {"q":"George Michael wrote it, sang it and played every instrument on this 1984 hit.","a":"Last Christmas","note":"Who has been dumped nearest to Christmas?"},
           {"q":"Elvis is miserable without you in this 1957 recording.","a":"Blue Christmas"}
@@ -79,7 +79,7 @@
         ],
         "500": [
           {"q":"The tune of \"Hark! The Herald Angels Sing\" was taken from this German composer.","a":"Felix Mendelssohn","also":["mendelssohn","mendelson"]},
-          {"q":"This Ultravox singer wrote and produced a famous charity single with Bob Geldof.","a":"Midge Ure","also":["ure"]},
+          {"q":"This Ultravox singer produced a famous charity single, and wrote it with Bob Geldof.","a":"Midge Ure","also":["ure"]},
           {"q":"The words of \"In the Bleak Midwinter\" are by this Victorian poet.","a":"Christina Rossetti","also":["rossetti"]},
           {"q":"The composer of the ballet Giselle also wrote the music for \"O Holy Night\". Name him.","a":"Adolphe Adam","also":["adam","adolph adam"]},
           {"q":"Good King Wenceslas was really a duke who ruled this land.","a":"Bohemia","also":["czech republic","czechia"]}
@@ -157,7 +157,7 @@
           {"q":"People blame this amino acid for falling asleep after Christmas dinner.","a":"Tryptophan","also":["triptophan"]}
         ],
         "400": [
-          {"q":"A traditional Christmas pudding is held together with this raw beef or mutton fat.","a":"Suet"},
+          {"q":"A traditional Christmas pudding is made with this raw beef or mutton fat.","a":"Suet"},
           {"q":"The name of these small, spiced German cookies means \"pepper nuts\".","a":"Pfeffernüsse","also":["pfeffernusse","pfeffernuesse","pfefernusse"]},
           {"q":"The Cratchits have this bird for Christmas dinner, before Scrooge sends a bigger one.","a":"A goose"},
           {"q":"In the Czech Republic, dinner may spend its last days swimming in the bathtub. It's this fish.","a":"Carp","note":"Could you eat it once the family had named it?"},
@@ -167,7 +167,7 @@
           {"q":"This hot spiced cider shares its name with singing to strangers, or to apple trees.","a":"Wassail","also":["wassailing"]},
           {"q":"This Puerto Rican Christmas drink mixes rum, coconut milk and cinnamon.","a":"Coquito"},
           {"q":"For kiviak, Greenlanders ferment hundreds of small seabirds inside this animal's skin.","a":"A seal","note":"How much money would it take?"},
-          {"q":"Jansson's Temptation, a Swedish Christmas casserole, is potatoes, cream and this small fish.","a":"Anchovies","also":["anchovy","sprats","sprat","ansjovis"]},
+          {"q":"Jansson's Temptation, a Swedish Christmas casserole, is potatoes, cream and this small pickled fish.","a":"Sprats","also":["sprat","anchovy","anchovies","ansjovis"]},
           {"q":"Smalahove, eaten in western Norway before Christmas, is the salted head of this animal.","a":"A sheep","also":["lamb"]}
         ]
       }
@@ -250,7 +250,7 @@
           {"q":"Whoever finds this green glass ornament on the tree gets an extra present.","a":"A pickle","also":["christmas pickle","gherkin"]}
         ],
         "500": [
-          {"q":"This man sent the first commercial Christmas card in 1843. He hadn't time to write letters.","a":"Henry Cole","also":["cole","sir henry cole"]},
+          {"q":"This man sent the first commercial Christmas card in 1843.","a":"Henry Cole","also":["cole","sir henry cole"]},
           {"q":"This president moved Thanksgiving in 1939 to make the Christmas shopping season longer.","a":"Franklin D. Roosevelt","also":["fdr","roosevelt","franklin roosevelt"]},
           {"q":"Pliny wrote that druids cut mistletoe with a sickle made of this.","a":"Gold","also":["golden"]},
           {"q":"This saint set up the first live nativity scene, in an Italian cave in 1223.","a":"Francis of Assisi","also":["st francis","saint francis","francis"]},
