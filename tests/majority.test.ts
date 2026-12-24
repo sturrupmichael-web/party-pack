@@ -32,7 +32,7 @@ function game(n = 6, timer: GameCtx['timer'] = 'normal') {
   return h;
 }
 
-describe('Majority Rules questions', () => {
+describe('Family Feud questions', () => {
   it('are complete, and every accepted wording finds its own answer', () => {
     expect(QUESTIONS.length).toBeGreaterThanOrEqual(100);
     expect(new Set(QUESTIONS.map((q) => q.id)).size).toBe(QUESTIONS.length);
@@ -52,7 +52,7 @@ describe('Majority Rules questions', () => {
   });
 });
 
-describe('Majority Rules matching', () => {
+describe('Family Feud matching', () => {
   const find = (id: string, text: string) => {
     const q = QUESTIONS.find((x) => x.id === id)!;
     const i = findAnswer(q.answers, text);
@@ -75,7 +75,7 @@ describe('Majority Rules matching', () => {
   });
 });
 
-describe('Majority Rules', () => {
+describe('Family Feud', () => {
   it('splits six players 3v3 and keeps the board secret', () => {
     const h = game();
     expect(h.s.teams.map((t) => t.length)).toEqual([3, 3]);

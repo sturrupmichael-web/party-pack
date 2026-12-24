@@ -40,7 +40,7 @@ function sheet(c: HostViewCtx): string {
   const kicker = `<div class="kicker">Round ${p.turn + 1}${p.lastLap ? ' · Last time around' : ''}</div>`;
   if (p.phase === 'names') {
     const owner = c.players.find((x) => x.key === p.phone)?.name ?? 'the first player';
-    return `<h1>Poster Child</h1>
+    return `<h1>Pictionary</h1>
       <ol class="pc-rules"><li>Pass the phone to whoever is drawing. They secretly pick a topic worth <b>100</b>, <b>200</b> or <b>300</b>.</li><li>They draw it on the poster board. No letters, no numbers, no talking.</li><li>Everyone else shouts. The <b>first right answer</b> and the <b>artist</b> both score.</li></ol>
       <p class="pc-kit">You need: poster board, a marker, and ${esc(owner)}'s phone.</p>
       <p class="pc-say">Type everyone's names on ${esc(owner)}'s phone.</p>`;
@@ -63,7 +63,7 @@ function sheet(c: HostViewCtx): string {
   const won = (p.names as string[]).filter((_, i) => p.scores[i] === top);
   // An award most of the table shares isn't worth showing.
   const award = (a: Award, title: string, one: string, many: string) => (a.n && a.names.length <= 3 ? `<div><small>${title}</small><b>${list(a.names)}</b><span>${plural(a.n, one, many)}</span></div>` : '');
-  return `<p class="pc-was">${top ? (won.length > 1 ? "It's a tie!" : 'Tonight’s Poster Child') : 'Final score'}</p>
+  return `<p class="pc-was">${top ? (won.length > 1 ? "It's a tie!" : 'Tonight’s Pictionary champ') : 'Final score'}</p>
     <h1>${top ? list(won) : 'Nobody scored. Stick to crosswords.'}</h1>
     ${top ? `<p class="pc-say">${top} points</p>` : ''}
     <div class="pc-awards">${award(p.awards.drew, 'Best artist', 'drawing guessed', 'drawings guessed')}${award(p.awards.guessed, 'Best guesser', 'right answer', 'right answers')}</div>`;

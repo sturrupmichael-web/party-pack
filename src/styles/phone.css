@@ -208,7 +208,7 @@ h2 { margin: .2em 0; }
 .dr-see { flex: 1; min-height: 0; display: flex; justify-content: center; }
 .dr-see .ink { max-width: 100%; max-height: 100%; aspect-ratio: 4 / 3; border-radius: 12px; }
 
-/* Stocking Up */
+/* Christmas Family Feud */
 body.phone:has(.su-phone) { --bg: #0b231c; --bg2: #12352a; --panel: #1a4537; --line: #2f6b56; --muted: #a9cbbd; background: var(--bg); }
 .su-phone { height: 100%; }
 .su-ask { font-size: 1.35em; font-weight: 900; text-align: center; line-height: 1.2; }
@@ -281,14 +281,14 @@ body.phone:has(.su-phone) { --bg: #0b231c; --bg2: #12352a; --panel: #1a4537; --l
 .sb-case button { flex: 1; min-height: 52px; border-radius: 14px; border: 3px solid var(--line); background: var(--panel); font-weight: 700; }
 .sb-case button.on { border-color: #fff; background: var(--tc); color: var(--bg); }
 
-/* Majority Rules */
+/* Family Feud */
 .mj-ask { font-size: 1.35em; font-weight: 900; text-align: center; line-height: 1.2; }
 .mj-tips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 .mj-tips button { border: 3px solid var(--me); background: var(--bg2); border-radius: 14px; padding: 8px 14px; font-weight: 700; }
 .mj-tips small { display: block; color: var(--muted); font-weight: 500; }
 .mj-talk b { font-size: 1.4em; }
 
-/* Buzz the Halls */
+/* Christmas Jeopardy */
 .bh-mine { color: var(--me); }
 .bh-faces { display: flex; gap: 10px; }
 .bh-ask { margin: 0; text-align: center; font-size: 1.3em; font-weight: 900; line-height: 1.25; }
@@ -311,7 +311,7 @@ body.phone:has(.su-phone) { --bg: #0b231c; --bg2: #12352a; --panel: #1a4537; --l
 .bh-got { margin: 0; font-size: 1.5em; font-weight: 900; }
 .bh-miss { width: 100%; display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 18px; background: var(--bg2); border: 3px solid var(--tc); font-weight: 700; overflow-wrap: anywhere; }
 
-/* Poster Child */
+/* Pictionary */
 .pc-add { display: flex; gap: 10px; }
 .pc-add .tin { flex: 1; min-width: 0; padding: 12px 14px; font-size: 22px; }
 .pc-names { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(0, 56px); gap: 8px; align-content: start; }
@@ -340,6 +340,16 @@ body.phone:has(.su-phone) { --bg: #0b231c; --bg2: #12352a; --panel: #1a4537; --l
   .glist:has(> :nth-child(17)) { gap: 6px; }
   .glist:has(> :nth-child(17)) .gbtn:has(.new) { padding-right: 18px; }
   .glist:has(> :nth-child(17)) + .btn { padding: .6em 1em; }
+}
+/* The smallest phones: thinner tiles and a smaller Start button, so two-line names fit. */
+@media (max-height: 620px) {
+  .vip-menu:has(.glist > :nth-child(17)) { gap: 8px; padding-top: 8px; padding-bottom: 8px; }
+  .glist:has(> :nth-child(17)) { gap: 4px; }
+  .glist:has(> :nth-child(17)) .gbtn { border-width: 2px; column-gap: 6px; padding-left: 6px; }
+  .glist:has(> :nth-child(17)) .gbtn span { font-size: 18px; line-height: 1; }
+  .glist:has(> :nth-child(17)) .gbtn b { font-size: 12px; line-height: 1; }
+  .glist:has(> :nth-child(17)) .gbtn .new { top: -2px; right: -2px; bottom: -2px; font-size: 8px; }
+  .glist:has(> :nth-child(17)) + .btn { font-size: 18px; }
 }
 /* Several players on one phone */
 .crew { display: flex; }

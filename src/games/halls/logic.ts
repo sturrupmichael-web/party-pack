@@ -1,5 +1,5 @@
 /**
- * Buzz the Halls: a Christmas quiz for two or three teams. Six categories of
+ * Christmas Jeopardy: a Christmas quiz for two or three teams. Six categories of
  * five clues, worth 100 to 500. The team in control picks a clue, everyone
  * reads it, then the buzzers open. Whoever buzzes types their team's answer: right
  * scores the clue, wrong costs half and lets the other teams buzz. At the end
@@ -302,7 +302,7 @@ function replaceGone(s: HallsState, active: string[]): boolean {
 
 export const hallsLogic: GameLogic<HallsState> = {
   id: 'halls',
-  title: 'Buzz the Halls',
+  title: 'Christmas Jeopardy',
   tagline: 'Christmas quiz. Pick a clue, buzz in, beat the other teams.',
   minPlayers: 4,
   maxPlayers: 8,
