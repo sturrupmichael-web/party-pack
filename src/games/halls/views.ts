@@ -1,7 +1,7 @@
 import type { GameViews, HostViewCtx, PhoneViewCtx } from '../../core/game';
 import type { Player } from '../../core/room';
 import { avatar } from '../../ui/avatars';
-import { lookAtTv } from '../../ui/common';
+import { listNames, lookAtTv } from '../../ui/common';
 import { sentScreen, textForm } from '../../ui/components';
 import { esc } from '../../ui/dom';
 import { ANSWER_MAX, CATEGORIES, TEAM_NAMES, VALUES } from './logic';
@@ -127,7 +127,7 @@ const host: GameViews['host'] = {
           <li>Typed it a funny way? The other teams can allow it.</li>
           <li>After 20 minutes or so, every team bets on one last clue.</li>
         </ol>
-        <p class="muted">The VIP can change the teams on their phone.</p></div>`;
+        <p class="muted">${p.fixed ? 'One phone per team.' : 'The VIP can change the teams on their phone, or the host can below.'}</p></div>`;
     } else if (p.phase === 'pick') {
       el.innerHTML = `<div class="bh-screen"><div class="bh-line"></div><div class="bh-board"></div><div class="bh-bar"></div></div>`;
     } else if (p.phase === 'reveal' || p.phase === 'finalReveal') {
@@ -194,7 +194,7 @@ const phone: GameViews['phone'] = {
     const t = me.team as number;
     el.parentElement?.style.setProperty('--me', TEAM_COLORS[t]);
     const mates = (p.teams[t] as string[]).filter((k) => k !== c.me.key);
-    const names = mates.map((k) => nameOf(P, k)).join(' and ');
+    const names = listNames(mates.map((k) => nameOf(P, k)));
     const send = (data: Record<string, unknown>) => {
       const full = { ...data, step: p.step };
       c.send(full);
@@ -208,7 +208,7 @@ const phone: GameViews['phone'] = {
     if (p.phase === 'teams') {
       const other = p.teams.length === 2 ? 3 : 2;
       el.innerHTML = `<div class="screen center"><p class="kicker">You're on team</p><h1 class="big bh-mine">${TEAM_NAMES[t]}</h1>
-        <div class="bh-faces">${mates.map((k) => face(P, k, 80)).join('')}</div><p>with ${names}</p>
+        <div class="bh-faces">${mates.map((k) => face(P, k, mates.length > 3 ? 52 : 80)).join('')}</div><p>with ${names}</p>
         ${c.me.vip ? `${p.fixed ? '' : '<button class="btn big" data-t="shuffle">🔀 Shuffle teams</button>'}${p.teamLimit > 2 && !p.fixed ? `<button class="btn big" data-t="teams">Make it ${other} teams</button>` : ''}<button class="btn primary huge" data-t="go">Start</button>` : `<p class="muted">${p.fixed ? 'One phone per team. Nice.' : 'The VIP can change the teams.'}</p>`}</div>`;
       el.querySelectorAll<HTMLButtonElement>('[data-t]').forEach((b) => b.addEventListener('click', () => c.send({ t: b.dataset.t, n: other, step: p.step })));
       return;
@@ -327,7 +327,7 @@ const share: GameViews['share'] = ({ pub: p, priv, mine, players: P, send }) => 
       return {
         do: 'own',
         html: `<div class="screen share-buzz"><p class="bh-ask">${esc(p.clue)}</p><p class="kicker center-t">${!open ? 'Wait for it…' : oneTeam ? 'Know it? Tap your name!' : 'Tap whoever shouts first!'}</p>
-          <div class="share-buzzers" style="--cols:${left.length > 3 ? 2 : 1}">${teams.map((t) => left.filter((k) => priv(k).team === t).map((k) => `<button data-k="${k}" style="${tc(t)}" ${open ? '' : 'disabled'}>${nameOf(P, k)}${oneTeam ? '' : `<small>${TEAM_NAMES[t]}</small>`}</button>`).join('')).join('')}</div></div>`,
+          <div class="share-buzzers" style="--cols:${left.length > 3 ? 2 : 1}${left.length > 8 ? ';font-size:.7em' : ''}">${teams.map((t) => left.filter((k) => priv(k).team === t).map((k) => `<button data-k="${k}" style="${tc(t)}" ${open ? '' : 'disabled'}>${nameOf(P, k)}${oneTeam ? '' : `<small>${TEAM_NAMES[t]}</small>`}</button>`).join('')).join('')}</div></div>`,
         // Stays live after a tap: if the message got lost, tapping again just works.
         wire: (el) =>
           el.querySelectorAll<HTMLButtonElement>('[data-k]').forEach((b) =>

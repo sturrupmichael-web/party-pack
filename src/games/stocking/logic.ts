@@ -14,8 +14,9 @@
 import type { GameCtx, GameLogic, Seat, TimerInfo, Who } from '../../core/game';
 import { displayMs, inputDeadline } from '../../core/game';
 import { censor } from '../../core/profanity';
+import { MAX_PLAYERS } from '../../core/room';
 import { shuffle } from '../../core/rng';
-import { dealTeams, handMs } from '../../core/share';
+import { crowdMs, dealTeams, handMs, phonesAreTeams } from '../../core/share';
 import { store } from '../../ui/dom';
 import { type Answer, findAnswer, sameGuess } from '../majority/match';
 import content from './content.json';
@@ -79,6 +80,8 @@ export interface StockingState {
   /** The guess just made. text is null when time ran out. */
   guess: { key: string; text: string | null; hit: number | null } | null;
   tips: Record<string, string>;
+  /** The miss the host can still take back. */
+  lastMiss: { key: string; text: string | null } | null;
   /** Told only to the player: that answer doesn't use up your go. */
   nope: { key: string; text: string; n: number } | null;
   scores: [number, number];
@@ -122,6 +125,24 @@ function takeNext(s: StockingState, t: Team, active: string[]): string {
   return team[at];
 }
 
+/** The host takes back the last miss: no coal, and the same player goes again. */
+function takeBack(s: StockingState, ctx: GameCtx): boolean {
+  const m = s.lastMiss;
+  if (!m || (s.phase !== 'turn' && s.phase !== 'turnEnd')) return false;
+  const t = teamOf(s, m.key)!;
+  // Whoever has come up since keeps their place in the line.
+  if (s.phase === 'turn') s.next[s.turn] = s.teams[s.turn].indexOf(s.up!);
+  if (m.text) s.misses.splice(s.misses.lastIndexOf(m.text), 1);
+  s.coal[t]--;
+  s.lumps[m.key]--;
+  s.lastMiss = null;
+  s.next[t] = s.teams[t].indexOf(m.key);
+  toTurn(s, t, ctx);
+  return true;
+}
+
+const leader = (s: StockingState): Team | null => (s.scores[0] === s.scores[1] ? null : s.scores[0] > s.scores[1] ? 0 : 1);
+
 function toTurn(s: StockingState, team: Team, ctx: GameCtx): void {
   s.phase = 'turn';
   s.step++;
@@ -149,6 +170,7 @@ function newRound(s: StockingState, ctx: GameCtx): void {
   s.misses = [];
   s.coal = [0, 0];
   s.gained = [0, 0];
+  s.lastMiss = null;
   markSeen(question(s).id);
   const [a, b] = s.scores;
   // The first guess is the easiest, so it alternates; the last one goes to whoever's behind.
@@ -173,6 +195,7 @@ function guess(s: StockingState, text: string | null, ctx: GameCtx): void {
     s.coal[s.turn]++;
     s.lumps[key] = (s.lumps[key] ?? 0) + 1;
   }
+  s.lastMiss = hit === null ? { key, text } : null;
   toShow(s, 'turnEnd', 3500, ctx);
 }
 
@@ -197,8 +220,7 @@ function advance(s: StockingState, ctx: GameCtx): void {
     }
     case 'reveal':
       if (s.last) {
-        const [a, b] = s.scores;
-        s.winner = a === b ? null : a > b ? 0 : 1;
+        s.winner = leader(s);
         return toShow(s, 'over', 18_000, ctx);
       }
       s.round++;
@@ -213,7 +235,7 @@ export const stockingLogic: GameLogic<StockingState> = {
   title: 'Christmas Family Feud',
   tagline: 'Naughty vs Nice. Guess the top Christmas answers.',
   minPlayers: 2,
-  maxPlayers: 8,
+  maxPlayers: MAX_PLAYERS,
 
   setup(players, ctx) {
     const teams = dealTeams(players, 2, ctx.rand) as [string[], string[]];
@@ -226,7 +248,7 @@ export const stockingLogic: GameLogic<StockingState> = {
       last: false,
       phase: 'teams',
       step: 0,
-      stepEnds: ctx.now + displayMs(20_000, ctx),
+      stepEnds: ctx.now + displayMs(20_000 + crowdMs(players.length), ctx),
       timer: null,
       next: [0, 0],
       shown: [],
@@ -238,6 +260,7 @@ export const stockingLogic: GameLogic<StockingState> = {
       up: null,
       guess: null,
       tips: {},
+      lastMiss: null,
       nope: null,
       scores: [0, 0],
       winner: null,
@@ -282,6 +305,28 @@ export const stockingLogic: GameLogic<StockingState> = {
   skip(s, ctx) {
     if (s.phase === 'turn') guess(s, null, ctx);
     else advance(s, ctx);
+  },
+
+  host: {
+    step: 5,
+    scores: (s) => TEAM_NAMES.map((name, t) => ({ id: String(t), name: `Team ${name}`, score: s.scores[t] })),
+    adjust(s, id, by) {
+      const t = Number(id);
+      if (t !== 0 && t !== 1) return;
+      s.scores[t] = Math.max(0, s.scores[t] + by);
+      if (s.phase === 'over') s.winner = leader(s);
+    },
+    actions(s) {
+      if (s.phase === 'teams') return phonesAreTeams(s.seats, 2) ? [] : [{ id: 'shuffle', label: '🔀 Shuffle teams' }];
+      return s.lastMiss && (s.phase === 'turn' || s.phase === 'turnEnd') ? [{ id: 'back', label: '↩ Take back that miss' }] : [];
+    },
+    act(s, id, ctx) {
+      if (id === 'back') return takeBack(s, ctx);
+      if (id !== 'shuffle' || s.phase !== 'teams' || phonesAreTeams(s.seats, 2)) return false;
+      s.teams = dealTeams(s.seats, 2, ctx.rand) as [string[], string[]];
+      s.stepEnds = Math.max(s.stepEnds, ctx.now + 12_000);
+      return true;
+    },
   },
 
   isOver: (s) => s.phase === 'done',

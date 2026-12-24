@@ -16,8 +16,9 @@
 import type { GameCtx, GameLogic, Seat, TimerInfo, Who } from '../../core/game';
 import { displayMs, inputDeadline } from '../../core/game';
 import { censor } from '../../core/profanity';
+import { MAX_PLAYERS } from '../../core/room';
 import { shuffle } from '../../core/rng';
-import { byPhone, dealTeams, handMs, passMs, phonesAreTeams } from '../../core/share';
+import { byPhone, crowdMs, dealTeams, handMs, passMs, phonesAreTeams } from '../../core/share';
 import { findAnswer } from '../majority/match';
 import { loadSeen, saveSeen } from '../oddone/seen';
 import content from './content.json';
@@ -212,6 +213,14 @@ function grant(s: HallsState, t: Try): void {
   if (s.phase === 'reveal' && !s.tries.some((x) => x.right)) s.control = t.team;
 }
 
+/** The host says a counted answer was wrong after all: it costs what a miss does. */
+function deny(s: HallsState, t: Try): void {
+  const cost = s.phase === 'finalReveal' ? (s.bets[t.team] ?? 0) : VALUES[s.at![1]] / 2;
+  s.scores[t.team] = Math.max(0, s.scores[t.team] - t.change);
+  t.change = change(s, t.team, -cost);
+  t.right = t.granted = false;
+}
+
 function toBet(s: HallsState, ctx: GameCtx): void {
   s.at = null;
   s.tries = [];
@@ -305,7 +314,7 @@ export const hallsLogic: GameLogic<HallsState> = {
   title: 'Christmas Jeopardy',
   tagline: 'Christmas quiz. Pick a clue, buzz in, beat the other teams.',
   minPlayers: 4,
-  maxPlayers: 8,
+  maxPlayers: MAX_PLAYERS,
 
   setup(players, ctx) {
     const seen = loadSeen(SEEN);
@@ -331,7 +340,7 @@ export const hallsLogic: GameLogic<HallsState> = {
       bets: [],
     };
     dealBoard(s, ctx);
-    enter(s, 'teams', ctx, { show: 30_000 });
+    enter(s, 'teams', ctx, { show: 30_000 + crowdMs(players.length) });
     return s;
   },
 
@@ -403,6 +412,37 @@ export const hallsLogic: GameLogic<HallsState> = {
   },
 
   skip: advance,
+
+  host: {
+    step: 50,
+    scores: (s) => (s.phase === 'teams' ? [] : s.teams.map((_, t) => ({ id: String(t), name: TEAM_NAMES[t], score: s.scores[t] }))),
+    adjust(s, id, by) {
+      if (s.scores[Number(id)] !== undefined) change(s, Number(id), by);
+    },
+    actions(s) {
+      if (s.phase === 'teams') return phonesAreTeams(s.seats, MAX_TEAMS) ? [] : [{ id: 'shuffle', label: '🔀 Shuffle teams' }];
+      if (s.phase !== 'reveal' && s.phase !== 'finalReveal') return [];
+      return s.tries
+        .filter((t) => t.text)
+        .map((t) => (t.right || t.granted ? { id: `no${t.team}`, label: `✗ ${TEAM_NAMES[t.team]} was wrong` } : { id: `ok${t.team}`, label: `✓ Allow ${TEAM_NAMES[t.team]}` }));
+    },
+    act(s, id, ctx) {
+      if (s.phase === 'teams') {
+        if (id !== 'shuffle' || phonesAreTeams(s.seats, MAX_TEAMS)) return false;
+        s.teams = dealTeams(s.seats, s.teams.length, ctx.rand);
+        s.stepEnds = Math.max(s.stepEnds, ctx.now + 15_000);
+        return true;
+      }
+      const t = s.phase === 'reveal' || s.phase === 'finalReveal' ? s.tries.find((x) => x.text && String(x.team) === id.slice(2)) : undefined;
+      const counted = !!t && (t.right || t.granted);
+      if (!t || counted !== id.startsWith('no')) return false;
+      if (counted) deny(s, t);
+      else grant(s, t);
+      // Leave time to read the ruling, and to change it back.
+      s.stepEnds = Math.max(s.stepEnds, ctx.now + 6000);
+      return true;
+    },
+  },
 
   isOver: (s) => s.phase === 'done',
 

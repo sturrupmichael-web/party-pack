@@ -10,6 +10,7 @@ import QRCode from 'qrcode';
 import type { GameCtx, GameModule, View, HostViewCtx } from '../core/game';
 import { type HostMsg, type PhoneMsg, type StatePayload, type VipAction, isRoomCode, makeRoomCode, normalizeRoomCode, pidKey, wire } from '../core/protocol';
 import {
+  BOT_SEATS,
   type HostRoom,
   MAX_PLAYERS,
   type Player,
@@ -17,6 +18,7 @@ import {
   addBot,
   addName,
   applyResult,
+  benchExtras,
   bots,
   dropName,
   isVip,
@@ -336,7 +338,7 @@ function doAction(a: VipAction, fromKey?: string): void {
       return broadcast();
     case 'addBot':
       if (room.pub.phase !== 'lobby') return;
-      if (!addBot(room, Date.now())) return say('All 8 seats are taken.');
+      if (!addBot(room, Date.now())) return say(`Bots only fill the first ${BOT_SEATS} seats.`);
       sfx.join();
       return broadcast();
     case 'removeBot':
@@ -348,10 +350,13 @@ function doAction(a: VipAction, fromKey?: string): void {
 function startGame(say: (t: string) => void): void {
   const mod = gameById(room.pub.picked);
   if (!mod || !mod.available) return say('That game is coming in a later update.');
-  const players = seatsFor(mod, seated(room));
+  const inOrder = seatsFor(mod, seated(room));
+  // People come before bots if the game can't fit everyone.
+  const players = inOrder.length > mod.logic.maxPlayers ? [...inOrder.filter((p) => !p.bot), ...inOrder.filter((p) => p.bot)] : inOrder;
   const { minPlayers, maxPlayers, title } = mod.logic;
   if (!players.some((p) => !p.bot)) return say('Someone needs to join on a phone first.');
   if (players.length < minPlayers) return say(`${title} needs at least ${minPlayers} players${leftOut(mod)}.`);
+  benchExtras(room, players.slice(maxPlayers));
   const seats = players.slice(0, maxPlayers).map((p) => ({ key: p.key, name: p.name, ...(p.phone ? { phone: p.phone } : {}) }));
   game = { mod, state: mod.logic.setup(seats, ctx()) };
   botDue = {};
@@ -442,7 +447,7 @@ function render(p: StatePayload): void {
     } else view.update?.(main.firstElementChild as HTMLElement, c);
     lastShell = 'game';
     setTimer((p.game as any)?.timer ?? null, p.hostNow);
-    footer.innerHTML = `<span class="hint">${vipHint()} <kbd>Enter</kbd> skip · <kbd>Esc</kbd> end game</span>${game.mod.logic.ownScoreboard ? '' : scoreStrip()}`;
+    renderHostBar(p.game);
     endBtn.classList.remove('hidden');
     return;
   }
@@ -455,6 +460,57 @@ function render(p: StatePayload): void {
   lastShell = ph;
   if (ph === 'lobby') renderLobby();
   else renderResults();
+}
+
+/** The footer during a game. Games with host tools get buttons for whoever is at the laptop. */
+let barHtml = '';
+function renderHostBar(pub: any): void {
+  const logic = game!.mod.logic;
+  // A long row of faces only fits when the table is small and the buttons are few.
+  const tools = logic.host;
+  const actions = tools?.actions?.(game!.state, ctx()) ?? [];
+  const strip = logic.ownScoreboard || seated(room).length > 8 || actions.length > 1 ? '' : scoreStrip();
+  const html = tools
+    ? `<span class="hostbar"><b>🎤 Host</b><button class="btn small primary" data-host="next" title="Or press Enter">${pub?.timer ? "Time's up" : 'Next'} ⏭</button>${actions
+        .map((a) => `<button class="btn small" data-host="act" data-id="${esc(a.id)}">${esc(a.label)}</button>`)
+        .join('')}${tools.scores(game!.state).length ? '<button class="btn small" data-host="scores">± Scores</button>' : ''}</span>${strip}`
+    : `<span class="hint">${vipHint()} <kbd>Enter</kbd> skip · <kbd>Esc</kbd> end game</span>${strip}`;
+  // Only when it differs, so a broadcast can't swallow a click.
+  if (barHtml === html && footer.childElementCount) return;
+  barHtml = html;
+  footer.innerHTML = html;
+  footer.querySelectorAll<HTMLButtonElement>('[data-host]').forEach((b) => {
+    b.addEventListener('click', () => {
+      b.blur();
+      if (b.dataset.host === 'next') return doAction({ act: 'skip' });
+      if (b.dataset.host === 'scores') return openScores();
+      if (game?.mod.logic.host?.act?.(game.state, b.dataset.id!, ctx())) afterChange();
+    });
+  });
+}
+
+/** Put a score right by hand. */
+function openScores(): void {
+  const tools = game?.mod.logic.host;
+  if (!tools) return;
+  const rows = tools.scores(game!.state);
+  modal.innerHTML = `<div class="sheet">
+    <h2>Fix the scores</h2>
+    <ul class="people fix ${rows.length > 6 ? 'two' : ''}">${rows
+      .map((r) => `<li><span>${esc(r.name)}</span><button class="btn small" data-fix="${esc(r.id)}" data-by="${-tools.step}" aria-label="Take ${tools.step} from ${esc(r.name)}">−${tools.step}</button><b>${r.score}</b><button class="btn small" data-fix="${esc(r.id)}" data-by="${tools.step}" aria-label="Give ${esc(r.name)} ${tools.step}">+${tools.step}</button></li>`)
+      .join('')}</ul>
+    <div class="sheet-actions"><button class="btn primary" data-act="close">Done</button></div>
+  </div>`;
+  modal.classList.remove('hidden');
+  modal.querySelectorAll<HTMLButtonElement>('[data-fix]').forEach((b) =>
+    b.addEventListener('click', () => {
+      if (!game?.mod.logic.host) return closeModal();
+      tools.adjust(game.state, b.dataset.fix!, Number(b.dataset.by));
+      broadcast();
+      openScores();
+    }),
+  );
+  modal.querySelector('[data-act=close]')?.addEventListener('click', closeModal);
 }
 
 function vipHint(): string {
@@ -480,7 +536,7 @@ function playerSlot(p: Player | undefined): string {
 function renderLobby(): void {
   const players = seated(room);
   const aud = room.pub.players.filter((p) => p.role === 'audience');
-  const slots = Array.from({ length: 8 }, (_, i) => playerSlot(players[i])).join('');
+  const slots = Array.from({ length: players.length > 8 ? MAX_PLAYERS : 8 }, (_, i) => playerSlot(players[i])).join('');
   const picked = gameById(room.pub.picked) ?? GAMES[0];
   const older = !!room.pub.settings.older;
   const cards = pickerGames(older).map((g) => {
@@ -515,9 +571,9 @@ function renderLobby(): void {
       ${offline}
     </section>
     <section class="lobby-right">
-      <h2>Players <span class="muted">${players.length}/8</span>${aud.length ? ` <span class="aud">+ ${aud.length} in the audience</span>` : ''}
-        <span class="bot-ctl"><button class="btn small" data-act="addBot" ${players.length >= 8 ? 'disabled' : ''}>🤖 Add bot</button>${nBots ? '<button class="btn small" data-act="removeBot">Remove bot</button>' : ''}</span></h2>
-      <div class="slots">${slots}</div>
+      <h2>Players <span class="muted">${players.length}/${MAX_PLAYERS}</span>${aud.length ? ` <span class="aud">+ ${aud.length} in the audience</span>` : ''}
+        <span class="bot-ctl"><button class="btn small" data-act="addBot" ${players.length >= BOT_SEATS ? 'disabled' : ''}>🤖 Add bot</button>${nBots ? '<button class="btn small" data-act="removeBot">Remove bot</button>' : ''}</span></h2>
+      <div class="slots ${players.length > 8 ? 'many' : ''}">${slots}</div>
       <h2>Pick a game <button class="switch" role="switch" aria-checked="${older}" data-act="older">Show older games<i></i></button></h2>
       <div class="gcards">${cards}</div>
       <div class="lobby-go">
@@ -541,10 +597,10 @@ function renderResults(): void {
   main.innerHTML = `<div class="results">
     <div class="kicker">${r ? esc(r.title) : 'Scores'}: results</div>
     <h1 class="title-l">${rows[0] && rows[0].p.score > 0 ? (rows[1] && rows[1].p.score === rows[0].p.score ? "It's a tie at the top!" : `${esc(rows[0].p.name)} leads!`) : 'Scores'}</h1>
-    <ol class="board">${rows
+    <ol class="board ${rows.length > 8 ? 'many' : ''}" style="--rows:${Math.ceil(rows.length / 2)}">${rows
       .map(({ p, place }, i) => {
         const got = Math.round(r?.points[p.key] ?? 0);
-        return `<li style="--pc:${color(p.look)};animation-delay:${0.15 * i}s"><span class="pl">${place}</span>${avatar(p.look, 72)}<span class="nm">${esc(p.name)}</span>
+        return `<li style="--pc:${color(p.look)};animation-delay:${(rows.length > 8 ? 0.06 : 0.15) * i}s"><span class="pl">${place}</span>${avatar(p.look, 72)}<span class="nm">${esc(p.name)}</span>
           <span class="bar"><i style="width:${(100 * p.score) / top}%"></i></span>
           <span class="got">${got ? `+${got}` : ''}</span><b class="tot">${p.score}</b></li>`;
       })

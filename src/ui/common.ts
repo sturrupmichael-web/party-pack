@@ -34,6 +34,11 @@ export function markClues(text: string | undefined, clues: Array<{ text: string 
   return out.replace(/\n/g, '<br>');
 }
 
+/** "Ann", "Ann and Bob", "Ann, Bob and Cy" */
+export function listNames(names: string[]): string {
+  return names.length < 2 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+}
+
 export function plural(n: number, one: string, many = `${one}s`): string {
   return `${n} ${n === 1 ? one : many}`;
 }

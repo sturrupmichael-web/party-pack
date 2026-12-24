@@ -43,6 +43,8 @@ describe('Pictionary', () => {
     for (let i = 0; i < 20; i++) h.input({ t: 'add', name: `P${i}` });
     expect(h.s.names.length).toBe(MAX_NAMES);
     expect(h.input({ t: 'begin' })).toBe(true);
+    expect(h.s.phase).toBe('teams');
+    h.input({ t: 'start' });
     expect(h.s.phase).toBe('pick');
   });
 

@@ -12,12 +12,17 @@
  *
  * Everyone draws the same number of times. After each lap (everyone has drawn
  * once) the game plays another only if that lands it closer to TARGET_MS.
+ *
+ * With a crowd (or by choice) it's a team game: two or three teams take turns
+ * to send up an artist. Their own team has the first OPEN_AT share of the clock
+ * to itself, then anyone can steal. The points go to the team that gets it.
  */
 import type { GameCtx, GameLogic, Seat, TimerInfo } from '../../core/game';
 import { inputDeadline } from '../../core/game';
 import { censor } from '../../core/profanity';
 import { shuffle } from '../../core/rng';
-import { cleanName } from '../../core/room';
+import { MAX_PLAYERS, cleanName } from '../../core/room';
+import { CREW_NAMES, CROWD, dealCrews, phoneOf } from '../../core/share';
 import { loadSeen, saveSeen } from '../oddone/seen';
 import content from './content.json';
 
@@ -36,18 +41,26 @@ const LEVELS: Array<[Record<string, string[]>, number]> = [
 export const TOPICS: Topic[][] = LEVELS.map(([kinds, pts]) => Object.entries(kinds).flatMap(([kind, list]) => list.map((text) => ({ text, kind, pts }))));
 
 export const MIN_NAMES = 3;
-export const MAX_NAMES = 10;
+export const MAX_NAMES = MAX_PLAYERS;
+/** With more names than this it's always teams. Below it, teams are a choice. */
+export const MAX_SOLO = 10;
+export const MIN_TEAM_NAMES = 4;
 export const DRAW_MS = 90_000;
 export const TARGET_MS = 25 * 60_000;
+/** In a team game the artist's team guesses alone for this share of a shorter clock, then it's open to all. */
+export const TEAM_DRAW_MS = 75_000;
+export const OPEN_AT = 0.6;
+/** Everyone on a team gets to draw, unless that would run past this. */
+const LATEST_MS = 30 * 60_000;
 
 /** pick → ready → draw → (call, if time ran out) → result, then the next drawer. */
-type Phase = 'names' | 'pick' | 'ready' | 'draw' | 'call' | 'result' | 'final' | 'done';
+type Phase = 'names' | 'teams' | 'pick' | 'ready' | 'draw' | 'call' | 'result' | 'final' | 'done';
 
 export interface Round {
   /** Index into names. */
   drawer: number;
   topic: Topic;
-  /** Who got it, or null for nobody. */
+  /** Who got it (a team in a team game, or else an index into names), or null for nobody. */
   winner: number | null;
 }
 
@@ -56,6 +69,14 @@ export interface PosterState {
   phone: string;
   seats: Seat[];
   names: string[];
+  /** Play in teams. Null until somebody chooses: then it goes by how many names there are. */
+  wantTeams: boolean | null;
+  /** Indexes into names, in drawing order. Null when it's everyone for themselves. */
+  teams: number[][] | null;
+  /** The clock has passed the point where any team can guess. */
+  open: boolean;
+  /** Points the host added or took off, per scorer. */
+  fixes: number[];
   startedAt: number;
   phase: Phase;
   timer: TimerInfo | null;
@@ -69,17 +90,35 @@ export interface PosterState {
   rounds: Round[];
 }
 
-export const drawerOf = (s: PosterState): number => (s.names.length ? s.turn % s.names.length : 0);
+export function drawerOf(s: PosterState): number {
+  if (!s.teams) return s.names.length ? s.turn % s.names.length : 0;
+  const team = s.teams[s.turn % s.teams.length];
+  return team[Math.floor(s.turn / s.teams.length) % team.length];
+}
+/** The team whose artist is up. */
+const drawTeam = (s: PosterState): number | null => (s.teams ? s.turn % s.teams.length : null);
+/** Whoever takes turns: the teams, or everyone. */
+const lapOf = (s: PosterState): number => s.teams?.length ?? s.names.length;
+const byTeams = (s: PosterState): boolean => s.names.length > MAX_SOLO || (s.names.length >= MIN_TEAM_NAMES && (s.wantTeams ?? s.names.length >= CROWD));
 
-/** Everyone's points, worked out from the rounds so a wrong tap can be undone. */
-export function scores(names: string[], rounds: Round[]): number[] {
-  const out = names.map(() => 0);
-  for (const r of rounds) {
+/** Each scorer's points, worked out from the rounds so a wrong tap can be undone. */
+function scores(s: PosterState): number[] {
+  const out = (s.teams ?? s.names).map((_, i) => s.fixes[i] ?? 0);
+  for (const r of s.rounds) {
     if (r.winner === null) continue;
     out[r.winner] += r.topic.pts;
-    out[r.drawer] += r.topic.pts;
+    if (!s.teams) out[r.drawer] += r.topic.pts;
   }
   return out;
+}
+
+/** Teams that follow the phones people joined on, as far as they can. */
+function dealNames(s: PosterState, rand: () => number): void {
+  const seats = s.names.map((name, i) => {
+    const seat = s.seats.find((p) => p.name.toLowerCase() === name.toLowerCase());
+    return { key: String(i), name, phone: seat ? phoneOf(seat) : undefined };
+  });
+  s.teams = dealCrews(seats, rand).map((t) => t.map(Number));
 }
 
 /** Topics this TV hasn't used come first, then the ones used longest ago. */
@@ -111,17 +150,24 @@ function start(s: PosterState, ctx: GameCtx): void {
   toPick(s);
 }
 
+/** Would stopping after this many turns, `spent` into the game, land closest to the target? */
+function endsAt(s: PosterState, turns: number, spent: number, lap: number): boolean {
+  const allDrew = !s.teams || turns >= s.teams.length * Math.max(...s.teams.map((t) => t.length));
+  return spent + lap / 2 >= TARGET_MS && (allDrew || spent + lap > LATEST_MS);
+}
+
 function nextTurn(s: PosterState, ctx: GameCtx): void {
   s.turn++;
-  if (s.turn % s.names.length === 0) {
+  const size = lapOf(s);
+  if (s.turn % size === 0) {
     const spent = ctx.now - s.startedAt;
-    const lap = spent / (s.turn / s.names.length);
-    if (s.lastLap || spent + lap / 2 >= TARGET_MS) {
+    const lap = spent / (s.turn / size);
+    if (s.lastLap || endsAt(s, s.turn, spent, lap)) {
       s.phase = 'final';
       s.timer = null;
       return;
     }
-    s.lastLap = spent + lap * 1.5 >= TARGET_MS;
+    s.lastLap = endsAt(s, s.turn + size, spent + lap, lap);
   }
   toPick(s);
 }
@@ -134,12 +180,15 @@ function finishRound(s: PosterState, winner: number | null): void {
 
 function toCall(s: PosterState): void {
   s.phase = 'call';
+  s.open = true;
   s.timer = null;
 }
 
 function toDraw(s: PosterState, ctx: GameCtx): void {
   s.phase = 'draw';
-  s.timer = inputDeadline(DRAW_MS, ctx);
+  s.timer = inputDeadline(s.teams ? TEAM_DRAW_MS : DRAW_MS, ctx);
+  // With no clock to split, the table settles who may guess when.
+  s.open = !s.teams || !s.timer;
 }
 
 function addName(s: PosterState, raw: string, filter: boolean): boolean {
@@ -151,12 +200,32 @@ function addName(s: PosterState, raw: string, filter: boolean): boolean {
   return true;
 }
 
+/** Can this team (or player) be the one who got it? */
+function canWin(s: PosterState, i: number): boolean {
+  if (s.teams) return !!s.teams[i] && (s.open || i === drawTeam(s));
+  return !!s.names[i] && i !== drawerOf(s);
+}
+
+/** The wrong winner was tapped: ask again. */
+function undo(s: PosterState): void {
+  s.rounds.pop();
+  toCall(s);
+}
+
+/** Everyone's name is in. */
+function begin(s: PosterState, ctx: GameCtx): void {
+  saveSeen(s.names, 'poster-names');
+  if (!byTeams(s)) return start(s, ctx);
+  dealNames(s, ctx.rand);
+  s.phase = 'teams';
+}
+
 export const posterLogic: GameLogic<PosterState> = {
   id: 'poster',
   title: 'Pictionary',
   tagline: 'Draw on real paper while everyone shouts. One phone runs it.',
   minPlayers: 1,
-  maxPlayers: 8,
+  maxPlayers: MAX_PLAYERS,
   needs: `${MIN_NAMES}–${MAX_NAMES} · 1 phone`,
   ownScoreboard: true,
 
@@ -165,6 +234,10 @@ export const posterLogic: GameLogic<PosterState> = {
       phone: players[0].key,
       seats: players,
       names: [],
+      wantTeams: null,
+      teams: null,
+      open: true,
+      fixes: [],
       startedAt: ctx.now,
       phase: 'names',
       timer: null,
@@ -182,7 +255,7 @@ export const posterLogic: GameLogic<PosterState> = {
 
   onInput(s, who, data, ctx) {
     if (who.key !== s.phone) return false;
-    const d = (data ?? {}) as { t?: string; name?: string; i?: number | null; turn?: number };
+    const d = (data ?? {}) as { t?: string; name?: string; on?: boolean; i?: number | null; turn?: number };
     if (s.phase === 'names') {
       if (d.t === 'add') return addName(s, String(d.name ?? ''), ctx.filter);
       if (d.t === 'remove') {
@@ -192,11 +265,23 @@ export const posterLogic: GameLogic<PosterState> = {
         return true;
       }
       if (d.t === 'begin' && s.names.length >= MIN_NAMES) {
-        saveSeen(s.names, 'poster-names');
-        start(s, ctx);
+        begin(s, ctx);
+        return true;
+      }
+      if (d.t === 'teams' && s.names.length >= MIN_TEAM_NAMES && s.names.length <= MAX_SOLO) {
+        s.wantTeams = d.on === true;
         return true;
       }
       return false;
+    }
+    if (s.phase === 'teams') {
+      if (d.t === 'shuffle') dealNames(s, ctx.rand);
+      else if (d.t === 'names') {
+        s.phase = 'names';
+        s.teams = null;
+      } else if (d.t === 'start') start(s, ctx);
+      else return false;
+      return true;
     }
     // A late or doubled tap from an earlier turn must not touch this one.
     if (d.turn !== s.turn) return false;
@@ -213,12 +298,11 @@ export const posterLogic: GameLogic<PosterState> = {
         finishRound(s, null);
       } else {
         const i = Number(d.i);
-        if (!s.names[i] || i === drawerOf(s)) return false;
+        if (!canWin(s, i)) return false;
         finishRound(s, i);
       }
     } else if (d.t === 'fix' && s.phase === 'result') {
-      s.rounds.pop();
-      toCall(s);
+      undo(s);
     } else if (d.t === 'next' && s.phase === 'result') nextTurn(s, ctx);
     else if (d.t === 'finish' && s.phase === 'final') s.phase = 'done';
     else return false;
@@ -226,26 +310,60 @@ export const posterLogic: GameLogic<PosterState> = {
   },
 
   tick(s, ctx) {
-    if (s.phase !== 'draw' || !s.timer || ctx.now < s.timer.endsAt) return false;
+    if (s.phase !== 'draw' || !s.timer) return false;
+    if (ctx.now < s.timer.endsAt) {
+      if (s.open || ctx.now < s.timer.endsAt - s.timer.total * (1 - OPEN_AT)) return false;
+      s.open = true;
+      return true;
+    }
     toCall(s);
     return true;
   },
 
   skip(s, ctx) {
     if (s.phase === 'names') {
-      if (s.names.length >= MIN_NAMES) start(s, ctx);
-    } else if (s.phase === 'pick' || s.phase === 'ready') nextTurn(s, ctx);
+      if (s.names.length >= MIN_NAMES) begin(s, ctx);
+    } else if (s.phase === 'teams') start(s, ctx);
+    else if (s.phase === 'pick' || s.phase === 'ready') nextTurn(s, ctx);
     else if (s.phase === 'draw') toCall(s);
     else if (s.phase === 'call') finishRound(s, null);
     else if (s.phase === 'result') nextTurn(s, ctx);
     else if (s.phase === 'final') s.phase = 'done';
   },
 
+  host: {
+    step: 100,
+    scores: (s) => (s.phase === 'names' || s.phase === 'teams' ? [] : scores(s).map((score, i) => ({ id: String(i), name: s.teams ? CREW_NAMES[i] : s.names[i], score }))),
+    adjust(s, id, by) {
+      const i = Number(id);
+      const now = scores(s)[i];
+      if (now !== undefined) s.fixes[i] = (s.fixes[i] ?? 0) + Math.max(-now, by);
+    },
+    actions(s) {
+      if (s.phase === 'teams') return [{ id: 'shuffle', label: '🔀 Shuffle teams' }];
+      if (s.phase === 'result') return [{ id: 'fix', label: '↩ Wrong winner' }];
+      // One button a name would be too many, so without teams the phone does it.
+      if (!s.teams || (s.phase !== 'draw' && s.phase !== 'call')) return [];
+      return s.teams.map((_, i) => ({ id: `won${i}`, label: `✓ ${CREW_NAMES[i]} got it` })).filter((_, i) => canWin(s, i));
+    },
+    act(s, id, ctx) {
+      const i = id.startsWith('won') ? Number(id.slice(3)) : -1;
+      if (id === 'shuffle' && s.phase === 'teams') dealNames(s, ctx.rand);
+      else if (id === 'fix' && s.phase === 'result') undo(s);
+      else if (s.teams && (s.phase === 'draw' || s.phase === 'call') && canWin(s, i)) finishRound(s, i);
+      else return false;
+      return true;
+    },
+  },
+
   isOver: (s) => s.phase === 'done',
 
   results(s) {
-    const pts = scores(s.names, s.rounds);
-    const of = (name: string) => pts[s.names.findIndex((n) => n.toLowerCase() === name.toLowerCase())] ?? 0;
+    const pts = scores(s);
+    const of = (name: string) => {
+      const i = s.names.findIndex((n) => n.toLowerCase() === name.toLowerCase());
+      return pts[s.teams ? s.teams.findIndex((t) => t.includes(i)) : i] ?? 0;
+    };
     return Object.fromEntries(s.seats.map((p) => [p.key, of(p.name)]));
   },
 
@@ -257,10 +375,15 @@ export const posterLogic: GameLogic<PosterState> = {
       names: s.names,
       timer: s.timer,
       turn: s.turn,
-      lap: s.names.length ? Math.floor(s.turn / s.names.length) + 1 : 1,
+      byTeams: byTeams(s),
+      teams: s.teams,
+      drawTeam: drawTeam(s),
+      open: s.open,
+      nextDrawer: drawerOf({ ...s, turn: s.turn + 1 }),
+      lapEnds: s.names.length > 0 && (s.turn + 1) % lapOf(s) === 0,
       lastLap: s.lastLap,
       drawer: drawerOf(s),
-      scores: scores(s.names, s.rounds),
+      scores: scores(s),
       // While they draw, the room gets the kind of thing, its length and its value, never the topic.
       hint: s.topic ? { kind: s.topic.kind, pts: s.topic.pts, words: s.topic.text.split(/\s+/).length } : null,
       last: over ? (s.rounds[s.rounds.length - 1] ?? null) : null,
@@ -277,6 +400,8 @@ export const posterLogic: GameLogic<PosterState> = {
 /** Who drew the most guessed posters, and who guessed the most. */
 function awards(s: PosterState): { drew: Award; guessed: Award } {
   const won = s.rounds.filter((r) => r.winner !== null);
+  // In a team game, the best artist is whoever's own team got their drawings.
+  if (s.teams) return { drew: most(s, won.filter((r) => s.teams![r.winner!].includes(r.drawer)).map((r) => r.drawer)), guessed: { n: 0, names: [] } };
   return { drew: most(s, won.map((r) => r.drawer)), guessed: most(s, won.map((r) => r.winner!)) };
 }
 

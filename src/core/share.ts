@@ -57,6 +57,20 @@ export function dealTeams(seats: Seat[], count: number, rand: () => number): str
   return teams;
 }
 
+/** From this many players, games built for a handful switch to teams of about five. */
+export const CROWD = 9;
+export const MAX_CREWS = 3;
+export const CREW_NAMES = ['Reindeer', 'Snowmen', 'Elves'];
+
+/** Two or three teams of about five, or one for each phone when every team has its own. */
+export function dealCrews(seats: Seat[], rand: () => number): string[][] {
+  const count = phonesAreTeams(seats, MAX_CREWS) ? byPhone(seats).length : Math.min(MAX_CREWS, Math.max(2, Math.round(seats.length / 5)));
+  return dealTeams(seats, count, rand);
+}
+
+/** Extra time on a "find your team" screen when there's a crowd to sort out. */
+export const crowdMs = (players: number): number => Math.max(0, players - 8) * 2500;
+
 /**
  * Teams of two, with one team of three when the number is odd (or when that's
  * how a phone's names divide). Partners share a phone wherever possible.
