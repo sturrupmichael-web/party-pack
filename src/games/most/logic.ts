@@ -1,20 +1,20 @@
 /**
  * Most Likely To: the TV shows a prompt ("…join a cult by accident") and
  * everyone secretly picks the person it fits best, themselves included. The
- * votes are then shown, names and all. Matching the most popular pick scores;
- * whoever got picked has the floor to defend themselves, the rest of the table
- * votes with their hands, and the host taps what they decided.
+ * votes are then shown, names and all, and matching the most popular pick
+ * scores. Matching a tied pick scores half. If nobody gets two votes there is
+ * no majority, so nobody scores.
  *
- * Ties: matching a tied pick scores half, and the tied players argue that it's
- * the other one. The table then picks who it really is. If nobody gets two
- * votes there is no majority, so nobody scores and the game moves on.
+ * Call Yourself Out: with their vote, a player can secretly bet that they'll be
+ * the top pick. Nobody else hears about it until after the votes are shown,
+ * when the bets get a screen of their own. Right wins big (half in a tie),
+ * wrong costs points, but never takes anyone below zero.
  *
  * Nothing moves on until the host taps. The clock only picks the last round:
  * the first to start after LAST_ROUND_AFTER_MS.
  */
-import type { GameCtx, GameLogic, Seat, TimerInfo, Who } from '../../core/game';
-import { inputDeadline } from '../../core/game';
-import { type Undo, onHostPhone, remember, takeBack } from '../../core/hosted';
+import type { GameCtx, GameLogic, Seat, Who } from '../../core/game';
+import { onHostPhone } from '../../core/hosted';
 import { MAX_PLAYERS } from '../../core/room';
 import { shuffle } from '../../core/rng';
 import { loadSeen, saveSeen } from '../oddone/seen';
@@ -25,11 +25,12 @@ export const PROMPTS = content.prompts as string[];
 export const LAST_ROUND_AFTER_MS = 20 * 60_000;
 export const MATCH_POINTS = 300;
 export const TIE_POINTS = 150;
-/** For talking your way out of it. */
-export const DEFENCE_POINTS = 200;
+export const BET_WIN = 500;
+export const BET_TIE = 250;
+export const BET_LOSS = 200;
 
-/** teams → rules → (vote → reveal → (defend → result)?)* → over → done */
-type Phase = 'teams' | 'rules' | 'vote' | 'reveal' | 'defend' | 'result' | 'over' | 'done';
+/** teams → rules → (vote → reveal → bets?)* → over → done */
+type Phase = 'teams' | 'rules' | 'vote' | 'reveal' | 'bets' | 'over' | 'done';
 
 export interface MostState {
   seats: Seat[];
@@ -41,18 +42,13 @@ export interface MostState {
   round: number;
   phase: Phase;
   step: number;
-  /** A countdown to look at. Nothing happens when it runs out. */
-  timer: TimerInfo | null;
   /** voter → who they picked */
   votes: Record<string, string>;
   crowd: Record<string, string>;
+  /** Who called themselves out, and what it won or cost them (0 until the bets are shown). */
+  bets: Record<string, number>;
   /** The most-picked player, or players when tied. Empty when there's no majority. */
   picked: string[];
-  /** The table's verdict. One defender: bought or not. Tied: whoever it really is, or null if they're all as bad. */
-  verdict: { bought: boolean } | { blamed: string | null } | null;
-  /** Defenders who talked their way out of it. */
-  cleared: string[];
-  undo: Undo | null;
   points: Record<string, number>;
   last: Record<string, number>;
   /** Prompts each player was picked for, for the final screen. */
@@ -73,10 +69,9 @@ function award(s: MostState, key: string, n: number): void {
   s.points[key] = (s.points[key] ?? 0) + n;
 }
 
-function toShow(s: MostState, phase: Phase, timer: TimerInfo | null = null): void {
+function toShow(s: MostState, phase: Phase): void {
   s.phase = phase;
   s.step++;
-  s.timer = timer;
 }
 
 function toVote(s: MostState): void {
@@ -84,10 +79,8 @@ function toVote(s: MostState): void {
   saveSeen([...loadSeen('most').filter((x) => x !== text), text], 'most');
   s.votes = {};
   s.crowd = {};
+  s.bets = {};
   s.picked = [];
-  s.verdict = null;
-  s.cleared = [];
-  s.undo = null;
   s.last = {};
   toShow(s, 'vote');
 }
@@ -100,22 +93,20 @@ function toReveal(s: MostState): void {
   toShow(s, 'reveal');
 }
 
-/** The host counted the hands. */
-function judge(s: MostState, verdict: NonNullable<MostState['verdict']>): boolean {
-  if (s.phase !== 'defend' || 'bought' in verdict !== (s.picked.length === 1)) return false;
-  if ('blamed' in verdict && verdict.blamed !== null && !s.picked.includes(verdict.blamed)) return false;
-  remember(s, 'that verdict');
-  s.verdict = verdict;
-  if ('bought' in verdict) s.cleared = verdict.bought ? s.picked : [];
-  else s.cleared = verdict.blamed ? s.picked.filter((k) => k !== verdict.blamed) : [];
-  for (const k of s.cleared) award(s, k, DEFENCE_POINTS);
-  toShow(s, 'result');
-  return true;
+/** Pay the bets, and show who made them. */
+function toBets(s: MostState): void {
+  for (const k of Object.keys(s.bets)) {
+    const right = s.picked.includes(k);
+    s.bets[k] = !right ? 0 - Math.min(BET_LOSS, s.points[k]) : s.picked.length > 1 ? BET_TIE : BET_WIN;
+    award(s, k, s.bets[k]);
+  }
+  toShow(s, 'bets');
 }
 
-function vote(s: MostState, k: string, pick: string): boolean {
+function vote(s: MostState, k: string, pick: string, bet: boolean): boolean {
   if (s.phase !== 'vote' || k in s.votes || !isSeat(s, k) || !isSeat(s, pick)) return false;
   s.votes[k] = pick;
+  if (bet) s.bets[k] = 0;
   return true;
 }
 
@@ -136,10 +127,8 @@ function advance(s: MostState, ctx: GameCtx): void {
     case 'vote':
       return toReveal(s);
     case 'reveal':
-      return s.picked.length ? toShow(s, 'defend', inputDeadline(60_000, ctx)) : next(s, ctx);
-    case 'defend':
-      return void judge(s, s.picked.length === 1 ? { bought: false } : { blamed: null });
-    case 'result':
+      return Object.keys(s.bets).length ? toBets(s) : next(s, ctx);
+    case 'bets':
       return next(s, ctx);
     case 'over':
       s.phase = 'done';
@@ -149,7 +138,7 @@ function advance(s: MostState, ctx: GameCtx): void {
 export const mostLogic: GameLogic<MostState> = {
   id: 'most',
   title: 'Most Likely To',
-  tagline: 'Point the finger in secret, then make them defend themselves.',
+  tagline: 'Point the finger in secret, and bet on yourself if you dare.',
   minPlayers: 3,
   maxPlayers: MAX_PLAYERS,
   hosted: true,
@@ -165,13 +154,10 @@ export const mostLogic: GameLogic<MostState> = {
       round: 0,
       phase: 'teams',
       step: 0,
-      timer: null,
       votes: {},
       crowd: {},
+      bets: {},
       picked: [],
-      verdict: null,
-      cleared: [],
-      undo: null,
       points: Object.fromEntries(players.map((p) => [p.key, 0])),
       last: {},
       titles: Object.fromEntries(players.map((p) => [p.key, []])),
@@ -179,10 +165,10 @@ export const mostLogic: GameLogic<MostState> = {
   },
 
   onInput(s, who: Who, data) {
-    const d = (data ?? {}) as { t?: string; pick?: string; round?: number };
+    const d = (data ?? {}) as { t?: string; pick?: string; bet?: boolean; round?: number };
     if (d.round !== s.round || d.t !== 'vote') return false;
     const pick = String(d.pick ?? '');
-    if (who.role === 'player' && isSeat(s, who.key)) return vote(s, who.key, pick);
+    if (who.role === 'player' && isSeat(s, who.key)) return vote(s, who.key, pick, d.bet === true);
     if (s.phase !== 'vote' || who.key in s.crowd || !isSeat(s, pick)) return false;
     s.crowd[who.key] = pick;
     return true;
@@ -197,13 +183,9 @@ export const mostLogic: GameLogic<MostState> = {
     adjust(s, id, by) {
       if (s.seats.some((p) => p.key === id)) s.points[id] = Math.max(0, (s.points[id] ?? 0) + by);
     },
-    actions: (s) => (s.phase === 'result' ? [{ id: 'undo', label: '↩ Undo the verdict' }] : []),
     act(s, id) {
-      const [what, a, b] = id.split(':');
-      if (what === 'vote') return vote(s, a, b);
-      if (what === 'undo') return takeBack(s);
-      if (what === 'right' || what === 'wrong') return judge(s, { bought: what === 'right' });
-      return what === 'blame' && judge(s, { blamed: a || null });
+      const [what, a, b, bet] = id.split(':');
+      return what === 'vote' && vote(s, a, b, bet === 'bet');
     },
   },
 
@@ -211,30 +193,31 @@ export const mostLogic: GameLogic<MostState> = {
   results: (s) => ({ ...s.points }),
 
   publicState(s) {
-    const revealed = ['reveal', 'defend', 'result'].includes(s.phase);
+    const revealed = s.phase === 'reveal' || s.phase === 'bets';
     return {
       phase: s.phase,
       step: s.step,
       round: s.round,
       lastRound: s.lastRound,
-      timer: s.timer,
       seats: s.seats.map((p) => p.key),
       prompt: s.phase === 'vote' || revealed ? s.prompts[s.round] : null,
       voted: Object.keys(s.votes),
       votes: revealed ? s.votes : null,
       crowd: revealed ? Object.values(s.crowd) : null,
       picked: s.picked,
-      verdict: s.verdict,
-      cleared: s.cleared,
+      // Not a word about bets until the votes are up, and no names until the bets are.
+      anyBets: s.phase === 'reveal' && Object.keys(s.bets).length > 0,
+      bets: s.phase === 'bets' ? s.bets : null,
       last: revealed ? s.last : null,
       titles: s.phase === 'over' || s.phase === 'done' ? s.titles : null,
     };
   },
 
   privateState(s, who) {
-    if (who.role === 'host') return { handed: onHostPhone(s.seats), undo: s.undo?.label ?? null };
+    if (who.role === 'host') return { handed: onHostPhone(s.seats) };
     return {
       vote: s.votes[who.key] ?? s.crowd[who.key] ?? null,
+      bet: who.key in s.bets,
       audience: who.role === 'audience' || !isSeat(s, who.key),
     };
   },

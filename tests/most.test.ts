@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFENCE_POINTS, LAST_ROUND_AFTER_MS, MATCH_POINTS, PROMPTS, TIE_POINTS, mostLogic as M, topPicks } from '../src/games/most/logic';
+import { BET_LOSS, BET_TIE, BET_WIN, LAST_ROUND_AFTER_MS, MATCH_POINTS, PROMPTS, TIE_POINTS, mostLogic as M, topPicks } from '../src/games/most/logic';
 import { hostTable } from './hosted';
 
 function start() {
@@ -31,37 +31,16 @@ describe('Most Likely To', () => {
     expect(h.s.last).toEqual({ a: MATCH_POINTS, b: MATCH_POINTS, c: MATCH_POINTS, d: MATCH_POINTS });
   });
 
-  it('pays a defender the table believes, and the host can take a verdict back', () => {
-    const h = start();
-    h.vote('babbbb');
-    h.next('reveal');
-    expect(h.act('blame:b')).toBe(false);
-    expect(h.act('right')).toBe(true);
-    expect(h.s.points.b).toBe(DEFENCE_POINTS);
-    expect(h.act('undo')).toBe(true);
-    expect(h.s).toMatchObject({ phase: 'defend', verdict: null });
-    h.act('wrong');
-    expect(h.s.points.b).toBe(0);
-    h.next('result');
-    expect(h.s).toMatchObject({ phase: 'vote', round: 1 });
-  });
-
-  it('a tie pays half, and the table picks between the tied players', () => {
+  it('a tie pays half, and the game goes straight on to the next prompt', () => {
     const h = start();
     h.vote('aabbcd');
     expect(h.s.picked).toEqual(['a', 'b']);
-    expect(h.s.last.a).toBe(TIE_POINTS);
+    expect(h.s.last).toEqual({ a: TIE_POINTS, b: TIE_POINTS, c: TIE_POINTS, d: TIE_POINTS });
     h.next('reveal');
-    expect(h.act('right')).toBe(false);
-    expect(h.act('blame:c')).toBe(false);
-    expect(h.act('blame:a')).toBe(true);
-    expect(h.s.cleared).toEqual(['b']);
-    expect(h.act('undo')).toBe(true);
-    expect(h.act('blame:')).toBe(true);
-    expect(h.s.cleared).toEqual([]);
+    expect(h.s).toMatchObject({ phase: 'vote', round: 1, picked: [], last: {} });
   });
 
-  it('no two votes alike: nobody scores or defends', () => {
+  it('no two votes alike: nobody scores', () => {
     const h = start();
     h.vote('abcdef');
     expect(h.s).toMatchObject({ phase: 'reveal', picked: [], last: {} });
@@ -69,14 +48,47 @@ describe('Most Likely To', () => {
     expect(h.s).toMatchObject({ phase: 'vote', round: 1 });
   });
 
+  it('a bet on yourself stays secret until its own screen, then pays or costs', () => {
+    const h = start();
+    h.s.points.c = 1000;
+    h.s.points.d = 50;
+    const vote = (k: string, pick: string, bet: boolean) => h.send(k, { t: 'vote', pick, bet });
+    vote('b', 'b', true);
+    vote('c', 'b', true);
+    vote('d', 'a', true);
+    vote('e', 'a', true);
+    expect(h.act('vote:f:b:bet')).toBe(true);
+    expect(h.act('vote:a:b')).toBe(true);
+    expect(JSON.stringify([h.pub(), h.hostPriv(), h.priv('a')])).not.toMatch(/"bet":true|"anyBets":true|"bets":\{/);
+    expect(h.priv('b').bet).toBe(true);
+    h.next('vote');
+    expect(h.pub()).toMatchObject({ anyBets: true, bets: null });
+    expect(h.s.points).toMatchObject({ b: MATCH_POINTS, c: 1000 + MATCH_POINTS, d: 50 });
+    h.next('reveal');
+    // d and e can't go below zero.
+    expect(h.pub().bets).toEqual({ b: BET_WIN, c: -BET_LOSS, d: -50, e: 0, f: -BET_LOSS });
+    expect(h.s.points).toEqual({ a: MATCH_POINTS, b: MATCH_POINTS + BET_WIN, c: 1000 + MATCH_POINTS - BET_LOSS, d: 0, e: 0, f: MATCH_POINTS - BET_LOSS });
+    h.next('bets');
+    expect(h.s).toMatchObject({ phase: 'vote', round: 1, bets: {} });
+  });
+
+  it('a bet pays half in a tie, and the audience cannot bet', () => {
+    const h = start();
+    h.send('a', { t: 'vote', pick: 'a', bet: true });
+    [...'abbcd'].forEach((pick, i) => h.send('bcdef'[i], { t: 'vote', pick }));
+    M.onInput(h.s, { key: 'zz', role: 'audience' }, { t: 'vote', pick: 'a', bet: true, round: 0 }, h.ctx());
+    h.next('vote', 'reveal');
+    expect(h.s.bets).toEqual({ a: BET_TIE });
+  });
+
   it('the first round to start late enough is the last, and lists what everyone was picked for', () => {
     const h = start();
     h.wait(LAST_ROUND_AFTER_MS);
     h.vote('bbbbbb');
-    h.next('reveal', 'defend', 'result');
+    h.next('reveal');
     expect(h.s.lastRound).toBe(true);
     h.vote('cccccc');
-    h.next('reveal', 'defend', 'result');
+    h.next('reveal');
     expect(h.pub().titles.c).toHaveLength(1);
     h.next('over');
     expect(M.isOver(h.s)).toBe(true);

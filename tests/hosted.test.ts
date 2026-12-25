@@ -20,7 +20,7 @@ const reading = (text = '') => 2 + text.length * 0.065;
 
 /** What a player taps when a phone shows them something private. */
 function secretMove(id: string, pub: any, key: string, any: <T>(xs: T[]) => T): object {
-  if (id === 'most') return { t: 'vote', pick: any(pub.seats) };
+  if (id === 'most') return { t: 'vote', pick: any(pub.seats), bet: any([true, false, false, false, false]) };
   if (id === 'poster') return { t: 'choose', i: any([0, 1, 2]) };
   return pub.phase === 'vote' ? { t: 'vote', target: any(pub.panel.filter((k: string) => k !== key)) } : { t: 'ready' };
 }
@@ -43,13 +43,14 @@ function play(mod: GameModule, seats: Seat[], seed: number, phoneless = false, r
     // Every phone in the room can draw this screen.
     const shares = phoneless ? [] : byPhone(seats).map((mine) => mod.views.share!({ pub, priv: h.priv, mine, players, send: () => {} }));
     const live = (pad.groups ?? []).flatMap((g) => g.buttons).filter((b) => !b.disabled && b.id);
-    const rulings = live.filter((b) => /^(hit|miss|right|wrong|blame)/.test(b.id));
+    const rulings = live.filter((b) => /^(hit|miss|right|wrong)/.test(b.id));
     const once = (re: RegExp) => live.filter((b) => re.test(b.id));
     const tap = (b: PadButton) => expect(h.act(b.id), `${mod.logic.id} ${pub.phase} ${b.id}`).toBe(true);
     let secs = 4 + h.rand() * 3;
     if (pub.phase === 'teams') secs = 25;
     else if (pub.phase === 'rules') secs = 35;
     else if (['reveal', 'over'].includes(pub.phase)) secs = (mod.logic.id === 'halls' ? 9 : 25) + h.rand() * 8;
+    else if (pub.phase === 'bets') secs = 10 + h.rand() * 10;
     // Secret things go round the phones: one hand-over a name, all phones at once.
     const passes = shares.map((x) => (x.do === 'pass' ? x.keys : [])).filter((x) => x.length);
     const peeks = phoneless ? (pad.peeks ?? []).filter((x) => x.choices.some((b) => b.id)) : [];
@@ -60,7 +61,6 @@ function play(mod: GameModule, seats: Seat[], seed: number, phoneless = false, r
       h.wait(Math.max(peeks.length, ...passes.map((x) => x.length)) * (each + h.rand() * 4) * 1000);
       continue;
     }
-    if (pub.phase === 'defend') h.wait((25 + h.rand() * 25) * 1000);
     if (rulings.length) {
       // Somebody thinks, says it, and the host taps.
       h.wait((6 + h.rand() * 9 + (pub.phase === 'steal' ? 15 : 0)) * 1000);

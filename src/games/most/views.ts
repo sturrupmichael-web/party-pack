@@ -5,7 +5,7 @@ import { listNames as list, lookAtTv, plural } from '../../ui/common';
 import { pickList, sentScreen } from '../../ui/components';
 import { esc } from '../../ui/dom';
 import { meet } from '../../ui/meet';
-import { DEFENCE_POINTS, MATCH_POINTS, TIE_POINTS } from './logic';
+import { BET_LOSS, BET_TIE, BET_WIN, MATCH_POINTS, TIE_POINTS } from './logic';
 
 const who = (P: Player[], k: string | null | undefined) => P.find((p) => p.key === k);
 const name = (P: Player[], k: string | null | undefined) => who(P, k)?.name ?? 'Someone';
@@ -14,7 +14,6 @@ const chip = (P: Player[], k: string, size = 64) => {
   return p ? `<span class="pchip" style="--pc:${color(p.look)}">${avatar(p.look, size)}<b>${esc(p.name)}</b></span>` : '';
 };
 const names = (P: Player[], keys: string[]) => list(keys.map((k) => name(P, k)));
-const chips = (P: Player[], keys: string[], size = 64) => keys.map((k) => chip(P, k, size)).join(' ');
 const kicker = (p: any) => `<div class="kicker">${p.lastRound ? 'Last round' : `Round ${p.round + 1}`} · Most likely to…</div>`;
 
 function lockRow(P: Player[], keys: string[], done: string[]): string {
@@ -56,6 +55,24 @@ function crowdLine(P: Player[], crowd: string[]): string {
     .join(' · ')}</p>`;
 }
 
+const signed = (n: number) => (n < 0 ? `−${-n}` : `+${n}`);
+const BET_OFF = `🎲 Bet it's me: win ${BET_WIN} or lose ${BET_LOSS}`;
+const BET_ON = "🎲 Betting it's me!";
+
+/** Everyone who bet on themselves, wrong ones first and the most votes last. */
+function betCards(P: Player[], p: any): string {
+  const votes = (k: string) => Object.values(p.votes).filter((x) => x === k).length;
+  const right = (k: string) => p.picked.includes(k);
+  const keys = Object.keys(p.bets).sort((a, b) => Number(right(a)) - Number(right(b)) || votes(a) - votes(b));
+  const many = keys.length > 6;
+  return `<div class="ml-cards ml-bets ${many ? 'many' : ''}">${keys
+    .map((k, i) => `<div class="ml-card ${right(k) ? 'top' : 'miss'}" style="--pc:${color(who(P, k)?.look ?? 0)};animation-delay:${0.4 + i * (many ? 0.25 : 0.7)}s">
+        ${avatar(who(P, k)?.look ?? 0, many ? 72 : 110)}<b>${esc(name(P, k))}</b><em>${votes(k) ? plural(votes(k), 'vote') : 'Not one vote!'}</em>
+        <strong>${p.bets[k] ? signed(p.bets[k]) : 'Nothing left to lose'}</strong>
+      </div>`)
+    .join('')}</div>`;
+}
+
 /** How many of a player's titles fit on their final card. */
 const TITLES_SHOWN = 4;
 
@@ -83,7 +100,7 @@ const pad: GameViews['pad'] = ({ pub: p, priv: h, players: P }): Pad => {
     case 'teams':
       return { title: 'Introduce the players', tip: 'Everyone plays for themselves in this one.', next: 'Show the rules' };
     case 'rules':
-      return { title: 'Go through the rules', tip: 'They vote on phones. You run the arguing, and tap what the table decides.', next: 'Start the game' };
+      return { title: 'Go through the rules', tip: 'They vote on phones. You read out the prompts and show the votes.', next: 'Start the game' };
     case 'vote': {
       const left = (p.seats as string[]).filter((k) => !p.voted.includes(k)).length;
       return {
@@ -92,19 +109,17 @@ const pad: GameViews['pad'] = ({ pub: p, priv: h, players: P }): Pad => {
         tip: left ? `Waiting for ${left} of ${p.seats.length} votes. You can move on without them.` : 'Everyone has voted.',
         peeks: ((h.handed ?? []) as string[])
           .filter((k) => !p.voted.includes(k))
-          .map((k): PadPeek => ({ key: k, name: name(P, k), kicker: 'Most likely to…', text: p.prompt, choices: (p.seats as string[]).map((x) => ({ id: `vote:${k}:${x}`, label: x === k ? 'Me' : name(P, x) })) })),
+          .map((k): PadPeek => ({ key: k, name: name(P, k), kicker: 'Most likely to…', text: p.prompt, choices: (p.seats as string[]).map((x) => ({ id: `vote:${k}:${x}`, label: x === k ? 'Me' : name(P, x) })), extra: { id: ':bet', label: BET_OFF, on: BET_ON } })),
         next: 'Show the votes',
       };
     }
     case 'reveal':
-      return { title: picked.length ? `${names(P, picked)}${picked.length > 1 ? ': a tie!' : '!'}` : 'No two people agree', next: !picked.length ? after : picked.length > 1 ? 'Let them argue' : 'Hear the defence' };
-    case 'defend':
-      if (picked.length > 1) {
-        return { title: 'Hands up: who is it really?', tip: 'Let them argue first. Whoever gets the most hands is it.', groups: [{ cols: picked.length > 3 ? 2 : 1, buttons: [...picked.map((k) => ({ id: `blame:${k}`, label: name(P, k) })), { id: 'blame:', label: 'All as bad as each other' }] }] };
-      }
-      return { title: `Hear ${name(P, picked[0])} out, then ask for hands`, say: 'Do we buy it?', groups: [{ cols: 1, buttons: [{ id: 'right', label: '👍 We buy it', sub: `${DEFENCE_POINTS} points for ${name(P, picked[0])}`, tone: 'good' }, { id: 'wrong', label: '👎 Not buying it', tone: 'bad' }] }] };
-    case 'result':
-      return { title: p.cleared.length ? `+${DEFENCE_POINTS} for ${names(P, p.cleared)}` : 'No mercy', next: after, undo: h.undo };
+      return { title: picked.length ? `${names(P, picked)}${picked.length > 1 ? ': a tie!' : '!'}` : 'No two people agree', tip: 'Take your time. Move on when the room is ready.', next: p.anyBets ? 'Show who bet on themselves' : after };
+    case 'bets': {
+      const right = Object.keys(p.bets).filter((k) => picked.includes(k));
+      const wrong = Object.keys(p.bets).filter((k) => !picked.includes(k));
+      return { title: 'They bet on themselves!', tip: [right.length && `Right: ${names(P, right)}.`, wrong.length && `Wrong: ${names(P, wrong)}.`].filter(Boolean).join(' '), next: after };
+    }
     default:
       return { title: 'That’s the game!', tip: 'Read out the best ones.', next: 'Finish' };
   }
@@ -128,7 +143,7 @@ export const mostViews: GameViews = {
         el.innerHTML = `<div class="intro">
           <div class="intro-badge">🎅</div>
           <h1 class="title-l">Most Likely To</h1>
-          <ol class="rules"><li>Secretly pick who fits the prompt best. Yes, you can pick yourself.</li><li>Match the most popular pick for <b>${MATCH_POINTS}</b>, or <b>${TIE_POINTS}</b> if it's a tie.</li><li>Whoever gets picked gets to <b>defend themselves</b>.</li><li>Hands up if you buy it. If most do, they get <b>${DEFENCE_POINTS}</b>.</li><li>We play for about 20 minutes. Most points wins.</li></ol>
+          <ol class="rules"><li>Secretly pick who fits the prompt best. Yes, you can pick yourself.</li><li>Match the most popular pick for <b>${MATCH_POINTS}</b>, or <b>${TIE_POINTS}</b> if it's a tie.</li><li>Think it's you? Secretly <b>bet on yourself</b> as you vote.</li><li>Top pick wins <b>${BET_WIN}</b> (<b>${BET_TIE}</b> in a tie). Anyone else who bet loses <b>${BET_LOSS}</b>.</li><li>We play for about 20 minutes. Most points wins.</li></ol>
         </div>`;
         return;
       }
@@ -138,7 +153,7 @@ export const mostViews: GameViews = {
         el.innerHTML = `<div class="intro">
           ${kicker(p)}
           <h1 class="ml-prompt pop">${esc(p.prompt)}</h1>
-          <p class="rules">Vote on your phone. No conferring!</p>
+          <p class="rules">Vote on your phone. Think it's you? Bet on it.</p>
           <div class="lock-row ml-row">${lockRow(P, p.seats, p.voted)}</div>
         </div>`;
         return;
@@ -164,35 +179,16 @@ export const mostViews: GameViews = {
         </div>`;
         return;
       }
-      if (p.phase === 'defend') {
+      if (p.phase === 'bets') {
+        const n = Object.keys(p.bets).length;
+        const any = Object.keys(p.bets).some((k) => p.picked.includes(k));
         c.sfx.whoosh();
-        const tie = p.picked.length > 1;
-        const face = p.picked.length > 3 ? 72 : 110;
-        const accusers = Object.entries(p.votes as Record<string, string>)
-          .filter(([v, t]) => p.picked.includes(t) && !p.picked.includes(v))
-          .map(([v]) => v);
+        setTimeout(() => (any ? c.sfx.good() : c.sfx.bad()), 400 + (n - 1) * (n > 6 ? 250 : 700));
         el.innerHTML = `<div class="intro">
           ${kicker(p)}
           <h1 class="ml-prompt mid">${esc(p.prompt)}</h1>
-          <div class="ml-floor">${chips(P, p.picked, face)}</div>
-          <h2 class="title-m">${tie ? 'Argue why it’s not you.' : 'The floor is yours. Defend yourself!'}</h2>
-          ${accusers.length ? `<p class="ml-back">${esc(names(P, accusers))}: you said it, so what's the evidence?</p>` : ''}
-          <p class="muted">${tie ? 'Then hands up for who it really is.' : 'Then hands up if you buy it.'}</p>
-        </div>`;
-        return;
-      }
-      if (p.phase === 'result') {
-        const tie = p.picked.length > 1;
-        const ok = p.cleared.length > 0;
-        (ok ? c.sfx.good : c.sfx.bad).call(c.sfx);
-        const blamed = (p.picked as string[]).filter((k) => !p.cleared.includes(k));
-        const stamp = tie ? (ok ? `It's ${esc(names(P, blamed))}` : 'All as bad as each other') : ok ? 'We buy it' : 'Not buying it';
-        el.innerHTML = `<div class="intro">
-          ${kicker(p)}
-          <h1 class="ml-prompt mid">${esc(p.prompt)}</h1>
-          <div class="ml-floor">${chips(P, p.picked, 110)}</div>
-          <div class="stamp ${ok && !tie ? 'good' : 'bad'}">${stamp}</div>
-          ${ok ? `<p class="outcome ml-tally t-good">+${DEFENCE_POINTS} for ${esc(names(P, p.cleared))}.</p>` : ''}
+          <h2 class="title-m ml-bet-title">🎲 ${n === 1 ? 'Somebody' : `${n} people`} bet on themselves…</h2>
+          ${betCards(P, p)}
         </div>`;
         return;
       }
@@ -217,8 +213,7 @@ export const mostViews: GameViews = {
       return keys.length ? { do: 'pass', keys } : { do: 'tv', title: 'All in!' };
     }
     const picked = seated.filter((k) => p.picked.includes(k));
-    if (p.phase === 'reveal' && picked.length) return { do: 'tv', title: `They picked ${names(players, picked)}!`, sub: 'Get that defence ready.' };
-    if (p.phase === 'defend') return { do: 'tv', title: 'Listen up', sub: 'Then put your hand up for the verdict.' };
+    if (p.phase === 'reveal' && picked.length) return { do: 'tv', title: `They picked ${names(players, picked)}!` };
     return { do: 'tv' };
   },
 };
@@ -246,34 +241,35 @@ function phoneView(): GameViews['phone'] {
         keys.filter((k) => who(P, k)).map((k) => ({ id: k, label: label(k), icon: avatar(who(P, k)!.look, 40) }));
       const picked = p.picked as string[];
       const mine = picked.includes(c.me.key);
-      const audience = !!c.priv?.audience;
 
       if (p.phase === 'vote') {
         const pick = c.priv?.vote ?? (sent.step === step(c) ? (sent.data as any).pick : null);
-        if (answered) return void (el.innerHTML = sentScreen(pick === c.me.key ? 'You said yourself' : `You said ${name(P, pick)}`, 'Keep it to yourself for now.'));
-        pickList(el, { title: 'Most likely to…', sub: p.prompt, items: people(p.seats), cols: p.seats.length > 6 ? 2 : 1, onPick: (id) => send({ t: 'vote', pick: id }) });
-        el.firstElementChild!.classList.add('ml-ask');
+        if (answered) return void (el.innerHTML = sentScreen(pick === c.me.key ? 'You said yourself' : `You said ${name(P, pick)}`, (c.priv?.bet || (sent.step === step(c) && (sent.data as any).bet)) ? 'And you bet on yourself. Say nothing!' : 'Keep it to yourself for now.'));
+        let bet = false;
+        pickList(el, { title: 'Most likely to…', sub: p.prompt, items: people(p.seats), cols: p.seats.length > 6 ? 2 : 1, onPick: (id) => send({ t: 'vote', pick: id, bet }) });
+        const ask = el.firstElementChild!;
+        ask.classList.add('ml-ask');
+        if (c.priv?.audience) return;
+        ask.querySelector('.pgrid')!.insertAdjacentHTML('beforebegin', `<button class="bet-toggle" data-bet aria-pressed="false">${BET_OFF}</button>`);
+        const toggle = ask.querySelector<HTMLButtonElement>('[data-bet]')!;
+        toggle.addEventListener('click', () => {
+          bet = !bet;
+          toggle.classList.toggle('on', bet);
+          toggle.setAttribute('aria-pressed', String(bet));
+          toggle.textContent = bet ? BET_ON : BET_OFF;
+        });
         return;
       }
       if (p.phase === 'reveal') {
-        if (mine) return void (el.innerHTML = `<div class="screen center"><div class="result-face">🫵</div><h1 class="big">They picked you!</h1><p>${p.last?.[c.me.key] ? `And you agreed: +${p.last[c.me.key]}. ` : ''}Get your defence ready.</p></div>`);
+        if (mine) return void (el.innerHTML = `<div class="screen center"><div class="result-face">🫵</div><h1 class="big">They picked you!</h1><p>${p.last?.[c.me.key] ? `And you agreed: +${p.last[c.me.key]}.` : 'Look at the TV to see who.'}</p></div>`);
         const n = p.last?.[c.me.key] ?? 0;
         if (n) return void (el.innerHTML = `<div class="screen center good-bg"><div class="result-face">🎉</div><h1 class="big">+${n}</h1><p>You matched the table.</p></div>`);
         return void (el.innerHTML = lookAtTv());
       }
-      if (p.phase === 'defend') {
-        if (!mine) return void (el.innerHTML = lookAtTv(`${names(P, picked)} ${picked.length > 1 ? 'have' : 'has'} the floor`, audience ? '' : 'Listen up, then put your hand up for the verdict.'));
-        const others = picked.filter((k) => k !== c.me.key);
-        el.innerHTML = `<div class="screen center"><p class="kicker">Most likely to…</p><div class="clue-mid">${esc(p.prompt)}</div>
-          <h1 class="big">${others.length ? `Convince them it's ${esc(list(others.map((k) => name(P, k))).replace(/ and /g, ' or '))}` : 'Defend yourself!'}</h1>
-          <p class="muted">Talk them round for +${DEFENCE_POINTS}.</p></div>`;
-        return;
-      }
-      if (p.phase === 'result' && mine) {
-        const ok = p.cleared?.includes(c.me.key);
-        return void (el.innerHTML = ok
-          ? `<div class="screen center good-bg"><div class="result-face">😇</div><h1 class="big">+${DEFENCE_POINTS}</h1><p>You got away with it!</p></div>`
-          : `<div class="screen center bad-bg"><div class="result-face">🫣</div><h1 class="big">They're not buying it</h1></div>`);
+      const won = p.phase === 'bets' ? p.bets[c.me.key] : undefined;
+      if (won !== undefined) {
+        const right = picked.includes(c.me.key);
+        return void (el.innerHTML = `<div class="screen center ${right ? 'good-bg' : 'bad-bg'}"><div class="result-face">${right ? '🎲' : '🫣'}</div><h1 class="big">${won ? signed(won) : 'Nothing left to lose'}</h1><p>${right ? 'You called it!' : 'You bet on yourself. The table disagreed.'}</p></div>`);
       }
       if (p.phase === 'over') {
         const n = p.titles?.[c.me.key]?.length;
