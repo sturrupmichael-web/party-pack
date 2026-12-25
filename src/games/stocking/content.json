@@ -36,7 +36,7 @@
     { "id": "aired-17", "aired": 20, "q": "Name something about Santa Claus that might make him a chick magnet.", "talk": "Would you date Santa? Be honest.", "p": [30, 22, 12, 9, 8],
       "a": [["Beard", "hair", "white beard"], ["Gifts", "presents", "toys", "generous"], ["His smile", "his laugh", "ho ho ho"], ["Red suit", "suit", "clothes", "boots"], ["Sweet ride", "sleigh", "reindeer"]] },
     { "id": "aired-18", "aired": 20, "q": "Breaking news: Santa left Mrs. Claus and ran off with a what?", "talk": "What was the biggest breakup scandal you remember?", "p": [49, 30, 8, 3, 3],
-      "a": [["Elf", "hot elf"], ["Rudolph", "reindeer"], ["Stripper", "hooker", "showgirl"], ["Tooth Fairy", "fairy"], ["Teddy bear", "toy", "doll"]] },
+      "a": [["Elf", "hot elf"], ["Rudolph", "reindeer"], ["Younger woman", "girlfriend", "mistress", "showgirl", "stripper"], ["Tooth Fairy", "fairy"], ["Teddy bear", "toy", "doll"]] },
     { "id": "aired-19", "aired": 20, "q": "Name the worst place to be at midnight on New Year's Eve.", "talk": "Where was your worst New Year's Eve?", "p": [29, 22, 17, 9, 4],
       "a": [["Jail", "prison", "police station"], ["Times Square", "new york", "nyc"], ["Home", "in bed", "bed", "alone at home"], ["Bathroom", "toilet", "throwing up"], ["Traffic", "freeway", "car", "road"]] },
     { "id": "aired-20", "aired": 18, "q": "If Santa got stuck in the chimney, name someone he might call on his cell phone.", "talk": "Who is your emergency call?", "p": [27, 26, 23, 15, 3],
