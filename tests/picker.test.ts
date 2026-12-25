@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { GAMES, pickerGames, shownPick } from '../src/games';
-import { packName } from '../src/ui/festive';
+import { canRehearse, packName } from '../src/ui/festive';
 import { COLORS, FESTIVE_NAMES, avatar, useFestiveIcons } from '../src/ui/avatars';
 
 describe('game picker order', () => {
@@ -20,20 +20,28 @@ describe('game picker order', () => {
     expect(festive.sort()).toEqual(['brain', 'halls', 'majority', 'most', 'oddone', 'poster', 'stocking']);
   });
 
-  it('hides the older games until they are switched on', () => {
-    expect(pickerGames().every((g) => g.isNew)).toBe(true);
+  it('lists only the three featured games until the rest are switched on', () => {
+    expect(pickerGames().map((g) => g.logic.title)).toEqual(['Christmas Jeopardy', 'Christmas Family Feud', 'Pictionary']);
+    expect(GAMES.slice(0, 3)).toEqual(pickerGames());
     expect(pickerGames(true)).toEqual(GAMES);
   });
 
   it('moves the highlight off a game that gets hidden', () => {
     expect(shownPick('mole', true)).toBe('mole');
-    expect(shownPick('mole')).toBe(pickerGames()[0].logic.id);
+    expect(shownPick('mole')).toBe('halls');
+    expect(shownPick('most')).toBe('halls');
     expect(shownPick('poster')).toBe('poster');
   });
 
-  it('goes by its Christmas name only while the older games are hidden', () => {
+  it('goes by its Christmas name only while the other games are hidden', () => {
     expect(packName().first).toBe('Christmas Family');
     expect(packName(true).first).toBe('Game Night');
+  });
+
+  it('offers the play-test for every Christmas game, listed or not', () => {
+    expect(canRehearse(false, 'halls')).toBe(true);
+    expect(canRehearse(true, 'brain')).toBe(true);
+    expect(canRehearse(true, 'mole')).toBe(false);
   });
 });
 

@@ -20,7 +20,7 @@ import { avatar, color } from '../ui/avatars';
 import { lookAtTv } from '../ui/common';
 import { clock } from '../ui/components';
 import { el, esc, store } from '../ui/dom';
-import { dressUp, isChristmas, packName } from '../ui/festive';
+import { canRehearse, dressUp, packName } from '../ui/festive';
 import { BUILD } from '../core/build';
 import { hostPad } from './pad';
 import { sharedPhone } from './shared';
@@ -345,7 +345,7 @@ function play(room: string, myName: string): void {
       `<div class="screen vip-menu">
         <div class="vip-head"><button class="btn small" data-names>👥 ${crew.length > 1 ? `${crew.length} on this phone` : 'Add players'}</button>
         <span class="bot-ctl"><button class="btn small" data-bot="-" ${nBots ? '' : 'disabled'}>−</button><b>🤖 ${nBots}</b><button class="btn small" data-bot="+" ${seatedN >= BOT_SEATS ? 'disabled' : ''}>+</button></span></div>
-        <button class="switch" role="switch" aria-checked="${older}" data-older>Show older games<i></i></button>${isChristmas(older) ? `
+        <button class="switch" role="switch" aria-checked="${older}" data-older>Show more games<i></i></button>${canRehearse(older, picked.logic.id) ? `
         <button class="switch" role="switch" aria-checked="${rehearse}" data-rehearse>Play-test with 5–6<i></i></button>` : ''}
         <div class="glist">${pickerGames(older).filter((g) => g.available).map(
           (g) => `<button class="gbtn ${g.logic.id === r.picked ? 'on' : ''}" data-g="${g.logic.id}" ${g.available ? '' : 'disabled'} style="--ac:${g.accent}"><span>${g.icon}</span>${g.isNew ? '<i class="new">NEW</i>' : ''}<b>${esc(g.logic.title)}${g.logic.bot ? ' <i class="botok">🤖</i>' : ''}</b><small>${g.available ? esc(g.logic.tagline) : 'Coming soon'}</small></button>`,
