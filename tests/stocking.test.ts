@@ -7,7 +7,7 @@ import { hostTable } from './hosted';
 /** Six at the table in three teams of two, with the first face-off up. */
 function game(seats: Parameters<typeof hostTable>[1] = 6) {
   const h = hostTable(S, seats);
-  h.next('teams', 'rules');
+  h.next('teams', 'rules', 'read');
   const g = {
     ...h,
     /** This team buzzes and gets answer i (null for a miss). */
@@ -71,8 +71,6 @@ describe('Christmas Family Feud', () => {
     const h = game();
     expect(h.s.teams.map((t: string[]) => t.length)).toEqual([2, 2, 2]);
     expect(h.s.racers.map((k: string) => h.s.teams.findIndex((t: string[]) => t.includes(k)))).toEqual([0, 1, 2]);
-    const bystander = h.s.teams[0].find((k: string) => !h.s.racers.includes(k));
-    expect(h.send(bystander, { t: 'buzz' })).toBe(false);
     expect(h.send(h.s.racers[1], { t: 'buzz' })).toBe(true);
     expect(h.send(h.s.racers[2], { t: 'buzz' })).toBe(false);
     h.act('miss');
@@ -83,6 +81,28 @@ describe('Christmas Family Feud', () => {
     expect(h.s).toMatchObject({ phase: 'raceEnd', control: 2, pot: points(h, 3), scores: [0, 0, 0] });
     h.next('raceEnd');
     expect(h.s).toMatchObject({ phase: 'turn', turn: 2 });
+  });
+
+  it('the buzzers stay shut until the host opens them', () => {
+    const h = hostTable(S, 6);
+    h.next('teams', 'rules');
+    const racer = h.s.racers[0];
+    expect(h.send(racer, { t: 'buzz' })).toBe(false);
+    expect(h.s.phase).toBe('read');
+    h.next('read');
+    expect(h.send(racer, { t: 'buzz' })).toBe(true);
+  });
+
+  it("a teammate's phone buzzes for whoever is up, who may not have one", () => {
+    const h = game();
+    const mate = h.s.teams[1].find((k: string) => !h.s.racers.includes(k));
+    expect(h.priv(mate).up).toBe(true);
+    expect(h.send(mate, { t: 'buzz' })).toBe(true);
+    expect(h.s).toMatchObject({ phase: 'face', turn: 1, up: h.s.racers[1] });
+    h.act('miss');
+    // That was the team's one go.
+    expect(h.priv(mate).up).toBe(false);
+    expect(h.send(mate, { t: 'buzz' })).toBe(false);
   });
 
   it('a buzz by mistake can be taken back', () => {
@@ -101,7 +121,7 @@ describe('Christmas Family Feud', () => {
     expect(h.s.control).toBeNull();
     h.next('raceEnd');
     expect(h.s.racers.some((k: string) => first.includes(k))).toBe(false);
-    for (let i = 1; i < MAX_RACES; i++) h.next('race');
+    for (let i = 1; i < MAX_RACES; i++) h.next('read', 'race');
     expect(h.s).toMatchObject({ phase: 'raceEnd', control: 1, gifted: true });
   });
 
@@ -179,6 +199,7 @@ describe('Christmas Family Feud', () => {
     h.wait(LAST_CALL_MS);
     h.next('stealEnd', 'reveal');
     expect(h.s.last).toBe(true);
+    h.next('read');
     const before = h.s.scores[2];
     h.face(2, 0);
     h.next('raceEnd');

@@ -87,7 +87,7 @@ describe('the Family Feuds with fifteen', () => {
       expect(h.s.teams.map((t: string[]) => t.length).sort(), L.id).toEqual(L.id === 'majority' ? [7, 8] : [5, 5, 5]);
       const went = new Set<string>();
       for (let i = 0; i < 4000 && h.s.phase !== 'done'; i++) {
-        for (const k of [h.s.up].flat()) if (k) went.add(k);
+        for (const k of [h.s.up, h.s.racers ?? []].flat()) if (k) went.add(k);
         h.wait(15_000);
         h.skip();
       }
