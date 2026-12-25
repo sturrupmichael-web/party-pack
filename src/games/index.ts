@@ -75,6 +75,16 @@ export function shownPick(id: string, older = false): string {
   return (list.find((g) => g.logic.id === id) ?? list[0]).logic.id;
 }
 
+/** What to play after this one: the next game in the list nobody has played, or null once they all have been. */
+export function nextUp(after: string, played: string[], older = false): string | null {
+  const list = pickerGames(older).filter((g) => g.available);
+  const at = list.findIndex((g) => g.logic.id === after);
+  return [...list.slice(at + 1), ...list.slice(0, at + 1)].find((g) => !played.includes(g.logic.id))?.logic.id ?? null;
+}
+
+/** Every game that counts toward the evening has been played. */
+export const countedAll = (played: string[]): boolean => pickerGames(false).filter((g) => g.logic.night).every((g) => played.includes(g.logic.id));
+
 export function gameById(id: string | null | undefined): GameModule | undefined {
   return GAMES.find((g) => g.logic.id === id);
 }

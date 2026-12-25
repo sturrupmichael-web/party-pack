@@ -159,6 +159,7 @@ const pad: GameViews['pad'] = ({ pub: p, priv: h, players: P }): Pad => {
   const secret = h.answer ? { text: h.answer, note: [h.also.length ? `Also fine: ${h.also.join(', ')}` : '', h.note ?? ''].filter(Boolean).join('. ') } : undefined;
   const teams = (p.teams as string[][]).map((_, t) => t);
   const undo = h.undo;
+  const unmarked = p.phase === 'final' ? teams.filter((t) => h.marks[t] === null).map((t) => TEAM_NAMES[t]) : [];
   switch (p.phase) {
     case 'teams':
       return {
@@ -211,18 +212,21 @@ const pad: GameViews['pad'] = ({ pub: p, priv: h, players: P }): Pad => {
       };
     case 'final':
       return {
-        title: 'They write it down, then hold it up',
+        title: 'Hold up your answers!',
         say: p.clue,
         secret,
-        groups: teams.map((t) => ({
-          cols: 2,
-          buttons: [
-            { id: `mark:${t}:1`, label: `✓ ${TEAM_NAMES[t]}`, tone: h.marks[t] === true ? ('good' as const) : undefined, color: TEAM_COLORS[t] },
-            { id: `mark:${t}:0`, label: '✗ Wrong', tone: h.marks[t] === false ? ('bad' as const) : undefined },
-          ],
-        })),
-        next: 'Show the answer and scores',
-        nextOff: h.marks.some((m: boolean | null) => m === null),
+        // A column for each team: right on top, wrong underneath.
+        groups: [
+          {
+            cols: teams.length,
+            buttons: [
+              ...teams.map((t) => ({ id: `mark:${t}:1`, label: `✓ ${TEAM_NAMES[t]}`, tone: h.marks[t] === true ? ('good' as const) : undefined, color: TEAM_COLORS[t] })),
+              ...teams.map((t) => ({ id: `mark:${t}:0`, label: `✗ ${TEAM_NAMES[t]}`, tone: h.marks[t] === false ? ('bad' as const) : undefined, color: TEAM_COLORS[t] })),
+            ],
+          },
+        ],
+        next: unmarked.length ? (unmarked.length === teams.length ? 'Mark every team first' : `Mark ${listNames(unmarked)} first`) : 'Show the scores',
+        nextOff: unmarked.length > 0,
       };
     case 'finalReveal':
       return { title: 'Read out how each team did', next: 'Announce the winner' };

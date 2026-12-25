@@ -397,6 +397,7 @@ export const stockingLogic: GameLogic<StockingState> = {
 
   host: {
     step: 5,
+    judging,
     scores: (s) => s.scores.map((score, t) => ({ id: String(t), name: `Team ${TEAM_NAMES[t]}`, score })),
     adjust(s, id, by) {
       const t = Number(id);

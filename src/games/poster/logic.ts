@@ -309,6 +309,7 @@ export const posterLogic: GameLogic<PosterState> = {
 
   host: {
     step: 100,
+    judging: (s) => s.phase === 'draw',
     scores: (s) => (s.phase === 'teams' ? [] : scores(s).map((score, i) => ({ id: String(i), name: s.teams ? CREW_NAMES[i] : s.seats[i].name, score }))),
     adjust(s, id, by) {
       const i = Number(id);

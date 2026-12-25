@@ -1,4 +1,4 @@
-import type { GameViews, HostViewCtx, Pad, PhoneViewCtx } from '../../core/game';
+import type { GameViews, HostViewCtx, Pad, PadButton, PhoneViewCtx } from '../../core/game';
 import { color } from '../../ui/avatars';
 import { CREW_NAMES } from '../../core/share';
 import { listNames, lookAtTv, plural } from '../../ui/common';
@@ -86,36 +86,6 @@ function runClock(box: HTMLElement, endsAt: number): void {
 }
 
 // ---- Phone ---------------------------------------------------------------------------
-/**
- * The phone gets handed around and lies on the table while someone draws, so stop it
- * locking itself (only its owner could unlock it). Browsers drop the lock when the page
- * is hidden, so ask again on every screen and whenever the page comes back.
- */
-let lock: WakeLockSentinel | null = null;
-let watching = false;
-function stayAwake(): void {
-  const ask = async () => {
-    if (document.visibilityState !== 'visible' || (lock && !lock.released)) return;
-    if (!document.querySelector('.pc-phone')) return;
-    try {
-      lock = (await navigator.wakeLock?.request('screen')) ?? null;
-    } catch {
-      /* not allowed (low power mode): the phone just locks as usual */
-    }
-  };
-  void ask();
-  if (watching) return;
-  watching = true;
-  document.addEventListener('visibilitychange', () => void ask());
-  document.addEventListener('pointerdown', () => void ask());
-  setInterval(() => {
-    if (lock && !document.querySelector('.pc-phone')) {
-      void lock.release().catch(() => {});
-      lock = null;
-    }
-  }, 5000);
-}
-
 function rules(p: any): string {
   const how = p.teams
     ? `<li>Their team guesses alone for <b>${TEAM_DRAW_MS / 1000} seconds</b>. Then any team can <b>steal</b>.</li><li>Whoever gets it first scores.</li>`
@@ -153,13 +123,17 @@ const pad: GameViews['pad'] = ({ pub: p, priv: h }): Pad => {
       // One tap says who got it, and so which team. Only the artist's own team until it's open to steals.
       const people = (team: number[], t: number | null) => team.filter((i) => i !== p.drawer).map((i) => ({ id: t === null ? `won:${i}` : `won:${t}:${i}`, label: p.names[i] as string, color: t === null ? undefined : TEAM_COLORS[t] }));
       const sides = p.teams
-        ? (p.teams as number[][]).map((team, t) => ({ title: CREW_NAMES[t], cols: 3, small: true, buttons: people(team, t) })).filter((_, t) => p.open || t === p.drawTeam)
+        ? (p.teams as number[][]).map((team, t) => ({ title: CREW_NAMES[t], cols: 3, small: true, buttons: people(team, t) })).filter((_, t) => t === p.drawTeam)
         : [{ cols: p.here.length > 4 ? 2 : 1, buttons: people(p.here, null) }];
+      // Open to everyone, a column for each team keeps every name in reach without scrolling.
+      const columns = ((p.teams ?? []) as number[][]).map((team, t) => people(team, t));
+      const rows = Array.from({ length: Math.max(0, ...columns.map((c) => c.length)) }, (_, r) => columns.map((c): PadButton => c[r] ?? { id: '', label: '', tone: 'gap', disabled: true }));
+      const steal = { cols: columns.length, small: true, buttons: [...columns.map((_, t): PadButton => ({ id: '', label: CREW_NAMES[t], tone: 'head', color: TEAM_COLORS[t], disabled: true })), ...rows.flat()] };
       return {
-        title: !p.teams ? `${me} is drawing` : p.open ? 'Any team can steal it' : `Only the ${CREW_NAMES[p.drawTeam]} can guess`,
-        secret,
-        tip: 'Tap whoever gets it first.',
-        groups: sides,
+        title: !p.teams ? `${me} is drawing` : p.open ? 'Steal! Tap who got it first' : `Only the ${CREW_NAMES[p.drawTeam]} can guess`,
+        secret: p.teams && p.open && topic ? { text: topic.text } : secret,
+        tip: p.teams && p.open ? undefined : 'Tap whoever gets it first.',
+        groups: p.teams && p.open ? [steal] : sides,
         next: p.open ? 'Nobody got it' : 'Open it to steals',
       };
     }
@@ -187,11 +161,11 @@ function mountPhone(el: HTMLElement, c: PhoneViewCtx): void {
       .map((t, i) => `<button class="pc-choice l${i}" data-i="${i}"><small>${esc(t.kind)} · ${t.pts} points</small><b>${esc(t.text)}</b></button>`)
       .join('')}</div>`;
     el.querySelectorAll<HTMLButtonElement>('[data-i]').forEach((b) => b.addEventListener('click', () => c.send({ t: 'choose', turn: p.turn, i: Number(b.dataset.i) })));
-    return stayAwake();
+    return;
   }
   if (mine && topic && (p.phase === 'ready' || p.phase === 'draw')) {
     el.innerHTML = `<div class="screen center pc-phone"><div class="secret"><small>${esc(topic.kind)} · ${topic.pts} points</small><b>${esc(topic.text)}</b></div><p class="muted center-t">No letters, no numbers, no talking.</p></div>`;
-    return stayAwake();
+    return;
   }
   if (p.phase === 'pick' || p.phase === 'ready') el.innerHTML = lookAtTv(`${drawer(p)} is up`, 'Get ready to shout.');
   else if (p.phase === 'draw') el.innerHTML = lookAtTv('Look at the paper!', 'Shout it out.');

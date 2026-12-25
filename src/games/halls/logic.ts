@@ -329,6 +329,7 @@ export const hallsLogic: GameLogic<HallsState> = {
 
   host: {
     step: 50,
+    judging: (s) => s.phase === 'answer' || (s.phase === 'final' && s.marks.includes(null)),
     scores: (s) => s.scores.map((score, t) => ({ id: String(t), name: TEAM_NAMES[t], score })),
     adjust(s, id, by) {
       if (s.scores[Number(id)] !== undefined) change(s, Number(id), by);

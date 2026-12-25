@@ -237,6 +237,7 @@ h2 { margin: .2em 0; }
 .vip-head .kicker { flex: 1; margin: 0; }
 .vip-head .bot-ctl { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
 .vip-head .bot-ctl .btn { min-width: 2.2em; }
+.gbtn .done { font-style: normal; color: var(--good); }
 .gbtn .botok { font-style: normal; font-size: .8em; }
 
 /* The TV runs an older build than this phone. */
@@ -371,6 +372,25 @@ h2 { margin: .2em 0; }
 .pad-group.small { gap: 5px; }
 .pad-group.small .pad-btn { min-height: 44px; padding: 4px; font-size: .95em; border-width: 2px; border-radius: 10px; }
 .pad-group.small .pad-btn small { font-size: .78em; letter-spacing: -.2px; opacity: 1; }
+/* Column headings, and the empty places under a short column. */
+.pad-group .pad-btn.head:disabled { min-height: 0; padding: 2px 0; border: 0; color: var(--tc); opacity: 1; font-weight: 800; }
+.pad-group .pad-btn.gap { visibility: hidden; }
+/* Small phones: room for the buttons comes first. */
+@media (max-height: 700px) {
+  .pad { padding-top: 18px; }
+  .pad > .kicker:first-child { display: none; }
+  .pad-secret { padding: 8px 14px; }
+  .pad-secret b { font-size: 1.35em; }
+}
+@media (max-height: 620px) {
+  .pad { gap: 7px; }
+  .pad-group.small .pad-btn { min-height: 36px; }
+  .pad-title { font-size: 1.15em; }
+  .pad-say { font-size: 1em; }
+  .pad-secret { padding: 6px 12px; }
+  .pad-secret b { font-size: 1.25em; }
+  .pad-foot .huge { font-size: 1.1em; padding: .6em 1em; }
+}
 /* Always in reach, however long the page is. */
 .pad-foot { position: sticky; bottom: -4px; margin-top: auto; display: grid; gap: 8px; padding: 8px 0 4px; background: var(--bg); box-shadow: 0 24px 0 var(--bg); }
 .pad-foot:empty { display: none; }
