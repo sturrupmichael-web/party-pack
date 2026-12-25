@@ -154,12 +154,12 @@ function loadSeen(): string[] {
   }
 }
 
-/** Questions this TV hasn't asked come first, then the ones it asked longest ago. */
+/** Questions this TV hasn't asked come first, then the ones it has, each in a new random order every game. */
 function orderQuestions(rand: () => number): string[] {
   const ids = IN_PLAY.map((q) => q.id);
   const seen = loadSeen().filter((id) => ids.includes(id));
   const fresh = ids.filter((id) => !seen.includes(id));
-  return [...shuffle(fresh, rand), ...seen];
+  return [...shuffle(fresh, rand), ...shuffle(seen, rand)];
 }
 
 function markSeen(id: string): void {

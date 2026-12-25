@@ -55,6 +55,8 @@ describe('Christmas Family Feud questions', () => {
     // A TV that has already asked every question.
     vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(QUESTIONS.map((q) => q.id)), setItem: () => {}, removeItem: () => {} });
     expect([...game().s.questions].sort()).toEqual(all);
+    // Michael's rule: a random order every time, even once they've all been asked.
+    expect(hostTable(S, 6, 1).s.questions).not.toEqual(hostTable(S, 6, 2).s.questions);
     vi.unstubAllGlobals();
   });
 
