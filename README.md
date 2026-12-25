@@ -75,6 +75,11 @@ Served at **https://michaelsturrup.com/party-pack/**:
   refresh or a new room code, and never go in this repo or a request to the server that serves the page. Phones in the room do get them.
   - The host (👥 on their phone, or on the TV) can take people out and put them back, add someone, or move them to another team,
     even in the middle of Christmas Jeopardy, Christmas Family Feud or Pictionary. If it was their turn, a teammate takes over.
+  - **Captains draft the teams** (🧢 on the TV or the host's phone). Two or three captains take turns in a snake (1-2-3, 3-2-1), each
+    on whichever phone they joined with; the host can pick for any of them, undo or start over, and names can be clicked on the TV.
+    Set captains and team names under 🧢, or with `#captains=Ann:The Ants,Bob:The Bees` on the link (after `#family=…`, join it
+    with `&`). They stay in the laptop's browser like the names. The finished teams play Christmas Jeopardy, Christmas Family Feud
+    and Pictionary, and people moved with 👥 stay moved. Without a finished draft, each game deals teams as usual (`src/core/draft.ts`).
   - **One evening's points per person**, over those three games. Each is worth up to 1,000: half is what your team made while you
     were on it, half what you made yourself, each as a share of the best in the room. Rounds you sat out count as a typical score,
     and missing a whole game gets you its middle score (`src/core/ledger.ts`, `src/core/night.ts`).

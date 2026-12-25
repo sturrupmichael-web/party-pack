@@ -16,6 +16,7 @@ import { type Undo, remember, takeBack } from '../../core/hosted';
 import { type Ledger, credit, movePlayer, newLedger, roundDone, share as shareOut } from '../../core/ledger';
 import { MAX_PLAYERS } from '../../core/room';
 import { shuffle } from '../../core/rng';
+import { draftedTeams } from '../../core/draft';
 import { byPhone, dealTeams, phonesAreTeams } from '../../core/share';
 import { loadSeen, saveSeen } from '../oddone/seen';
 import content from './content.json';
@@ -64,6 +65,8 @@ export interface HallsState {
   seats: Seat[];
   startedAt: number;
   teams: string[][];
+  /** The names of the teams the captains drafted, if they did. */
+  crews: string[] | null;
   scores: number[];
   phase: Phase;
   /** Goes up at every new step, so a late message can't land on the next one. */
@@ -99,13 +102,14 @@ const MAX_TEAMS = TEAM_NAMES.length;
 /** Every team needs at least two people to have somebody to argue with. */
 export const teamLimit = (players: number) => Math.min(MAX_TEAMS, Math.floor(players / 2));
 
+const teamName = (s: HallsState, t: number): string => s.crews?.[t] ?? TEAM_NAMES[t];
 const teamOf = (s: HallsState, k: string) => s.teams.findIndex((t) => t.includes(k));
 export const clueOf = (s: HallsState): Clue => CLUES[s.at![0]][s.at![1]][s.board[s.at![0]][s.at![1]]];
 const cleared = (s: HallsState) => s.used.every((c) => c.every(Boolean));
 export const betLimit = (s: HallsState, t: number) => Math.max(MIN_BET_LIMIT, s.scores[t]);
 /** Bets go up in tens so the scores stay tidy. */
 const betFor = (s: HallsState, t: number, share: number) => Math.round((betLimit(s, t) * share) / 10) * 10;
-const fixed = (s: HallsState) => phonesAreTeams(s.seats, MAX_TEAMS);
+const fixed = (s: HallsState) => !!s.crews || phonesAreTeams(s.seats, MAX_TEAMS);
 
 /** Index of the clue this TV hasn't asked, or asked longest ago. */
 function freshest(pool: Clue[], seen: string[], rand: () => number): number {
@@ -193,7 +197,7 @@ function rule(s: HallsState, right: boolean, ctx: GameCtx): boolean {
   if (s.phase !== 'answer' || !s.buzz) return false;
   const { team, key } = s.buzz;
   const value = VALUES[s.at![1]];
-  remember(s, `${right ? 'right' : 'wrong'} for ${TEAM_NAMES[team]}`);
+  remember(s, `${right ? 'right' : 'wrong'} for ${teamName(s, team)}`);
   const by = change(s, team, right ? value : -value / 2);
   credit(s.ledger, key, by);
   s.tries.push({ team, key, right, change: by });
@@ -268,7 +272,7 @@ function advance(s: HallsState, ctx: GameCtx): void {
 }
 
 function deal(s: HallsState, count: number, ctx: GameCtx): boolean {
-  // One phone per team: the phones settle it.
+  // The captains' draft or one phone per team has settled it.
   if (s.phase !== 'teams' || fixed(s) || !Number.isInteger(count) || count < 2 || count > teamLimit(s.seats.length)) return false;
   s.teams = dealTeams(s.seats, count, ctx.rand);
   return true;
@@ -284,10 +288,12 @@ export const hallsLogic: GameLogic<HallsState> = {
 
   setup(players, ctx) {
     const seen = loadSeen(SEEN);
+    const drafted = draftedTeams(players, ctx.crews);
     const s: HallsState = {
       seats: players,
       startedAt: ctx.now,
-      teams: dealTeams(players, phonesAreTeams(players, MAX_TEAMS) ? byPhone(players).length : teamLimit(players.length), ctx.rand),
+      crews: drafted?.names ?? null,
+      teams: drafted?.teams ?? dealTeams(players, phonesAreTeams(players, MAX_TEAMS) ? byPhone(players).length : teamLimit(players.length), ctx.rand),
       scores: [],
       phase: 'teams',
       step: 0,
@@ -330,7 +336,7 @@ export const hallsLogic: GameLogic<HallsState> = {
   host: {
     step: 50,
     judging: (s) => s.phase === 'answer' || (s.phase === 'final' && s.marks.includes(null)),
-    scores: (s) => s.scores.map((score, t) => ({ id: String(t), name: TEAM_NAMES[t], score })),
+    scores: (s) => s.scores.map((score, t) => ({ id: String(t), name: teamName(s, t), score })),
     adjust(s, id, by) {
       if (s.scores[Number(id)] !== undefined) change(s, Number(id), by);
     },
@@ -376,7 +382,7 @@ export const hallsLogic: GameLogic<HallsState> = {
   },
 
   night: {
-    teams: (s) => s.teams.map((keys, t) => ({ name: TEAM_NAMES[t], keys })),
+    teams: (s) => s.teams.map((keys, t) => ({ name: teamName(s, t), keys })),
     ledger: (s) => s.ledger,
     place(s, seat, team, ctx) {
       if (s.phase === 'over' || s.phase === 'done') return 'This game is over.';
@@ -407,8 +413,9 @@ export const hallsLogic: GameLogic<HallsState> = {
       step: s.step,
       timer: s.timer,
       teams: s.teams,
+      crews: s.crews,
       teamLimit: teamLimit(s.seats.length),
-      /** One phone per team, so there's nothing to shuffle. */
+      /** Drafted, or one phone per team, so there's nothing to shuffle. */
       fixed: fixed(s),
       scores: s.scores,
       boardNo: s.boardNo,

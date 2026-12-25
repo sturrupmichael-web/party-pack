@@ -5,6 +5,7 @@
  * The names are never in the code; somebody types them in (or opens a link
  * with them after the #, which browsers don't send anywhere).
  */
+import type { Draft } from './draft';
 import { type Grade } from './ledger';
 import { NAME_MAX, cleanName } from './room';
 
@@ -30,6 +31,8 @@ export interface Night {
   fixes: Record<string, number>;
   /** The winner picks last instead of first. */
   winnerLast?: boolean;
+  /** The captains and their teams (core/draft.ts). */
+  draft?: Draft;
   /** When the host was last introduced on the TV. */
   introduced?: number;
 }

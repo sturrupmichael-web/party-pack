@@ -21,6 +21,7 @@ import { type Undo, remember, takeBack } from '../../core/hosted';
 import { type Ledger, credit, movePlayer, newLedger, roundDone, share as shareOut } from '../../core/ledger';
 import { MAX_PLAYERS } from '../../core/room';
 import { shuffle } from '../../core/rng';
+import { draftedTeams } from '../../core/draft';
 import { byPhone, dealTeams, phonesAreTeams } from '../../core/share';
 import { store } from '../../ui/dom';
 import type { Answer } from '../majority/logic';
@@ -64,6 +65,8 @@ export type Phase = 'teams' | 'rules' | 'race' | 'face' | 'raceEnd' | 'turn' | '
 export interface StockingState {
   seats: Seat[];
   teams: string[][];
+  /** The names of the teams the captains drafted, if they did. */
+  crews: string[] | null;
   /** Most teams there can be with this many players. */
   teamLimit: number;
   /** The teams are the ones from Christmas Jeopardy. */
@@ -114,9 +117,10 @@ export interface StockingState {
 }
 
 export const question = (s: StockingState): Question => QUESTIONS.find((q) => q.id === s.questions[s.round])!;
+const teamName = (s: StockingState, t: number): string => s.crews?.[t] ?? `Team ${TEAM_NAMES[t]}`;
 const teamOf = (s: StockingState, k: string): number => s.teams.findIndex((t) => t.includes(k));
 const valueOf = (s: StockingState, i: number) => question(s).points[i] * (s.last ? 2 : 1);
-const fixed = (s: StockingState) => phonesAreTeams(s.seats, MAX_TEAMS);
+const fixed = (s: StockingState) => !!s.crews || phonesAreTeams(s.seats, MAX_TEAMS);
 const inRound = (s: StockingState) => !['teams', 'rules', 'over', 'done'].includes(s.phase);
 const judging = (s: StockingState) => s.phase === 'face' || s.phase === 'turn' || s.phase === 'steal';
 /** Three teams from six players up. A play-test makes three as soon as it can, to rehearse the real thing. */
@@ -328,7 +332,7 @@ function advance(s: StockingState, ctx: GameCtx): void {
 }
 
 function deal(s: StockingState, count: number, ctx: GameCtx): boolean {
-  // One phone per team: the phones settle it.
+  // The captains' draft or one phone per team has settled it.
   if (s.phase !== 'teams' || fixed(s) || !Number.isInteger(count) || count < 2 || count > s.teamLimit) return false;
   seatTeams(s, dealTeams(s.seats, count, ctx.rand));
   s.carried = false;
@@ -345,13 +349,15 @@ export const stockingLogic: GameLogic<StockingState> = {
 
   setup(players, ctx) {
     const teamLimit = limitFor(players.length, ctx);
+    const drafted = draftedTeams(players, ctx.crews);
     const byPhones = phonesAreTeams(players, MAX_TEAMS);
     const kept = byPhones ? null : carryOver(players, ctx.lastTeams, teamLimit);
     const s: StockingState = {
       seats: players,
       teams: [],
+      crews: drafted?.names ?? null,
       teamLimit,
-      carried: !!kept,
+      carried: !drafted && !!kept,
       questions: orderQuestions(ctx.rand),
       round: 0,
       startedAt: ctx.now,
@@ -380,7 +386,7 @@ export const stockingLogic: GameLogic<StockingState> = {
       lumps: {},
       ledger: newLedger(),
     };
-    seatTeams(s, kept ?? dealTeams(players, byPhones ? byPhone(players).length : teamLimit, ctx.rand));
+    seatTeams(s, drafted?.teams ?? kept ?? dealTeams(players, byPhones ? byPhone(players).length : teamLimit, ctx.rand));
     return s;
   },
 
@@ -398,7 +404,7 @@ export const stockingLogic: GameLogic<StockingState> = {
   host: {
     step: 5,
     judging,
-    scores: (s) => s.scores.map((score, t) => ({ id: String(t), name: `Team ${TEAM_NAMES[t]}`, score })),
+    scores: (s) => s.scores.map((score, t) => ({ id: String(t), name: teamName(s, t), score })),
     adjust(s, id, by) {
       const t = Number(id);
       const before = s.scores[t];
@@ -438,7 +444,7 @@ export const stockingLogic: GameLogic<StockingState> = {
   },
 
   night: {
-    teams: (s) => s.teams.map((keys, t) => ({ name: `Team ${TEAM_NAMES[t]}`, keys })),
+    teams: (s) => s.teams.map((keys, t) => ({ name: teamName(s, t), keys })),
     ledger: (s) => s.ledger,
     place(s, seat, team, ctx) {
       if (s.phase === 'over' || s.phase === 'done') return 'This game is over.';
@@ -475,6 +481,7 @@ export const stockingLogic: GameLogic<StockingState> = {
       round: s.round,
       last: s.last,
       teams: s.teams,
+      crews: s.crews,
       scores: s.scores,
       question: q?.q ?? null,
       aired: q?.aired ?? null,

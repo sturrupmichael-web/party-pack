@@ -9,8 +9,9 @@
  *    input  { inst, data, as } a game input; inst is the game instance it was meant for, `as` the
  *                             players it's from when the phone is shared (left out: the phone's owner)
  *    seat   SeatAction        add or take off a name on a shared phone (lobby only)
+ *    draft  { key, n }        pick number n of the draft: from the captain whose turn it is, or the VIP
  *    vip    VipAction         VIP controls: pick / start / skip / menu / addBot / removeBot / older / rehearse /
- *                             order / flip (the picking order) / intro (the host has been introduced, so start) / people (the family list and teams)
+ *                             order / flip (the picking order) / draft (captains picking teams) / intro (the host has been introduced, so start) / people (the family list and teams)
  *
  *  host → phones
  *    state  StatePayload      public room + game state, plus each phone's private slice
@@ -34,7 +35,7 @@ export interface Wire<T extends string = string, P = unknown> {
   ts: number;
 }
 
-export type VipAction = { act: 'pick'; gameId: string } | { act: 'start' } | { act: 'skip' } | { act: 'menu'; keep?: boolean } | { act: 'addBot' } | { act: 'removeBot' } | { act: 'older'; on: boolean } | { act: 'rehearse'; on: boolean } | { act: 'order'; on: boolean } | { act: 'flip' } | { act: 'intro' } | PeopleAction;
+export type VipAction = { act: 'pick'; gameId: string } | { act: 'start' } | { act: 'skip' } | { act: 'menu'; keep?: boolean } | { act: 'addBot' } | { act: 'removeBot' } | { act: 'older'; on: boolean } | { act: 'rehearse'; on: boolean } | { act: 'order'; on: boolean } | { act: 'flip' } | { act: 'intro' } | { act: 'draft'; op: 'open' | 'close' | 'undo' | 'mix' | 'restart' } | PeopleAction;
 
 /** Running the family list. `team` is an index into StatePayload.teams. */
 export type PeopleAction = { act: 'people'; op: 'out' | 'in' | 'team' | 'add' | 'remove' | 'free'; key?: string; name?: string; team?: number };
@@ -47,6 +48,7 @@ export type PhoneMsg =
   | Wire<'leave', Record<string, never>>
   | Wire<'input', { inst: string; data: unknown; as?: string[] }>
   | Wire<'seat', SeatAction>
+  | Wire<'draft', { key: string; n: number }>
   | Wire<'vip', VipAction>;
 
 export interface StatePayload {
@@ -57,7 +59,7 @@ export interface StatePayload {
   priv: Record<string, unknown>;
   /** Which seat each phone has, by pidKey. A phone that isn't here hasn't joined. */
   devices: Record<string, string>;
-  /** The running game's teams, if people can be moved around in it. */
+  /** The running game's teams, if people can be moved around in it. In the lobby, the drafted ones. */
   teams?: Array<{ name: string; keys: string[] }> | null;
   /** Host clock when sent, so phones can correct for clock skew on timers. */
   hostNow: number;

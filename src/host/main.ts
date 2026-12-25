@@ -41,18 +41,20 @@ import {
   sweep,
   touch,
 } from '../core/room';
+import { MAX_CAPTAINS, MIN_CAPTAINS, TEAM_NAME_MAX, cleanTeam, crewOf, follow, forget, move, parseCaptains, pick, pool, restart, setCaptains, settle, undoPick, upNow } from '../core/draft';
 import { hostInput } from '../core/hosted';
 import { grade } from '../core/ledger';
 import { type Night, addPeople, clearPoints, findPerson, introDue, newNight, parseNames, pickingOrder, tally } from '../core/night';
 import { phoneOf } from '../core/share';
 import { BUILD } from '../core/build';
 import { censor } from '../core/profanity';
-import { mulberry32 } from '../core/rng';
+import { mulberry32, shuffle } from '../core/rng';
 import { GAMES, canShare, countedAll, gameById, nextUp, pickerGames, seatsFor, shownPick } from '../games';
 import { trackPresence } from '../net/presence';
 import { type Transport, createTransport, hasSupabase } from '../net/transport';
 import { avatar, color } from '../ui/avatars';
 import { keepAwake } from '../ui/awake';
+import { draftScreen } from '../ui/draft';
 import { el, esc, fitStage, store } from '../ui/dom';
 import { canRehearse, dressUp, packName } from '../ui/festive';
 import { introScreen, preloadIntro } from '../ui/intro';
@@ -98,20 +100,39 @@ const night = loadNight();
 const FAMILY_MAX = MAX_PLAYERS - 1;
 /** A link with #family=Ann,Bob adds those names. They never leave the browser, and go from the address bar at once. */
 function namesFromLink(): boolean {
-  const m = /[#&]family=([^&]*)/.exec(location.hash);
-  if (!m) return false;
+  const hash = location.hash;
+  const m = /[#&]family=([^&]*)/.exec(hash);
+  if (!m && !/[#&]captains=/.test(hash)) return false;
   let names: string[] = [];
   try {
-    names = parseNames(decodeURIComponent(m[1].replace(/\+/g, ' ')));
+    if (m) names = parseNames(decodeURIComponent(m[1].replace(/\+/g, ' ')));
   } catch {
     /* a mangled link */
   }
   history.replaceState(null, '', location.pathname + location.search);
   const had = night.people.length;
   addPeople(night, names.filter((n) => !findPerson(night, n)).slice(0, Math.max(0, FAMILY_MAX - had)), Math.random);
+  captainsFromLink(hash);
   return true;
 }
 const fromLink = namesFromLink();
+
+/** #captains=Ann:The Ants,Bob:The Bees names the captains and their teams, the same private way. */
+function captainsFromLink(hash: string): boolean {
+  const m = /[#&]captains=([^&]*)/.exec(hash);
+  if (!m) return false;
+  try {
+    const list = parseCaptains(decodeURIComponent(m[1].replace(/\+/g, ' ')));
+    if (new Set(list.map((c) => c.captain.toLowerCase())).size !== list.length || list.length < MIN_CAPTAINS) return false;
+    addPeople(night, list.map((c) => c.captain).filter((n) => !findPerson(night, n)).slice(0, Math.max(0, FAMILY_MAX - night.people.length)), Math.random);
+    const people = list.map((c) => findPerson(night, c.captain));
+    if (!people.every((p) => !!p)) return false;
+    night.draft = setCaptains(night.draft, list.map((c, i) => ({ captain: people[i]!.id, name: c.name || `Team ${people[i]!.name}` })));
+  } catch {
+    return false;
+  }
+  return true;
+}
 
 const params = new URLSearchParams(location.search);
 const base = import.meta.env.BASE_URL;
@@ -220,6 +241,7 @@ function ctx(): GameCtx {
       .map((p) => p.key),
     rehearse: rehearsing(),
     lastTeams: room.lastTeams,
+    crews: room.pub.family && night.draft?.done ? night.draft.crews : undefined,
   };
 }
 
@@ -246,8 +268,14 @@ function payload(): StatePayload {
     }
   }
   const devices = Object.fromEntries(Object.entries(room.pids).map(([pid, key]) => [pidKey(pid), key]));
-  const teams = room.pub.family && game && room.pub.phase === 'game' ? (game.mod.logic.night?.teams(game.state) ?? null) : null;
-  return { room: room.pub, game: gamePub, priv, devices, teams, hostNow: c.now, build: BUILD };
+  return { room: room.pub, game: gamePub, priv, devices, teams: teamsNow(), hostNow: c.now, build: BUILD };
+}
+
+/** The teams people can be moved between: the running game's, or between games the drafted ones. */
+function teamsNow(): Array<{ name: string; keys: string[] }> | null {
+  if (!room.pub.family) return null;
+  if (room.pub.phase === 'game') return game?.mod.logic.night?.teams(game.state) ?? null;
+  return night.draft?.done ? night.draft.crews.map(({ name, keys }) => ({ name, keys })) : null;
 }
 
 /** Send state now, or soon if we just sent (Realtime has a message budget). */
@@ -336,6 +364,14 @@ function onMessage(raw: unknown): void {
       }
       return;
     }
+    case 'draft': {
+      const d = night.draft;
+      if (!d || !room.pub.drafting) return;
+      // The captain whose turn it is, on whichever phone they're using, or the host for anyone.
+      const captain = playerByKey(room, d.crews[upNow(d)].captain);
+      if (!isVip(room, pid) && (!captain || phoneOf(captain) !== room.pids[pid])) return;
+      return draftPick(String(msg.payload?.key), Number(msg.payload?.n));
+    }
     case 'vip':
       if (!isVip(room, pid)) return;
       return doAction(msg.payload, room.pids[pid]);
@@ -397,6 +433,8 @@ function setOrder(on: boolean): void {
 /** Load the list into the room: at the start, and whenever it changes. */
 function applyFamily(): void {
   seatFamily(room, night.people, Date.now());
+  room.pub.draft = night.draft ?? null;
+  if (!night.draft) room.pub.drafting = false;
   showTotals();
 }
 
@@ -410,6 +448,8 @@ function homeTeam(g: NonNullable<ReturnType<typeof openGame>>, p: Player): numbe
   const teams = g.tools.teams(g.s);
   const was = g.tools.ledger(g.s).was[p.key];
   if (teams[was]) return was;
+  const drafted = game!.state.crews && night.draft ? crewOf(night.draft, p.key) : -1;
+  if (teams[drafted]) return drafted;
   const mates = room.pub.players.filter((q) => q !== p && (q.phone ?? q.key) === (p.phone ?? p.key)).map((q) => q.key);
   const beside = teams.findIndex((t) => t.keys.some((k) => mates.includes(k)));
   return beside >= 0 ? beside : teams.reduce((best, t, i) => (t.keys.length < teams[best].keys.length ? i : best), 0);
@@ -438,14 +478,17 @@ function doPeople(a: PeopleAction, say: (t: string) => void): void {
   if (!p || !person) return;
   if (p.vip && a.op !== 'free') return say(`${p.name} is hosting. Hand that to someone else first.`);
   const playing = !!g && g.tools.teams(g.s).some((t) => t.keys.includes(p.key));
+  const captain = night.draft?.crews.some((c) => c.captain === p.key);
   switch (a.op) {
     case 'out':
     case 'remove':
+      if (a.op === 'remove' && captain) return say(`${p.name} is a captain. Choose another one first, under 🧢 on the laptop.`);
       if (playing && !place(p, null)) return;
       p.role = 'out';
       person.out = true;
       if (a.op === 'remove') {
         night.people = night.people.filter((x) => x !== person);
+        if (night.draft) forget(night.draft, p.key);
         applyFamily();
         // An empty list is an ordinary room again.
         if (!night.people.length) Object.assign(room.pub, { order: null, played: [] });
@@ -457,7 +500,13 @@ function doPeople(a: PeopleAction, say: (t: string) => void): void {
       delete person.out;
       break;
     case 'team':
-      if (!g || !place(p, Number(a.team))) return;
+      if (!g) {
+        if (room.pub.phase === 'game' || !night.draft?.done) return;
+        if (captain) return say(`${p.name} is a captain, so they stay put.`);
+        move(night.draft, p.key, Number(a.team));
+        break;
+      }
+      if (!place(p, Number(a.team))) return;
       p.role = 'player';
       delete person.out;
       break;
@@ -468,6 +517,7 @@ function doPeople(a: PeopleAction, say: (t: string) => void): void {
     default:
       return;
   }
+  if (night.draft) settle(night.draft, room.pub.players);
   showTotals();
   room.pub.rev = (room.pub.rev ?? 0) + 1;
   broadcast();
@@ -534,7 +584,14 @@ function doAction(a: VipAction, fromKey?: string): void {
     }
     return;
   }
+  // While the captains pick, a stray Start does nothing.
+  if (room.pub.drafting && a?.act !== 'draft' && a?.act !== 'people') {
+    if (a?.act === 'menu') doDraft('close', say);
+    return;
+  }
   switch (a?.act) {
+    case 'draft':
+      return doDraft(a.op, say);
     case 'pick':
       if (room.pub.phase === 'lobby' && gameById(a.gameId)) {
         room.pub.picked = a.gameId;
@@ -590,6 +647,62 @@ function doAction(a: VipAction, fromKey?: string): void {
   }
 }
 
+// ---- Captains picking teams ----------------------------------------------------------
+function draftPick(key: string, n: number): void {
+  if (!night.draft || !room.pub.drafting || !pick(night.draft, key, n, room.pub.players)) return;
+  if (pool(night.draft, room.pub.players).length) sfx.join();
+  else sfx.fanfare();
+  broadcast();
+}
+
+function doDraft(op: string, say: (t: string) => void): void {
+  if (!room.pub.family) return;
+  const d = night.draft;
+  if (op === 'open') {
+    if (room.pub.phase === 'results') toLobby();
+    if (room.pub.phase !== 'lobby') return;
+    if (!d) {
+      say('Choose the captains on the laptop first.');
+      return openCaptains();
+    }
+    setOrder(false);
+    settle(d, room.pub.players);
+    room.pub.drafting = true;
+  } else if (op === 'close') room.pub.drafting = false;
+  else if (!d || !room.pub.drafting) return;
+  else if (op === 'undo') undoPick(d);
+  else if (op === 'mix') {
+    if (d.log.length) return;
+    d.crews = shuffle(d.crews, rand);
+  } else if (op === 'restart') restart(d);
+  broadcast();
+}
+
+/** Who the captains are, and what their teams are called. */
+function openCaptains(): void {
+  const now = night.draft?.crews ?? [];
+  const people = night.people.filter((p) => !playerByKey(room, p.id)?.vip);
+  modal.innerHTML = `<form class="sheet"><h2>🧢 Captains and team names</h2><p class="muted">Two or three captains. Changing a captain starts the draft over. Changing a name doesn’t.</p>
+    ${Array.from({ length: MAX_CAPTAINS }, (_, i) => `<div class="df-row"><select aria-label="Captain ${i + 1}"><option value="">No captain</option>${people.map((p) => `<option value="${p.id}" ${now[i]?.captain === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select><input aria-label="Team name ${i + 1}" maxlength="${TEAM_NAME_MAX}" placeholder="Team name" value="${esc(now[i]?.name ?? '')}" /></div>`).join('')}
+    <p class="warn df-warn"></p><div class="sheet-actions"><button type="button" class="btn" data-act="close">Cancel</button><button class="btn primary">Save</button></div></form>`;
+  modal.classList.remove('hidden');
+  modal.querySelector('[data-act=close]')!.addEventListener('click', closeModal);
+  modal.querySelector('form')!.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const list = [...modal.querySelectorAll('.df-row')]
+      .map((row) => ({ captain: row.querySelector('select')!.value, name: cleanTeam(row.querySelector('input')!.value) }))
+      .filter((c) => c.captain)
+      .map((c) => ({ ...c, name: c.name || `Team ${night.people.find((p) => p.id === c.captain)!.name}` }));
+    const wrong = list.length < MIN_CAPTAINS ? 'Choose at least two captains.' : new Set(list.map((c) => c.captain)).size < list.length ? 'Each captain can only have one team.' : '';
+    if (wrong) return void (modal.querySelector('.df-warn')!.textContent = wrong);
+    const first = !night.draft;
+    room.pub.draft = night.draft = setCaptains(night.draft, list);
+    closeModal();
+    if (first && room.pub.phase === 'lobby') return doDraft('open', (t) => showToast(t));
+    broadcast();
+  });
+}
+
 /** The host has taken a bow: on to the game. */
 function endIntro(say: (t: string) => void): void {
   room.pub.intro = false;
@@ -600,7 +713,7 @@ function endIntro(say: (t: string) => void): void {
 }
 
 function startGame(say: (t: string) => void): void {
-  if (room.pub.order) return;
+  if (room.pub.order || room.pub.drafting) return;
   const mod = gameById(room.pub.picked);
   if (!mod || !mod.available) return say('That game is coming in a later update.');
   const inOrder = seatsFor(mod, seated(room));
@@ -634,6 +747,8 @@ function leftOut(mod: GameModule): string {
 }
 
 function keepTeams(): void {
+  // Whoever was moved during the game stays moved.
+  if (night.draft?.done && game?.state.crews) follow(night.draft, game.mod.logic.night!.teams(game.state).map((t) => t.keys));
   if (game?.mod.logic.id === 'halls') room.lastTeams = game.mod.logic.night!.teams(game.state).map((t) => [...t.keys]);
 }
 
@@ -686,6 +801,10 @@ document.addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
   if (room.pub.order) {
     if (e.key === 'Escape') doAction({ act: 'order', on: false });
+    return;
+  }
+  if (room.pub.drafting) {
+    if (e.key === 'Escape') doAction({ act: 'draft', op: 'close' });
     return;
   }
   if (room.pub.intro) {
@@ -762,11 +881,12 @@ function render(p: StatePayload): void {
     footer.innerHTML = '';
     return;
   }
-  const sig = JSON.stringify([ph, room.pub.players, room.pub.picked, room.pub.result, qrBig, room.pub.settings, live, room.pub.order]);
+  const sig = JSON.stringify([ph, room.pub.players, room.pub.picked, room.pub.result, qrBig, room.pub.settings, live, room.pub.order, room.pub.drafting, room.pub.draft]);
   if (sig === lastPlayers && lastShell === ph) return;
   lastPlayers = sig;
   lastShell = ph;
-  if (ph === 'lobby' && room.pub.order) renderOrder();
+  if (ph === 'lobby' && room.pub.drafting && room.pub.draft) renderDraft();
+  else if (ph === 'lobby' && room.pub.order) renderOrder();
   else if (ph === 'lobby') renderLobby();
   else renderResults();
 }
@@ -889,7 +1009,7 @@ function renderLobby(): void {
     </section>
     <section class="lobby-right">
       <h2>Players <span class="muted">${family ? players.filter((p) => p.listed).length : `${players.length}/${MAX_PLAYERS}`}</span>${resting.length ? ` <span class="aud">Sitting out: ${esc(resting.map((p) => p.name).join(', '))}</span>` : ''}${aud.length ? ` <span class="aud">+ ${aud.length} in the audience</span>` : ''}
-        ${family ? `<span class="bot-ctl"><button class="btn small" data-act="people">👥 People</button><button class="btn small ${countedAll(night.games.map((g) => g.id)) ? 'primary' : ''}" data-act="order" ${night.games.length ? '' : 'disabled title="Play a game first"'}>🎁 Picking order</button></span>` : `<span class="bot-ctl"><button class="btn small" data-act="addBot" ${players.length >= BOT_SEATS ? 'disabled' : ''}>🤖 Add bot</button>${nBots ? '<button class="btn small" data-act="removeBot">Remove bot</button>' : ''}</span>`}</h2>
+        ${family ? `<span class="bot-ctl"><button class="btn small" data-act="people">👥 People</button><button class="btn small" data-act="draft">🧢 ${night.draft?.done ? 'Teams' : 'Draft teams'}</button><button class="btn small ${countedAll(night.games.map((g) => g.id)) ? 'primary' : ''}" data-act="order" ${night.games.length ? '' : 'disabled title="Play a game first"'}>🎁 Picking order</button></span>` : `<span class="bot-ctl"><button class="btn small" data-act="addBot" ${players.length >= BOT_SEATS ? 'disabled' : ''}>🤖 Add bot</button>${nBots ? '<button class="btn small" data-act="removeBot">Remove bot</button>' : ''}</span>`}</h2>
       <div class="slots ${players.length > 8 ? 'many' : ''}" style="--wide:${wide}">${slots}</div>
       <h2>Pick a game ${canRehearse(older, picked.logic.id) ? `<button class="switch" role="switch" aria-checked="${rehearsing()}" data-act="rehearse">Play-test with 5–6<i></i></button>` : ''}<button class="switch" role="switch" aria-checked="${older}" data-act="older">Show more games<i></i></button></h2>
       <div class="gcards">${cards}</div>
@@ -902,11 +1022,33 @@ function renderLobby(): void {
   main.querySelectorAll<HTMLButtonElement>('[data-game]').forEach((b) => b.addEventListener('click', () => doAction({ act: 'pick', gameId: b.dataset.game! })));
   main.querySelector('[data-act=start]')?.addEventListener('click', () => doAction({ act: 'start' }));
   main.querySelector('[data-act=people]')?.addEventListener('click', () => openPeople());
+  main.querySelector('[data-act=draft]')?.addEventListener('click', () => doAction({ act: 'draft', op: 'open' }));
   main.querySelector('[data-act=order]')?.addEventListener('click', () => doAction({ act: 'order', on: true }));
   main.querySelector('[data-act=older]')?.addEventListener('click', () => doAction({ act: 'older', on: !older }));
   main.querySelector('[data-act=rehearse]')?.addEventListener('click', () => doAction({ act: 'rehearse', on: !rehearsing() }));
   main.querySelector('[data-act=addBot]')?.addEventListener('click', () => doAction({ act: 'addBot' }));
   main.querySelector('[data-act=removeBot]')?.addEventListener('click', () => doAction({ act: 'removeBot' }));
+  footer.innerHTML = '';
+}
+
+/** Captains pick on their phones, and anybody at the laptop can click a name for them. */
+function renderDraft(): void {
+  const d = room.pub.draft!;
+  const n = d.log.length;
+  main.innerHTML = draftScreen(d, room.pub.players);
+  main.querySelectorAll<HTMLElement>('[data-pick]').forEach((b) => b.addEventListener('click', () => draftPick(b.dataset.pick!, n)));
+  main.querySelectorAll<HTMLButtonElement>('[data-op]').forEach((b) =>
+    b.addEventListener('click', () => {
+      const op = b.dataset.op!;
+      if (op === 'names') return openCaptains();
+      if (op === 'restart' && !b.dataset.armed) {
+        b.dataset.armed = '1';
+        b.textContent = 'Sure? Click again';
+        return;
+      }
+      doDraft(op, (t) => showToast(t));
+    }),
+  );
   footer.innerHTML = '';
 }
 
@@ -937,7 +1079,7 @@ function renderOrder(): void {
 let personOpen: string | null = null;
 function openPeople(): void {
   const have = !!room.pub.family;
-  const teams = openGame()?.tools.teams(game!.state) ?? null;
+  const teams = teamsNow();
   const extra = (p: Player) => (p.vip ? '' : `<span class="pp-fix"><button class="btn small" data-pts="-50" data-key="${p.key}">−50</button><b>${p.score}</b><button class="btn small" data-pts="50" data-key="${p.key}">+50</button></span>`);
   modal.innerHTML = `<div class="sheet people-sheet">
     <h2>People${teams ? ' and teams' : ''}</h2>
@@ -1196,6 +1338,8 @@ function phoneGuard(): Promise<void> {
   });
 }
 
+const linkNews = (): string => `${night.people.length} names are on the list${night.draft ? `, with ${night.draft.crews.length} captains` : ''}. They stay on this laptop.`;
+
 // ---- Boot ----------------------------------------------------------------------------------
 async function boot(): Promise<void> {
   await phoneGuard();
@@ -1245,12 +1389,12 @@ async function boot(): Promise<void> {
 
   applyFamily();
   preloadIntro();
-  if (fromLink) showToast(`${night.people.length} names are on the list. They stay on this laptop.`, 6000);
+  if (fromLink) showToast(linkNews(), 6000);
   window.addEventListener('hashchange', () => {
     if (!namesFromLink()) return;
     applyFamily();
     broadcast();
-    showToast(`${night.people.length} names are on the list.`, 6000);
+    showToast(linkNews(), 6000);
   });
 
   transport.on(onMessage);
