@@ -195,6 +195,8 @@ export interface PadPeek {
   text?: string;
   /** A choice with an empty id only closes the screen. */
   choices: PadButton[];
+  /** An on/off button above the choices. When it's on, the choice's id is sent with this one's added to the end. */
+  extra?: { id: string; label: string; on: string };
 }
 
 /** What the host's phone shows. Plain text throughout: the shell escapes it. */
