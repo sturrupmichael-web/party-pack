@@ -94,7 +94,7 @@ const hostView: GameViews['host'] = {
           <li>Right scores points. Wrong is a <b>lump of coal</b>, and two lumps put you out of the question.</li>
           <li>The last question is worth <b>double</b>, and whoever is behind goes first.</li>
         </ol>
-        <p class="muted su-note">The answers and points are made up for game night. No real survey was harmed.</p>
+        <p class="muted su-note">Questions marked 📺 were asked on the real show, with its own points. We made up the rest.</p>
       </div>`;
       return;
     }
@@ -119,8 +119,8 @@ const hostView: GameViews['host'] = {
     el.innerHTML = `<div class="su-tv su-screen">
       <div class="su-side" data-team="0"></div>
       <div class="su-mid">
-        <div class="kicker">${p.last ? '<b class="su-last">Last question · double points</b>' : `Question ${p.round + 1}`}</div>
-        <h1 class="su-q">${esc(p.question)}</h1>
+        <div class="kicker">${p.last ? '<b class="su-last">Last question · double points</b>' : `Question ${p.round + 1}`}${p.aired ? ` · <b class="su-aired">📺 Asked on the real show, season ${p.aired}</b>` : ''}</div>
+        <h1 class="su-q ${p.question.length > 70 ? 'long' : ''}">${esc(p.question)}</h1>
         <div class="su-mantel">${Array.from({ length: 17 }, (_, i) => `<i style="--n:${i}"></i>`).join('')}</div>
         <div class="su-socks"></div>
         <div class="su-status"></div>

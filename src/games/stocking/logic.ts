@@ -11,7 +11,9 @@
  * the last: the first to start after LAST_CALL_MS. It's worth double, and the
  * team that's behind guesses first.
  *
- * The answers and points are made up (content.json), and the TV says so.
+ * Some questions really aired on Family Feud, with the show's own points, and
+ * every other question is one of those. The rest are made up. The TV says which
+ * is which (content.json).
  */
 import type { GameCtx, GameLogic, Seat, TimerInfo } from '../../core/game';
 import { inputDeadline } from '../../core/game';
@@ -27,14 +29,17 @@ export interface Question {
   id: string;
   q: string;
   talk: string;
+  /** The season of the TV show that asked this one. The rest are our own. */
+  aired: number | null;
   points: number[];
   answers: Answer[];
 }
 
-export const QUESTIONS: Question[] = content.questions.map((x) => ({
+export const QUESTIONS: Question[] = (content.questions as Array<{ id: string; aired?: number; q: string; talk: string; p: number[]; a: string[][] }>).map((x) => ({
   id: x.id,
   q: x.q,
   talk: x.talk,
+  aired: x.aired ?? null,
   points: x.p,
   answers: x.a.map(([text, ...also]) => ({ text, also })),
 }));
@@ -101,10 +106,18 @@ function loadSeen(): string[] {
   }
 }
 
-/** Questions this TV hasn't asked come first, then the ones it asked longest ago. */
+/**
+ * Questions this TV hasn't asked come first, then the ones it asked longest ago.
+ * Ones from the show and our own take turns until either runs out.
+ */
 function orderQuestions(rand: () => number): string[] {
   const seen = loadSeen();
-  return [...shuffle(QUESTIONS.map((q) => q.id).filter((id) => !seen.includes(id)), rand), ...seen];
+  const fresh = shuffle(QUESTIONS.filter((q) => !seen.includes(q.id)), rand);
+  const aired = fresh.filter((q) => q.aired !== null);
+  const ours = fresh.filter((q) => q.aired === null);
+  const order: Question[] = [];
+  for (let i = 0; i < Math.max(aired.length, ours.length); i++) order.push(...aired.slice(i, i + 1), ...ours.slice(i, i + 1));
+  return [...order.map((q) => q.id), ...seen];
 }
 
 function markSeen(id: string): void {
@@ -288,6 +301,7 @@ export const stockingLogic: GameLogic<StockingState> = {
       teams: s.teams,
       scores: s.scores,
       question: q?.q ?? null,
+      aired: q?.aired ?? null,
       talk: all ? q!.talk : null,
       board: q ? q.answers.map((a, i) => (s.shown[i] || all ? { text: a.text, value: valueOf(s, i), by: s.by[i] } : null)) : [],
       coal: s.coal,
