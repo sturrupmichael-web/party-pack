@@ -34,7 +34,8 @@ export interface GameCtx {
 
 export interface Who {
   key: string;
-  role: 'player' | 'audience';
+  /** 'host' runs a hosted game from their phone and doesn't play (core/hosted.ts). */
+  role: 'player' | 'audience' | 'host';
 }
 
 /** Put this on a public state to show the shell's countdown. Times are host clock. */
@@ -56,9 +57,9 @@ export interface HostTools<S> {
   step: number;
   /** Change a score. The game keeps it from going below zero. */
   adjust(s: S, id: string, by: number): void;
-  /** Rulings the host can make right now. */
+  /** Rulings to offer on the laptop right now. Never put an answer in a label. */
   actions?(s: S, ctx: GameCtx): HostAction[];
-  /** Make one of them. Return true if the state changed. */
+  /** Make one of them, or any other from the host's phone. Return true if the state changed. */
   act?(s: S, id: string, ctx: GameCtx): boolean;
 }
 
@@ -71,6 +72,8 @@ export interface GameLogic<S = any> {
   maxPlayers: number;
   /** Replaces "3–8 players" in the picker, for games not played one phone each. */
   needs?: string;
+  /** Run from the VIP's phone: they see the answers, judge them and move the game on, and don't play. */
+  hosted?: boolean;
   /** The game ends on its own scoreboard, so the shell's results screen is skipped. */
   ownScoreboard?: boolean;
   setup(players: Seat[], ctx: GameCtx): S;
@@ -162,7 +165,45 @@ export interface View<C> {
   update?(el: HTMLElement, c: C): void;
 }
 
+/** A button on the host's phone. `id` goes to HostTools.act. */
+export interface PadButton {
+  id: string;
+  label: string;
+  /** A second, quieter line. */
+  sub?: string;
+  tone?: 'good' | 'bad' | 'on';
+  /** A team's colour. */
+  color?: string;
+  disabled?: boolean;
+}
+
+/** What the host's phone shows. Plain text throughout: the shell escapes it. */
+export interface Pad {
+  title: string;
+  /** Read this out loud. */
+  say?: string;
+  /** For the host's eyes only. */
+  secret?: { text: string; note?: string | null };
+  /** What to do now. */
+  tip?: string;
+  groups?: Array<{ title?: string; cols: number; small?: boolean; buttons: PadButton[] }>;
+  /** Label for the button that moves on. Left out when a ruling has to come first. */
+  next?: string;
+  nextOff?: boolean;
+  /** What "Undo" would take back. */
+  undo?: string | null;
+}
+
+export interface PadCtx {
+  pub: any;
+  /** privateState for role 'host'. */
+  priv: any;
+  players: import('./room').Player[];
+}
+
 export interface GameViews {
+  /** The host's phone, in a hosted game. */
+  pad?(c: PadCtx): Pad;
   host: View<HostViewCtx>;
   phone: View<PhoneViewCtx>;
   /** How a phone shared by several players plays this game. Without it, names added to a phone sit the game out. */

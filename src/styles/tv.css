@@ -750,3 +750,7 @@ body.tv { overflow: hidden; background: radial-gradient(ellipse at 50% 0%, #2a1d
 .sb-guess { width: 64px; font-size: 20px; font-weight: 900; text-align: center; color: #6b6590; }
 .sb-lockrow .lock-chip:not(:has(svg)) { padding-left: 24px; }
 .sb-faces { flex-wrap: wrap; }
+
+/* Announcing the teams before a hosted game: names only, as big as they'll go. */
+.meet .mj-score, .meet .su-score { display: none; }
+.meet .mj-intro, .meet .su-intro { zoom: 1.4; margin-top: 24px; }

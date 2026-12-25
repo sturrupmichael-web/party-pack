@@ -1,8 +1,8 @@
 /**
- * Does what somebody typed count as one of the answers on the board? People
- * type fast and word things their own way, so this is generous: it ignores
- * filler words, plurals and -ing/-ed endings, forgives small typos, and lets
- * a longer sentence count when it contains an accepted wording.
+ * Do these words count as one of the answers? The games leave that to the host
+ * now; this checks the questions themselves, so no wording sits under two
+ * answers and no clue gives its own answer away. It ignores filler words,
+ * plurals and -ing/-ed endings, and forgives small typos.
  */
 export interface Answer {
   /** What the TV shows. */

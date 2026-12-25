@@ -60,6 +60,8 @@ export interface RoomPublic {
   gameId: string | null;
   /** Id of this run of the game; phone inputs must carry it. */
   inst: string | null;
+  /** Whoever is hosting the running game from their phone, if it has a host. They don't play. */
+  mc?: string | null;
   /** Last finished game (phase 'results'). */
   result: GameResult | null;
   /** Games played so far this room, oldest first. */
@@ -194,6 +196,14 @@ export function ensureVip(r: HostRoom): void {
   if (players.some((p) => p.vip)) return;
   const first = players.slice().sort((a, b) => a.joinedAt - b.joinedAt)[0];
   if (first) first.vip = true;
+}
+
+/** Hand the crown, and with it the host's phone, to someone else with their own phone. */
+export function makeVip(r: HostRoom, key: string): boolean {
+  const p = playerByKey(r, key);
+  if (!p || p.role !== 'player' || p.bot || p.phone || r.pub.phase !== 'lobby') return false;
+  for (const q of r.pub.players) q.vip = q === p;
+  return true;
 }
 
 export function isVip(r: HostRoom, pid: string): boolean {

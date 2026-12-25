@@ -22,6 +22,7 @@ import { clock } from '../ui/components';
 import { el, esc, store } from '../ui/dom';
 import { dressUp, isChristmas, packName } from '../ui/festive';
 import { BUILD } from '../core/build';
+import { hostPad } from './pad';
 import { sharedPhone } from './shared';
 
 /**
@@ -174,6 +175,7 @@ function play(room: string, myName: string): void {
   let current: { key: string; view: View<PhoneViewCtx> | null } | null = null;
   let closed = false;
   const shared = sharedPhone(body);
+  const pad = hostPad(body);
   /** The screen for adding names to this phone is open. */
   let naming = false;
 
@@ -226,8 +228,11 @@ function play(room: string, myName: string): void {
     const rank = standings(r.players).find((x) => x.p.key === me!.key);
     /** Everyone playing on this phone. */
     const crew = onPhone(r.players, me.key);
-    if (crew.length > 1) top.innerHTML = `<span class="crew">${crew.map((p) => avatar(p.look, 30, p.name)).join('')}</span>${me.vip ? '<span class="vip">👑 VIP</span>' : ''}<span class="score">${crew.length} on this phone</span>`;
-    else top.innerHTML = `${avatar(me.look, 36)}<b class="nm" style="color:${color(me.look)}">${esc(me.name)}</b>${me.vip ? '<span class="vip">👑 VIP</span>' : ''}${me.role === 'audience' ? '<span class="aud">Audience</span>' : ''}<span class="score">${me.role === 'player' ? `${me.score} pts${rank ? ` · #${rank.place}` : ''}` : ''}</span>`;
+    /** This phone runs the game that's on, or the one picked, instead of playing it. */
+    const hosting = r.phase === 'game' ? r.mc === me.key : me.vip && !!gameById(r.picked)?.logic.hosted;
+    const crown = hosting ? '<span class="vip">🎤 Host</span>' : me.vip ? '<span class="vip">👑 VIP</span>' : '';
+    if (crew.length > 1) top.innerHTML = `<span class="crew">${crew.map((p) => avatar(p.look, 30, p.name)).join('')}</span>${crown}<span class="score">${crew.length} on this phone</span>`;
+    else top.innerHTML = `${avatar(me.look, 36)}<b class="nm" style="color:${color(me.look)}">${esc(me.name)}</b>${crown}${me.role === 'audience' ? '<span class="aud">Audience</span>' : ''}<span class="score">${me.role === 'player' && !hosting ? `${me.score} pts${rank ? ` · #${rank.place}` : ''}` : ''}</span>`;
     root.style.setProperty('--me', color(me.look));
 
     // VIP controls during a game.
@@ -235,8 +240,8 @@ function play(room: string, myName: string): void {
       vipBar.classList.remove('hidden');
       if (!vipBar.dataset.ready) {
         vipBar.dataset.ready = '1';
-        vipBar.innerHTML = `<button class="btn small" data-v="skip">Skip ⏭</button><button class="btn small" data-v="menu">Menu</button>`;
-        vipBar.querySelector('[data-v=skip]')!.addEventListener('click', () => vip({ act: 'skip' }));
+        vipBar.innerHTML = `${r.mc ? '' : '<button class="btn small" data-v="skip">Skip ⏭</button>'}<button class="btn small" data-v="menu">Menu</button>`;
+        vipBar.querySelector('[data-v=skip]')?.addEventListener('click', () => vip({ act: 'skip' }));
         const menu = vipBar.querySelector<HTMLButtonElement>('[data-v=menu]')!;
         menu.addEventListener('click', () => {
           if (menu.dataset.armed === '1') {
@@ -263,6 +268,10 @@ function play(room: string, myName: string): void {
       const g = st.game as any;
       if (!mod?.views || !g) return mountScreen('wait', lookAtTv());
       timer(g.timer ?? null);
+      if (me.key === r.mc && mod.views.pad) {
+        current = null;
+        return pad.render({ mod, inst: r.inst!, pub: g, priv: st.priv[me.key], players: r.players, send: (data) => say('input', { inst: r.inst!, data }) });
+      }
       if (crew.length > 1 && mod.views.share) {
         current = null;
         const send = (data: unknown, as: string[]) => say('input', { inst: r.inst!, data, as });
@@ -281,6 +290,7 @@ function play(room: string, myName: string): void {
     }
     timer(null);
     shared.reset();
+    pad.reset();
     if (r.phase === 'results') {
       const got = Math.round(r.result?.points[me.key] ?? 0);
       const key = `results:${r.played.length}:${me.vip}:${me.role}`;
@@ -310,7 +320,7 @@ function play(room: string, myName: string): void {
       const picked = gameById(r.picked);
       return mountScreen(
         `lobby:${!!r.settings.older}:${r.picked}:${vipP?.key}:${me.look}:${crewKey}`,
-        `<div class="screen center">${avatar(me.look, 140)}<h1 class="big">You're in!</h1><p class="muted">${vipP ? `Waiting for ${esc(vipP.name)} (VIP) to start${picked ? ` <b>${esc(picked.logic.title)}</b>` : ''}.` : 'Waiting for the game to start.'}</p>${addBtn}<button class="link" data-leave>Leave room</button></div>`,
+        `<div class="screen center">${avatar(me.look, 140)}<h1 class="big">You're in!</h1><p class="muted">${vipP ? `Waiting for ${esc(vipP.name)} to start${picked ? ` <b>${esc(picked.logic.title)}</b>` : ''}.` : 'Waiting for the game to start.'}</p>${addBtn}<button class="link" data-leave>Leave room</button></div>`,
         (b) => {
           wireNames(b);
           b.querySelector('[data-leave]')?.addEventListener('click', () => {
@@ -327,7 +337,7 @@ function play(room: string, myName: string): void {
     const nBots = seatedP.filter((p) => p.bot).length;
     const picked = gameById(r.picked) ?? GAMES[0];
     const playing = seatsFor(picked, seatedP).length;
-    const need = picked.available && playing < picked.logic.minPlayers ? `Needs ${picked.logic.minPlayers}+ players${!canShare(picked) && seatedP.some((p) => p.phone) ? ', one phone each' : nBots && !picked.logic.bot ? ' (no bots)' : ''}` : '';
+    const need = picked.available && playing < picked.logic.minPlayers ? `Needs ${picked.logic.minPlayers}+ players${picked.logic.hosted ? ' and you' : !canShare(picked) && seatedP.some((p) => p.phone) ? ', one phone each' : nBots && !picked.logic.bot ? ' (no bots)' : ''}` : '';
     const older = !!r.settings.older;
     const rehearse = !!r.settings.rehearse;
     mountScreen(
@@ -340,7 +350,7 @@ function play(room: string, myName: string): void {
         <div class="glist">${pickerGames(older).filter((g) => g.available).map(
           (g) => `<button class="gbtn ${g.logic.id === r.picked ? 'on' : ''}" data-g="${g.logic.id}" ${g.available ? '' : 'disabled'} style="--ac:${g.accent}"><span>${g.icon}</span>${g.isNew ? '<i class="new">NEW</i>' : ''}<b>${esc(g.logic.title)}${g.logic.bot ? ' <i class="botok">🤖</i>' : ''}</b><small>${g.available ? esc(g.logic.tagline) : 'Coming soon'}</small></button>`,
         ).join('')}</div>
-        <button class="btn primary huge" data-start ${need || !picked.available ? 'disabled' : ''}>${need || `Start ${esc(picked.logic.title)}`}</button>
+        <button class="btn primary huge" data-start ${need || !picked.available ? 'disabled' : ''}>${need || `${picked.logic.hosted ? 'Host' : 'Start'} ${esc(picked.logic.title)}`}</button>
       </div>`,
       (b) => {
         wireNames(b);
