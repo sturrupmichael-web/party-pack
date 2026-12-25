@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { COAL_MAX, LAST_CALL_MS, MAX_RACES, QUESTIONS, SCORE_SCALE, WIN_BONUS, question, stockingLogic as S } from '../src/games/stocking/logic';
+import { describe, expect, it, vi } from 'vitest';
+import content from '../src/games/stocking/content.json';
+import { COAL_MAX, IN_PLAY, LAST_CALL_MS, MAX_RACES, QUESTIONS, SCORE_SCALE, WIN_BONUS, question, stockingLogic as S } from '../src/games/stocking/logic';
 import { findAnswer } from './match';
 import { hostTable } from './hosted';
 
@@ -44,6 +45,19 @@ describe('Christmas Family Feud questions', () => {
       });
     }
     expect(wrong).toEqual([]);
+  });
+
+  it('only come up if approved, and seen ones still come round again', () => {
+    const approved = content.approved as number[];
+    if (approved.length) expect(IN_PLAY.map((q) => q.id).sort()).toEqual(approved.map((n) => `aired-${n}`).sort());
+    const all = IN_PLAY.map((q) => q.id).sort();
+    expect([...game().s.questions].sort()).toEqual(all);
+    // A TV that has already asked every question.
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(QUESTIONS.map((q) => q.id)), setItem: () => {}, removeItem: () => {} });
+    expect([...game().s.questions].sort()).toEqual(all);
+    // Michael's rule: a random order every time, even once they've all been asked.
+    expect(hostTable(S, 6, 1).s.questions).not.toEqual(hostTable(S, 6, 2).s.questions);
+    vi.unstubAllGlobals();
   });
 
   it('say on the TV which season of the show asked them', () => {
