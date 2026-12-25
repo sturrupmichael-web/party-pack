@@ -231,7 +231,9 @@ export interface GameModule {
   accent: string;
   icon: string;
   available: boolean;
-  /** Goes to the top of the picker with a NEW label. Remove once it's old news. */
+  /** Always in the picker. Games without it stay hidden until "Show more games" is switched on. */
+  featured?: boolean;
+  /** NEW label, and listed ahead of the older games. Remove once it's old news. */
   isNew?: boolean;
   /** Christmas look: a dark green or dark red page with lights and snow (styles/festive.css). */
   festive?: 'pine' | 'berry';

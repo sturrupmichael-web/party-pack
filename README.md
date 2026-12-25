@@ -1,6 +1,6 @@
 # Game Night Pack
 
-(Shown as "Christmas Family Game Night", with a Christmas main page, while the older games are switched off. See `src/ui/festive.ts`.)
+(Shown as "Christmas Family Game Night", with a Christmas main page, while "Show more games" is switched off. See `src/ui/festive.ts`.)
 
 A party pack for game night. A laptop on the TV hosts, and up to 16 players (plus an audience) join on
 their phones and play. The games borrow familiar tabletop *mechanics*, but every name, rule wording, word
@@ -61,7 +61,7 @@ Served at **https://michaelsturrup.com/party-pack/**:
   work too: for anything secret it says who to pass the phone to, and covers the screen in between. The TV has the same Next
   button along the bottom, with ± Scores, and never shows an answer early. Fifteen people work best as three phones with five
   names each, plus the host's. To write one: `hosted: true` in the logic, and `pad` in the views (`src/core/hosted.ts`).
-- **Play-test with 5–6** (next to "Show older games", so only while the pack is in its Christmas look): five or six people play
+- **Play-test with 5–6** (next to "Show more games", while the pack is in its Christmas look or a Christmas game is picked): five or six people play
   by the big group's rules, as a rehearsal. Teams and turns match a game with fifteen. It changes Odd One In,
   Same Brain and Pictionary; the other four new games have the same rules at any size. With nine or more it makes no difference.
 - **Settings (⚙ on the TV)**: timers (Normal / Relaxed / No timer), profanity filter, sound, kick a player,
@@ -97,7 +97,8 @@ src/core/room.ts       Players, VIP, audience, rejoin, kick, scores (pure, unit 
 src/core/game.ts       The game interface, timer presets
 src/core/share.ts       Shared phones: who's on which, dealing teams around them, extra time (unit tested)
 src/core/profanity.ts  The name/answer filter
-src/games/index.ts     The game list (picker order; `isNew: true` puts a game on top with a NEW label, and games without it stay hidden until "Show older games" is switched on;
+src/games/index.ts     The game list (picker order; `featured: true` keeps a game listed, and games without it stay hidden until "Show more games" is switched on;
+                         `isNew: true` adds a NEW label and lists it ahead of the older games;
                          `festive: 'pine' | 'berry'` gives it the Christmas look in src/styles/festive.css; drop the flag to undress it)
 src/games/<game>/      logic.ts (pure state machine), views.ts (TV + phone), content.json
 src/host/main.ts       The TV shell: lobby, picker, settings, results, timer ring

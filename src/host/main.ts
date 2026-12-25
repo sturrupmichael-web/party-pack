@@ -45,7 +45,7 @@ import { trackPresence } from '../net/presence';
 import { type Transport, createTransport, hasSupabase } from '../net/transport';
 import { avatar, color } from '../ui/avatars';
 import { el, esc, fitStage, store } from '../ui/dom';
-import { dressUp, isChristmas, packName } from '../ui/festive';
+import { canRehearse, dressUp, packName } from '../ui/festive';
 import { Sfx } from '../ui/sfx';
 import { clock } from '../ui/components';
 
@@ -173,7 +173,7 @@ function ctx(): GameCtx {
 }
 
 /** The play-test switch is on, and it's on show. */
-const rehearsing = (): boolean => !!room.pub.settings.rehearse && isChristmas(room.pub.settings.older);
+const rehearsing = (): boolean => !!room.pub.settings.rehearse && canRehearse(room.pub.settings.older, room.pub.picked);
 
 function whoOf(p: Player): Who {
   return { key: p.key, role: p.key === room.pub.mc ? 'host' : p.role };
@@ -590,7 +590,7 @@ function renderLobby(): void {
       <h2>Players <span class="muted">${players.length}/${MAX_PLAYERS}</span>${aud.length ? ` <span class="aud">+ ${aud.length} in the audience</span>` : ''}
         <span class="bot-ctl"><button class="btn small" data-act="addBot" ${players.length >= BOT_SEATS ? 'disabled' : ''}>🤖 Add bot</button>${nBots ? '<button class="btn small" data-act="removeBot">Remove bot</button>' : ''}</span></h2>
       <div class="slots ${players.length > 8 ? 'many' : ''}">${slots}</div>
-      <h2>Pick a game ${isChristmas(older) ? `<button class="switch" role="switch" aria-checked="${rehearsing()}" data-act="rehearse">Play-test with 5–6<i></i></button>` : ''}<button class="switch" role="switch" aria-checked="${older}" data-act="older">Show older games<i></i></button></h2>
+      <h2>Pick a game ${canRehearse(older, picked.logic.id) ? `<button class="switch" role="switch" aria-checked="${rehearsing()}" data-act="rehearse">Play-test with 5–6<i></i></button>` : ''}<button class="switch" role="switch" aria-checked="${older}" data-act="older">Show more games<i></i></button></h2>
       <div class="gcards">${cards}</div>
       <div class="lobby-go">
         <span class="muted">${vip ? `<b style="color:${color(vip.look)}">${picked.logic.hosted ? '🎤' : '👑'} ${esc(vip.name)}</b> ${picked.logic.hosted ? 'is the host. They run the game' : 'picks and starts'} on their phone, or use <kbd>←</kbd> <kbd>→</kbd> and <kbd>Enter</kbd>` : 'The first player to join is the VIP and runs the show.'}</span>

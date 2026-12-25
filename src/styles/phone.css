@@ -340,7 +340,7 @@ h2 { margin: .2em 0; }
 .names-tip { font-size: .85em; }
 .names .btn, .names-add { flex: none; }
 
-/* The switch that shows the older games. */
+/* The switch that shows the rest of the games. */
 .vip-menu .switch { flex: none; justify-content: space-between; }
 @media (max-height: 760px) { .vip-menu:has(.glist > :nth-child(17)) .switch { padding: 0; font-size: 14px; } }
 /* Short phones, new games only: keep long names clear of the NEW strip. */
@@ -380,3 +380,17 @@ h2 { margin: .2em 0; }
 .game-box:has(.pad-cover) { position: relative; }
 .pad-cover { position: absolute; inset: 0; z-index: 2; background: var(--bg); }
 .pad-ask { margin: 0; font-size: 1.5em; line-height: 1.25; font-weight: 900; }
+
+/* Only a few games listed: one full-width row each, tagline included. */
+.glist:not(:has(> :nth-child(5))) { flex: 1 0 auto; grid-template-columns: 1fr; grid-auto-rows: auto; }
+.glist:not(:has(> :nth-child(5))) .gbtn { grid-template-columns: 44px 1fr; grid-template-rows: auto auto; justify-items: start; text-align: left; column-gap: 12px; padding: 12px 30px 12px 14px; }
+.glist:not(:has(> :nth-child(5))) .gbtn > span { grid-row: span 2; font-size: 30px; }
+.glist:not(:has(> :nth-child(5))) .gbtn b { font-size: 1.05em; }
+.glist:not(:has(> :nth-child(5))) .gbtn small { display: block; }
+@media (max-height: 620px) {
+  .glist:not(:has(> :nth-child(5))) { gap: 6px; }
+  .glist:not(:has(> :nth-child(5))) .gbtn { grid-template-rows: auto; padding-top: 4px; padding-bottom: 4px; }
+  .glist:not(:has(> :nth-child(5))) .gbtn > span { grid-row: auto; font-size: 22px; }
+  .glist:not(:has(> :nth-child(5))) .gbtn b { font-size: 15px; }
+  .glist:not(:has(> :nth-child(5))) .gbtn small { display: none; }
+}
