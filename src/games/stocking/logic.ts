@@ -46,6 +46,10 @@ export const QUESTIONS: Question[] = (content.questions as Array<{ id: string; a
   answers: x.a.map(([text, ...also]) => ({ text, also })),
 }));
 
+/** The question numbers in content.json's `approved` list. Only these come up; with none listed, they all do. */
+const APPROVED = content.approved as number[];
+export const IN_PLAY: Question[] = APPROVED.length ? QUESTIONS.filter((q) => APPROVED.includes(Number(q.id.replace('aired-', '')))) : QUESTIONS;
+
 export const TEAM_NAMES = ['Naughty', 'Nice', 'Jolly'] as const;
 const MAX_TEAMS = TEAM_NAMES.length;
 /** Lumps of coal that end a team's go at the stockings. */
@@ -152,8 +156,9 @@ function loadSeen(): string[] {
 
 /** Questions this TV hasn't asked come first, then the ones it asked longest ago. */
 function orderQuestions(rand: () => number): string[] {
-  const seen = loadSeen();
-  const fresh = QUESTIONS.map((q) => q.id).filter((id) => !seen.includes(id));
+  const ids = IN_PLAY.map((q) => q.id);
+  const seen = loadSeen().filter((id) => ids.includes(id));
+  const fresh = ids.filter((id) => !seen.includes(id));
   return [...shuffle(fresh, rand), ...seen];
 }
 
