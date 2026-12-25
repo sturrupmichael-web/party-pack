@@ -3,6 +3,7 @@
  * scoreboard. Pure functions over plain JSON so the host can save the whole
  * thing to localStorage and the rules can be unit tested without a browser.
  */
+import type { Draft } from './draft';
 import { censor } from './profanity';
 
 /** One look (icon and colour) each, so everyone can be told apart. */
@@ -75,6 +76,10 @@ export interface RoomPublic {
   family?: boolean;
   /** The picking order, while it's on the TV: player keys, first to pick first. */
   order?: string[] | null;
+  /** The captains and their teams (core/draft.ts), once there are captains. */
+  draft?: Draft | null;
+  /** The draft is on the TV. */
+  drafting?: boolean;
   /** The host is being introduced on the TV before the first game (ui/intro.ts). */
   intro?: boolean;
   /** Goes up when somebody joins, leaves or changes team mid-game, so phones redraw. */

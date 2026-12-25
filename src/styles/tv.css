@@ -777,3 +777,28 @@ body.tv { overflow: hidden; background: radial-gradient(ellipse at 50% 0%, #2a1d
 .has-pic .hi-pic { opacity: 1; animation: hi-rise .8s cubic-bezier(.2, .9, .3, 1.15) both; }
 .has-pic::before { content: ''; position: absolute; right: -60px; bottom: -190px; width: 1300px; height: 1160px; background: radial-gradient(closest-side, #ffd87766, transparent); }
 @keyframes hi-rise { from { opacity: 0; transform: translateY(160px); } }
+
+/* Captains picking teams. */
+.draft { width: 100%; text-align: center; }
+.draft .title-l { margin: 4px 0 18px; }
+.df-teams { display: flex; justify-content: center; gap: 28px; }
+.df-team { flex: 1 1 0; min-width: 0; max-width: 580px; padding: 14px 24px 18px; border: 5px solid var(--line); border-top: 14px solid var(--tc); border-radius: 26px; background: var(--bg2); transition: border-color .2s, box-shadow .2s; }
+.df-team.on { border-color: var(--tc); box-shadow: 0 0 44px color-mix(in srgb, var(--tc) 50%, transparent); }
+.df-team h2 { margin: 0 0 8px; font-size: 42px; line-height: 1.15; color: var(--tc); overflow-wrap: anywhere; }
+.df-team ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.df-team li { display: flex; align-items: center; gap: 14px; height: 62px; padding: 0 14px 0 4px; border-radius: 99px; background: var(--panel); font-size: 32px; font-weight: 700; }
+.df-team li span { flex: 1; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.df-team li i { font-style: normal; font-size: 20px; color: var(--muted); }
+.df-team li.open { background: none; border: 3px dashed var(--line); }
+.df-team li.fresh { animation: pop .45s both; box-shadow: 0 0 0 4px var(--tc); }
+.df-pool { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 14px; margin-top: 22px; }
+.df-pool button { display: flex; align-items: center; gap: 10px; padding: 5px 20px 5px 6px; border: 3px solid var(--pc); border-radius: 99px; background: var(--bg2); color: var(--ink); font: inherit; font-size: 28px; cursor: pointer; }
+.df-ready { margin: 26px 0 0; font-size: 34px; }
+.df-foot { display: flex; align-items: center; gap: 14px; margin-top: 20px; font-size: 24px; }
+.df-foot p { flex: 1; margin: 0; text-align: left; }
+.df-row { display: grid; grid-template-columns: 1fr 1.4fr; gap: 16px; margin-top: 14px; }
+.df-row select, .df-row input { min-width: 0; padding: 12px 16px; border: 3px solid var(--line); border-radius: 14px; background: var(--bg); color: var(--ink); font: inherit; }
+.df-warn:empty { display: none; }
+.su-team h2.named { font-size: 25px; min-height: 53px; }
+.su-team h2.named span { min-width: 0; overflow-wrap: anywhere; line-height: 1.1; }
+.su-intro .su-team h2.named { font-size: 32px; }

@@ -14,6 +14,7 @@
  * to send up an artist. Only their own team may guess until the host opens it to
  * steals. The points go to the team that gets it.
  */
+import { draftedTeams } from '../../core/draft';
 import type { GameCtx, GameLogic, Seat, TimerInfo } from '../../core/game';
 import { inputDeadline } from '../../core/game';
 import { type Undo, remember, takeBack } from '../../core/hosted';
@@ -70,6 +71,8 @@ export interface PosterState {
   rehearse: boolean;
   /** Indexes into seats, in drawing order. Null when it's everyone for themselves. */
   teams: number[][] | null;
+  /** The names of the teams the captains drafted, if they did. */
+  crews: string[] | null;
   /** Indexes into seats of whoever is in the game right now. Seats themselves are never taken out. */
   here: number[];
   /** Whose turn it is to draw. */
@@ -115,8 +118,9 @@ const keysOf = (s: PosterState, seats: number[]): string[] => seats.map((i) => s
 const drawTeam = (s: PosterState): number | null => (s.teams ? s.turn % s.teams.length : null);
 /** Whoever takes turns: the teams, or everyone. */
 const lapOf = (s: PosterState): number => s.teams?.length ?? s.here.length;
+const teamName = (s: PosterState, t: number): string => s.crews?.[t] ?? CREW_NAMES[t];
 /** Few enough to play either way, and enough for teams. */
-const canChoose = (s: PosterState): boolean => s.here.length <= MAX_SOLO && s.here.length >= MIN_TEAM_PLAYERS;
+const canChoose = (s: PosterState): boolean => !s.crews && s.here.length <= MAX_SOLO && s.here.length >= MIN_TEAM_PLAYERS;
 const byTeams = (s: PosterState): boolean => s.here.length > MAX_SOLO || (canChoose(s) && (s.wantTeams ?? (s.rehearse || s.here.length >= CROWD)));
 
 /** Each scorer's points, worked out from the rounds so a wrong tap can be undone. */
@@ -198,7 +202,7 @@ function nextTurn(s: PosterState, ctx: GameCtx): void {
 function finishRound(s: PosterState, winner: number | null, by: number | null = null): boolean {
   if (s.phase !== 'draw' || (winner !== null && !canWin(s, winner))) return false;
   if (s.teams && by !== null && (by === s.drawer || !s.teams[winner!]?.includes(by))) return false;
-  remember(s, winner === null ? '“nobody got it”' : `“${s.teams ? CREW_NAMES[winner] : s.seats[winner].name}”`);
+  remember(s, winner === null ? '“nobody got it”' : `“${s.teams ? teamName(s, winner) : s.seats[winner].name}”`);
   s.rounds.push({ drawer: drawerOf(s), topic: s.topic!, winner, by });
   if (winner !== null) {
     const { pts } = s.topic!;
@@ -271,11 +275,13 @@ export const posterLogic: GameLogic<PosterState> = {
   ownScoreboard: true,
 
   setup(players, ctx) {
+    const drafted = draftedTeams(players, ctx.crews);
     const s: PosterState = {
       seats: players,
       wantTeams: null,
       rehearse: !!ctx.rehearse,
       teams: null,
+      crews: drafted?.names ?? null,
       here: players.map((_, i) => i),
       drawer: 0,
       next: [],
@@ -294,7 +300,10 @@ export const posterLogic: GameLogic<PosterState> = {
       rounds: [],
       ledger: newLedger(),
     };
-    deal(s, ctx.rand);
+    if (drafted) {
+      s.teams = drafted.teams.map((t) => t.map((k) => players.findIndex((p) => p.key === k)));
+      s.next = s.teams.map(() => 0);
+    } else deal(s, ctx.rand);
     return s;
   },
 
@@ -310,7 +319,7 @@ export const posterLogic: GameLogic<PosterState> = {
   host: {
     step: 100,
     judging: (s) => s.phase === 'draw',
-    scores: (s) => (s.phase === 'teams' ? [] : scores(s).map((score, i) => ({ id: String(i), name: s.teams ? CREW_NAMES[i] : s.seats[i].name, score }))),
+    scores: (s) => (s.phase === 'teams' ? [] : scores(s).map((score, i) => ({ id: String(i), name: s.teams ? teamName(s, i) : s.seats[i].name, score }))),
     adjust(s, id, by) {
       const i = Number(id);
       const now = scores(s)[i];
@@ -321,11 +330,11 @@ export const posterLogic: GameLogic<PosterState> = {
       else credit(s.ledger, s.seats[i].key, change);
     },
     actions(s) {
-      if (s.phase === 'teams') return s.teams ? [{ id: 'shuffle', label: '🔀 Shuffle teams' }] : [];
+      if (s.phase === 'teams') return s.teams && !s.crews ? [{ id: 'shuffle', label: '🔀 Shuffle teams' }] : [];
       if (s.phase === 'result') return [{ id: 'undo', label: '↩ Wrong winner' }];
       // One button a name would be too many, so without teams the host's phone does it.
       if (!s.teams || s.phase !== 'draw') return [];
-      return s.teams.map((_, i) => ({ id: `won:${i}`, label: `✓ ${CREW_NAMES[i]} got it` })).filter((_, i) => canWin(s, i));
+      return s.teams.map((_, i) => ({ id: `won:${i}`, label: `✓ ${teamName(s, i)} got it` })).filter((_, i) => canWin(s, i));
     },
     act(s, id, ctx) {
       const [what, i, by] = id.split(':');
@@ -340,14 +349,14 @@ export const posterLogic: GameLogic<PosterState> = {
       else if (what === 'mode' && s.phase === 'teams' && canChoose(s)) {
         s.wantTeams = !byTeams(s);
         deal(s, ctx.rand);
-      } else if (what === 'shuffle' && s.phase === 'teams' && s.teams) deal(s, ctx.rand);
+      } else if (what === 'shuffle' && s.phase === 'teams' && s.teams && !s.crews) deal(s, ctx.rand);
       else return false;
       return true;
     },
   },
 
   night: {
-    teams: (s) => (s.teams ? s.teams.map((t, i) => ({ name: CREW_NAMES[i], keys: keysOf(s, t) })) : [{ name: 'Players', keys: keysOf(s, s.here) }]),
+    teams: (s) => (s.teams ? s.teams.map((t, i) => ({ name: teamName(s, i), keys: keysOf(s, t) })) : [{ name: 'Players', keys: keysOf(s, s.here) }]),
     ledger: (s) => s.ledger,
     place(s, seat, team) {
       if (s.phase === 'over' || s.phase === 'done') return 'This game is over.';
@@ -385,6 +394,7 @@ export const posterLogic: GameLogic<PosterState> = {
       timer: s.timer,
       turn: s.turn,
       teams: s.teams,
+      crews: s.crews,
       drawTeam: drawTeam(s),
       open: s.open,
       nextDrawer: upOn(s, s.turn + 1),

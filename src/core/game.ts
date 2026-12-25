@@ -10,6 +10,7 @@
  * Shell flow: setup → (onInput | tick)* until isOver → results → menu.
  * After every onInput/tick that returns true the host broadcasts.
  */
+import type { Crew } from './draft';
 import type { Ledger } from './ledger';
 import type { TimerMode } from './room';
 
@@ -33,6 +34,8 @@ export interface GameCtx {
   rehearse?: boolean;
   /** The teams from the last Christmas Jeopardy in this room, for a game that keeps them. */
   lastTeams?: string[][];
+  /** The teams the captains drafted, once that's finished. They come before any other way of making teams. */
+  crews?: Crew[];
 }
 
 export interface Who {

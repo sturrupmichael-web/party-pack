@@ -11,7 +11,11 @@ const who = (P: Player[], k: string | null | undefined) => P.find((p) => p.key =
 const rawName = (P: Player[], k: string | null | undefined) => who(P, k)?.name ?? 'Someone';
 const nameOf = (P: Player[], k: string | null | undefined) => esc(rawName(P, k));
 const inColor = (t: number, html: string) => `<b style="color:${TEAM_COLORS[t]}">${html}</b>`;
-const tag = (t: number) => inColor(t, `Team ${TEAM_NAMES[t]}`);
+/** Short for a scoreboard, long for a sentence. Drafted teams have a name of their own, and those are plural. */
+const short = (pub: any, t: number): string => pub.crews?.[t] ?? TEAM_NAMES[t];
+const long = (pub: any, t: number): string => pub.crews?.[t] ?? `Team ${TEAM_NAMES[t]}`;
+const verb = (pub: any, one: string, many: string): string => (pub.crews ? many : one);
+const tag = (pub: any, t: number) => inColor(t, esc(long(pub, t)));
 
 // ---- TV --------------------------------------------------------------------------
 
@@ -24,7 +28,7 @@ function panel(P: Player[], pub: any, t: number): string {
     .join('');
   const racing = pub.phase === 'race' && !pub.tried.includes(t);
   const active = racing || (['face', 'turn', 'turnEnd', 'steal', 'stealEnd'].includes(pub.phase) && pub.turn === t);
-  return `<div class="su-team ${active ? 'active' : ''}" style="--tc:${TEAM_COLORS[t]}"><h2>${TEAM_NAMES[t]}<b>${pub.scores[t]}</b></h2><ul>${members}</ul></div>`;
+  return `<div class="su-team ${active ? 'active' : ''}" style="--tc:${TEAM_COLORS[t]}"><h2 class="${pub.crews ? 'named' : ''}"><span>${esc(short(pub, t))}</span><b>${pub.scores[t]}</b></h2><ul>${members}</ul></div>`;
 }
 const panels = (P: Player[], pub: any) => (pub.teams as string[][]).map((_, t) => panel(P, pub, t)).join('');
 
@@ -70,21 +74,21 @@ function status(P: Player[], pub: any): string {
     case 'raceEnd':
       if (pub.control === null) return `<span class="t-bad">Nobody got one!</span><small>Send up the next players.</small>`;
       return pub.gifted
-        ? `Still nobody! ${tag(pub.control)} plays the stockings.<small>They're the furthest behind, so they get the gift.</small>`
-        : `<span class="t-good">“${esc(pub.board[hit!].text)}” is in there!</span><small>${tag(pub.control)} plays the stockings.</small>`;
+        ? `Still nobody! ${tag(pub, pub.control)} ${verb(pub, 'plays', 'play')} the stockings.<small>They're the furthest behind, so they get the gift.</small>`
+        : `<span class="t-good">“${esc(pub.board[hit!].text)}” is in there!</span><small>${tag(pub, pub.control)} ${verb(pub, 'plays', 'play')} the stockings.</small>`;
     case 'turn':
       return `${up}, fill a stocking!<small>${team} it out loud. The other teams: plan your steal.</small>`;
     case 'turnEnd':
       if (hit !== null) return `<span class="t-good">“${esc(pub.board[hit].text)}” is in there!</span><small>${(pub.board as unknown[]).every(Boolean) ? 'Every stocking is full!' : `${pub.board[hit].value} more in the pot.`}</small>`;
-      return `<span class="t-bad">Not in there!</span><small>${pub.coal >= COAL_MAX ? `That's ${COAL_MAX} lumps of coal. Time to steal!` : `A lump of coal for ${tag(t)}.`}</small>`;
+      return `<span class="t-bad">Not in there!</span><small>${pub.coal >= COAL_MAX ? `That's ${COAL_MAX} lumps of coal. Time to steal!` : `A lump of coal for ${tag(pub, t)}.`}</small>`;
     case 'steal':
-      return `🫳 ${up}, steal ${pub.pot ? `the ${pub.pot} points` : 'this one'}!<small>One guess for ${tag(t)}. ${team} it out loud.</small>`;
+      return `🫳 ${up}, steal ${pub.pot ? `the ${pub.pot} points` : 'this one'}!<small>One guess for ${tag(pub, t)}. ${team} it out loud.</small>`;
     case 'stealEnd':
-      if (hit !== null) return `<span class="t-good">“${esc(pub.board[hit].text)}” is in there!</span><small>${tag(t)} steals the pot!</small>`;
-      return `<span class="t-bad">Not in there!</span><small>${pub.thieves.length ? `${tag(pub.thieves[0])} gets a shot at it.` : `${tag(pub.control)} keeps the pot.`}</small>`;
+      if (hit !== null) return `<span class="t-good">“${esc(pub.board[hit].text)}” is in there!</span><small>${tag(pub, t)} ${verb(pub, 'steals', 'steal')} the pot!</small>`;
+      return `<span class="t-bad">Not in there!</span><small>${pub.thieves.length ? `${tag(pub, pub.thieves[0])} ${verb(pub, 'gets', 'get')} a shot at it.` : `${tag(pub, pub.control)} ${verb(pub, 'keeps', 'keep')} the pot.`}</small>`;
   }
   const w = pub.won;
-  return `💬 ${esc(pub.talk)}<small>${w.pot ? `${tag(w.team)} ${w.stolen ? 'stole' : 'got'} ${w.pot} points.` : 'Nobody scored on that one.'}</small>`;
+  return `💬 ${esc(pub.talk)}<small>${w.pot ? `${tag(pub, w.team)} ${w.stolen ? 'stole' : 'got'} ${w.pot} points.` : 'Nobody scored on that one.'}</small>`;
 }
 
 /** Whoever has the most of something, for the final screen. */
@@ -133,7 +137,7 @@ const hostView: GameViews['host'] = {
       const coal = most(P, p.lumps);
       el.innerHTML = `<div class="su-tv intro">
         <div class="intro-badge">${p.winner === null ? '🤝' : FACES[p.winner]}</div>
-        <h1 class="title-l">${p.winner === null ? "It's a Christmas truce!" : `${tag(p.winner)} wins Christmas!`}</h1>
+        <h1 class="title-l">${p.winner === null ? "It's a Christmas truce!" : `${tag(p, p.winner)} ${verb(p, 'wins', 'win')} Christmas!`}</h1>
         <div class="su-intro">${panels(P, p)}</div>
         <div class="su-awards">
           ${star ? `<div><b>🧦 ${star.names}</b><small>filled the most stockings (${star.n})</small></div>` : ''}
@@ -193,7 +197,7 @@ const pad: GameViews['pad'] = ({ pub: p, priv: h, players: P }): Pad => {
     buttons: (h.answers as any[]).map((a, i) => ({ id: `hit:${i}`, label: `${a.shown ? '✓ ' : ''}${a.text}`, sub: `${a.value} points${a.also.length ? ` · also ${a.also.slice(0, 4).join(', ')}` : ''}`, disabled: !h.judging || a.shown, tone: a.shown ? ('good' as const) : undefined })),
   };
   const miss = { cols: 1, buttons: [{ id: 'miss', label: '✗ Not in there', tone: 'bad' as const }] };
-  const up = `${rawName(P, p.up)} (${TEAM_NAMES[p.turn]})`;
+  const up = `${rawName(P, p.up)} (${short(p, p.turn)})`;
   const say = p.question;
   const undo = h.undo;
   switch (p.phase) {
@@ -202,7 +206,7 @@ const pad: GameViews['pad'] = ({ pub: p, priv: h, players: P }): Pad => {
       const resize = [2, 3].filter((x) => x !== n && x <= h.teamLimit).map((x) => ({ id: `teams:${x}`, label: `Make it ${x} teams` }));
       return {
         title: 'Announce the teams',
-        tip: h.fixed ? 'One phone per team.' : h.carried ? 'Same teams as Christmas Jeopardy.' : undefined,
+        tip: p.crews ? 'The teams the captains drafted.' : h.fixed ? 'One phone per team.' : h.carried ? 'Same teams as Christmas Jeopardy.' : undefined,
         groups: h.fixed ? [] : [{ cols: 1, buttons: [{ id: 'shuffle', label: '🔀 Shuffle teams' }, ...resize] }],
         next: 'Show the rules',
       };
@@ -214,7 +218,7 @@ const pad: GameViews['pad'] = ({ pub: p, priv: h, players: P }): Pad => {
       return {
         title: p.guess ? 'Not in there. The others can buzz' : 'Call them up, then read it out',
         say,
-        groups: [{ title: 'They buzz on their phones, or tap who was first', cols: left.length, buttons: left.map((r) => ({ id: `buzz:${r.k}`, label: rawName(P, r.k), sub: TEAM_NAMES[r.t], color: TEAM_COLORS[r.t] })) }, socks],
+        groups: [{ title: 'They buzz on their phones, or tap who was first', cols: left.length, buttons: left.map((r) => ({ id: `buzz:${r.k}`, label: rawName(P, r.k), sub: short(p, r.t), color: TEAM_COLORS[r.t] })) }, socks],
         next: p.tried.length ? 'Nobody else knows' : 'Nobody knows',
         undo,
       };
@@ -222,7 +226,7 @@ const pad: GameViews['pad'] = ({ pub: p, priv: h, players: P }): Pad => {
     case 'face':
       return { title: `${up} buzzed. What's the answer?`, say, groups: [socks, miss, { cols: 1, small: true, buttons: [{ id: 'reopen', label: 'Buzzed by mistake? Reopen the buzzers' }] }] };
     case 'raceEnd':
-      return { title: p.control === null ? 'Nobody got one' : `Team ${TEAM_NAMES[p.control]} plays`, tip: p.gifted ? `${MAX_RACES} face-offs with no winner, so it goes to the team that's behind.` : undefined, groups: [socks], next: p.control === null ? 'Call up the next players' : 'First player', undo };
+      return { title: p.control === null ? 'Nobody got one' : `${long(p, p.control)} ${verb(p, 'plays', 'play')}`, tip: p.gifted ? `${MAX_RACES} face-offs with no winner, so it goes to the team that's behind.` : undefined, groups: [socks], next: p.control === null ? 'Call up the next players' : 'First player', undo };
     case 'turn':
       return { title: `${up} is up. ${p.coal} of ${COAL_MAX} coal`, say, groups: [socks, miss] };
     case 'turnEnd': {
@@ -232,7 +236,7 @@ const pad: GameViews['pad'] = ({ pub: p, priv: h, players: P }): Pad => {
     case 'steal':
       return { title: `Steal! One guess from ${up}`, say, groups: [socks, miss] };
     case 'stealEnd':
-      return { title: p.guess.hit !== null ? `Stolen by ${TEAM_NAMES[p.turn]}!` : 'No steal', groups: [socks], next: p.guess.hit === null && p.thieves.length ? `${TEAM_NAMES[p.thieves[0]]}'s turn to steal` : 'Show every answer', undo };
+      return { title: p.guess.hit !== null ? `Stolen by ${short(p, p.turn)}!` : 'No steal', groups: [socks], next: p.guess.hit === null && p.thieves.length ? p.crews ? `Next to steal: ${short(p, p.thieves[0])}` : `${short(p, p.thieves[0])}'s turn to steal` : 'Show every answer', undo };
     case 'reveal':
       return { title: 'Talk about it', say: p.talk, next: p.last ? 'Announce the winner' : 'Next question' };
     default:
@@ -260,7 +264,7 @@ const phone: GameViews['phone'] = {
       case 'teams':
       case 'rules': {
         const mates = (p.teams[t] as string[]).filter((k) => k !== c.me.key).map((k) => rawName(P, k));
-        return tv(`You're on Team ${TEAM_NAMES[t]}`, mates.length ? `With ${listNames(mates)}` : 'All by yourself. Good luck!');
+        return tv(`You're on ${long(p, t)}`, mates.length ? `With ${listNames(mates)}` : 'All by yourself. Good luck!');
       }
       case 'race':
         if (!up) return tv(p.racers.includes(c.me.key) ? "You've had your go" : `${rawName(P, p.racers[t])} is up for your team`, 'No helping in the face-off!');
@@ -271,13 +275,13 @@ const phone: GameViews['phone'] = {
       case 'face':
         return up ? speak('You buzzed!', 'Say your answer out loud.') : tv(`${name} buzzed`, 'If they miss, the others can buzz.');
       case 'raceEnd':
-        return tv(p.control === null ? 'Nobody got one' : p.control === t ? 'Your team plays!' : `Team ${TEAM_NAMES[p.control]} plays`, p.control === null ? 'The next players step up.' : p.control === t ? 'Get your answers ready.' : 'Start planning your steal.');
+        return tv(p.control === null ? 'Nobody got one' : p.control === t ? 'Your team plays!' : `${long(p, p.control)} ${verb(p, 'plays', 'play')}`, p.control === null ? 'The next players step up.' : p.control === t ? 'Get your answers ready.' : 'Start planning your steal.');
       case 'turn':
-        if (!mine) return tv(`Team ${TEAM_NAMES[p.turn]} is guessing`, 'Three lumps of coal and you can steal. Whisper a plan.');
+        if (!mine) return tv(`${long(p, p.turn)} ${verb(p, 'is', 'are')} guessing`, 'Three lumps of coal and you can steal. Whisper a plan.');
         return speak(up ? "You're up!" : `Help ${name}!`, up ? 'Ask your team, then say it out loud.' : 'Whisper your ideas.');
       case 'steal':
         if (mine) return speak(up ? 'Steal it!' : `Help ${name} steal it!`, up ? 'Ask your team, then say one answer out loud.' : 'Whisper your ideas.');
-        return tv(`Team ${TEAM_NAMES[p.turn]} is trying to steal`, p.thieves.includes(t) ? "If they miss, it's your team's shot." : 'Fingers crossed they miss.');
+        return tv(`${long(p, p.turn)} ${verb(p, 'is', 'are')} trying to steal`, p.thieves.includes(t) ? "If they miss, it's your team's shot." : 'Fingers crossed they miss.');
       case 'turnEnd':
       case 'stealEnd': {
         const hit = p.guess.hit !== null;
@@ -285,12 +289,12 @@ const phone: GameViews['phone'] = {
       }
       case 'reveal': {
         const got = p.won.team === t && p.won.pot > 0;
-        return void (el.innerHTML = `<div class="screen center ${got ? 'good-bg' : ''}"><h1 class="big">${got ? `+${p.won.pot} for your team!` : p.won.pot ? `Team ${TEAM_NAMES[p.won.team]} got ${p.won.pot}` : 'Nobody scored'}</h1><div class="secret su-talk"><small>Talk about it</small><b>${esc(p.talk)}</b></div></div>`);
+        return void (el.innerHTML = `<div class="screen center ${got ? 'good-bg' : ''}"><h1 class="big">${got ? `+${p.won.pot} for your team!` : p.won.pot ? `${esc(long(p, p.won.team))} got ${p.won.pot}` : 'Nobody scored'}</h1><div class="secret su-talk"><small>Talk about it</small><b>${esc(p.talk)}</b></div></div>`);
       }
       case 'over': {
         const won = p.winner === t;
         const tie = p.winner === null;
-        return void (el.innerHTML = `<div class="screen center ${tie ? '' : won ? 'good-bg' : 'bad-bg'}"><div class="result-face">${tie ? '🤝' : won ? '🎁' : '🪨'}</div><h1 class="big">${tie ? "It's a tie!" : won ? 'Your team wins!' : `Team ${TEAM_NAMES[p.winner]} wins`}</h1><p class="muted">Your team made ${p.scores[t]}.</p></div>`);
+        return void (el.innerHTML = `<div class="screen center ${tie ? '' : won ? 'good-bg' : 'bad-bg'}"><div class="result-face">${tie ? '🤝' : won ? '🎁' : '🪨'}</div><h1 class="big">${tie ? "It's a tie!" : won ? 'Your team wins!' : `${esc(long(p, p.winner))} ${verb(p, 'wins', 'win')}`}</h1><p class="muted">Your team made ${p.scores[t]}.</p></div>`);
       }
     }
     el.innerHTML = lookAtTv();
@@ -304,7 +308,7 @@ const share: GameViews['share'] = ({ pub: p, priv, mine, players: P, send }) => 
     return {
       do: 'own',
       html: `<div class="screen share-buzz"><p class="su-ask">${esc(p.question)}</p><p class="kicker center-t">${racers.length > 1 ? 'Tap whoever shouts first!' : 'Know it? Tap your name!'}</p>
-        <div class="share-buzzers" style="--cols:1">${racers.map((k) => `<button data-k="${k}" style="--tc:${TEAM_COLORS[priv(k).team]}">${nameOf(P, k)}<small>${TEAM_NAMES[priv(k).team]}</small></button>`).join('')}</div></div>`,
+        <div class="share-buzzers" style="--cols:1">${racers.map((k) => `<button data-k="${k}" style="--tc:${TEAM_COLORS[priv(k).team]}">${nameOf(P, k)}<small>${esc(short(p, priv(k).team))}</small></button>`).join('')}</div></div>`,
       // Stays live after a tap: if the message got lost, tapping again just works.
       wire: (el) => el.querySelectorAll<HTMLButtonElement>('[data-k]').forEach((b) => b.addEventListener('pointerdown', () => send({ t: 'buzz', step: p.step }, [b.dataset.k!]))),
     };
