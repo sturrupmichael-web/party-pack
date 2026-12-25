@@ -44,7 +44,7 @@ function tagSize(text: string): string {
 
 function sock(pub: any, i: number, fresh: boolean): string {
   const a = pub.board[i];
-  if (!a) return `<div class="su-sock">${SOCK}<b class="su-num">${i + 1}</b></div>`;
+  if (!a) return `<div class="su-sock" style="--i:${i}">${SOCK}<b class="su-num">${i + 1}</b></div>`;
   return `<div class="su-sock ${a.by !== null ? 'full' : 'missed'} ${fresh ? 'fresh' : ''}" style="--tc:${a.by !== null ? TEAM_COLORS[a.by] : 'var(--line)'};--i:${i}">${SOCK}<b class="su-num">${a.value}</b><div class="su-tag ${tagSize(a.text)}"><span>${esc(a.text)}</span></div></div>`;
 }
 
@@ -99,6 +99,12 @@ let last: { step: number; shown: boolean[]; sig: string } | null = null;
 
 const hostView: GameViews['host'] = {
   key: (c) => (c.pub.phase === 'teams' ? `teams:${c.pub.teams}` : ['over', 'rules'].includes(c.pub.phase) ? c.pub.phase : `r${c.pub.round}`),
+  slide: ({ pub: p }) =>
+    p.phase === 'teams' || p.phase === 'rules'
+      ? { id: p.phase, how: 'push' }
+      : p.phase === 'over'
+        ? { id: 'over', how: 'ribbon', label: 'Final scores' }
+        : { id: `r${p.round}`, how: 'ribbon', label: p.last ? 'Last question. Double points!' : `Question ${p.round + 1}` },
   mount(el, c) {
     const p = c.pub;
     const P = c.players;
@@ -162,8 +168,10 @@ const hostView: GameViews['host'] = {
     const shown = (p.board as unknown[]).map((b) => !!b);
     last = { step: p.step, shown, sig };
     el.querySelector('.su-side')!.innerHTML = panels(P, p);
-    el.querySelector('.su-status')!.innerHTML = status(P, p);
-    if (prev?.step === p.step) return;
+    const moved = !!prev && prev.step !== p.step;
+    el.querySelector('.su-status')!.innerHTML = `<div class="${moved ? 'su-new' : ''}">${status(P, p)}</div>`;
+    if (prev && !moved) return;
+    el.querySelector('.su-socks')!.classList.toggle('hang', !prev);
     el.querySelector('.su-socks')!.innerHTML = shown.map((_, i) => sock(p, i, shown[i] && !!prev && !prev.shown[i])).join('');
     el.querySelector('.su-tally')!.innerHTML = tally(p);
     // A miss in the face-off goes straight back to the buzzers.

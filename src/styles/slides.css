@@ -1,0 +1,66 @@
+/*
+ * Moving between a game's screens on the TV (ui/slides.ts). `.sl-out` is the old screen on its
+ * way out and `.sl-in` the new one. Only transform and opacity move, so any laptop keeps up.
+ */
+.sl-out { position: absolute; inset: 0 64px; pointer-events: none; }
+.sl-in { position: relative; z-index: 1; }
+
+[data-slide=push] > .sl-out { animation: sl-left .35s ease-in both; }
+[data-slide=push] > .sl-in { animation: sl-right .5s .15s cubic-bezier(.2, .9, .3, 1) both; }
+@keyframes sl-left { to { transform: translateX(-500px); opacity: 0; } }
+@keyframes sl-right { from { transform: translateX(500px); opacity: 0; } }
+
+/* The ribbon covers the whole TV from .35s to .85s, and the screens swap behind it. */
+.sl-ribbon { position: absolute; z-index: 8; left: -20%; top: -20px; bottom: -20px; width: 140%; display: grid; place-items: center; pointer-events: none; background: linear-gradient(#c62b3a, #8f1730); will-change: transform; animation: sl-sweep 1.25s both; }
+.sl-ribbon::before, .sl-ribbon::after { content: ''; position: absolute; top: 0; bottom: 0; width: 70px; background: var(--candy, var(--gold)); }
+.sl-ribbon::before { left: 0; }
+.sl-ribbon::after { right: 0; }
+.sl-ribbon b { max-width: 1600px; text-align: center; font-size: 150px; font-weight: 900; line-height: 1.05; letter-spacing: -3px; color: #ffe3a1; text-shadow: 0 10px 0 rgba(0, 0, 0, .3); text-wrap: balance; animation: sl-label .5s .2s cubic-bezier(.2, .9, .3, 1.3) both; }
+@keyframes sl-sweep { 0% { transform: translateX(-125%) skewX(-10deg); animation-timing-function: ease-out; } 28%, 68% { transform: skewX(-10deg); animation-timing-function: ease-in; } 100% { transform: translateX(125%) skewX(-10deg); } }
+@keyframes sl-label { from { transform: skewX(10deg) scale(.5); opacity: 0; } to { transform: skewX(10deg); } }
+[data-slide=ribbon] > .sl-out { animation: sl-gone .01s .4s both; }
+[data-slide=ribbon] > .sl-in { animation: sl-show .01s .4s both; }
+[data-slide=ribbon] .intro-badge { animation-delay: .8s; }
+@keyframes sl-gone { to { opacity: 0; } }
+@keyframes sl-show { from { opacity: 0; } }
+
+/* Christmas Jeopardy: the clue comes out of its square, turns over, and goes back. */
+[data-slide=grow] > .sl-out { animation: sl-gone .3s .15s both; }
+[data-slide=grow] .sl-in .bh-clue { transform-origin: var(--from-x, 50%) var(--from-y, 50%); animation: sl-grow .55s cubic-bezier(.2, .8, .3, 1) both; }
+[data-slide=grow] .sl-in .bh-status, [data-slide=grow] .sl-in .bh-bar { animation: sl-show .3s .2s both; }
+[data-slide=shrink] > .sl-out { z-index: 2; }
+[data-slide=shrink] .sl-out .bh-clue { transform-origin: var(--from-x, 50%) var(--from-y, 50%); animation: sl-shrink .5s ease-in both; }
+[data-slide=shrink] .sl-out > .bh-screen > :not(.bh-clue) { visibility: hidden; }
+[data-slide=shrink] > .sl-in { animation: sl-show .3s both; }
+@keyframes sl-grow { from { transform: scale(.14); opacity: .3; } 30% { opacity: 1; } }
+@keyframes sl-shrink { 75% { opacity: 1; } to { transform: scale(.14); opacity: 0; } }
+[data-slide=flip] .sl-out .bh-clue { animation: sl-turn-off .2s ease-in both; }
+[data-slide=flip] .sl-out > .bh-screen > :not(.bh-clue) { visibility: hidden; }
+[data-slide=flip] .sl-in .bh-clue { animation: sl-turn-on .4s .2s cubic-bezier(.2, .9, .3, 1.2) both; }
+[data-slide=flip] .sl-in .bh-clue .pop { animation-delay: .35s; }
+@keyframes sl-turn-off { to { transform: perspective(2400px) rotateX(90deg); } }
+@keyframes sl-turn-on { from { transform: perspective(2400px) rotateX(-90deg); } }
+
+/* A fresh Jeopardy board is dealt square by square, column after column. */
+.bh-board.deal .bh-col > * { animation: pop .4s calc(.75s + var(--i) * .06s + var(--r, 0s)) both; }
+.bh-board.deal .bh-col > :nth-child(2) { --r: 0.05s; }
+.bh-board.deal .bh-col > :nth-child(3) { --r: 0.1s; }
+.bh-board.deal .bh-col > :nth-child(4) { --r: 0.15s; }
+.bh-board.deal .bh-col > :nth-child(5) { --r: 0.2s; }
+.bh-board.deal .bh-col > :nth-child(6) { --r: 0.25s; }
+
+/* Christmas Family Feud: the stockings are hung one by one, and each new line under them slides in. */
+.su-socks.hang .su-sock { animation: sl-hang .6s calc(.8s + var(--i) * .1s) cubic-bezier(.2, .9, .3, 1.2) both; }
+@keyframes sl-hang { from { transform: translateY(-160px) rotate(-14deg); opacity: 0; } 60% { transform: rotate(6deg); opacity: 1; } }
+.su-new { animation: sl-up .35s ease-out both; }
+@keyframes sl-up { from { transform: translateY(24px); opacity: 0; } }
+
+/* Pictionary: the old sheet is pulled off the board and a clean one drops in. The scores stay put. */
+[data-slide=paper] > .sl-out { z-index: 2; }
+[data-slide=paper] .sl-out .pc-board, [data-slide=write] > .sl-out { visibility: hidden; }
+[data-slide=paper] .sl-out .pc-sheet { animation: sl-pull .5s ease-in both; }
+[data-slide=paper] .sl-in .pc-sheet { animation: sl-drop .55s .2s cubic-bezier(.2, .9, .3, 1.1) both; }
+@keyframes sl-pull { to { transform: translate(-1500px, 120px) rotate(-16deg); } }
+@keyframes sl-drop { from { transform: translateY(-1100px) rotate(5deg); } }
+[data-slide=write] .sl-in .pc-sheet > * { animation: sl-up .35s ease-out both; }
+[data-slide=write] .sl-in .pc-sheet > .pc-topic { animation: pop .5s .15s cubic-bezier(.2, .9, .3, 1.3) both; }

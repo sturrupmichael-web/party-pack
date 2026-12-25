@@ -3,6 +3,7 @@ import type { Player } from '../../core/room';
 import { avatar } from '../../ui/avatars';
 import { listNames, lookAtTv } from '../../ui/common';
 import { esc } from '../../ui/dom';
+import type { Slide } from '../../ui/slides';
 import { CATEGORIES, TEAM_NAMES, VALUES } from './logic';
 
 const TEAM_COLORS = ['#ff6b6b', '#3ddc97', '#6cc8ff'];
@@ -45,13 +46,13 @@ function teamBar(P: Player[], pub: any): string {
 function boardHtml(pub: any): string {
   return CATEGORIES.map(
     (cat, c) =>
-      `<div class="bh-col"><div class="bh-cat"><i>${cat.icon}</i><span>${esc(cat.name)}</span></div>${VALUES.map((v, r) => `<div class="bh-cell ${pub.used[c][r] ? 'used' : ''}">${pub.used[c][r] ? '' : v}</div>`).join('')}</div>`,
+      `<div class="bh-col" style="--i:${c}"><div class="bh-cat"><i>${cat.icon}</i><span>${esc(cat.name)}</span></div>${VALUES.map((v, r) => `<div class="bh-cell ${pub.used[c][r] ? 'used' : ''}">${pub.used[c][r] ? '' : v}</div>`).join('')}</div>`,
   ).join('');
 }
 
 function pickLine(P: Player[], pub: any): string {
   const k = pub.picker;
-  const lead = pub.lastClue ? '<em>Last clue before the final!</em> ' : pub.boardNo && !pub.used.flat().includes(true) ? '<em>Fresh board!</em> ' : '';
+  const lead = pub.lastClue ? '<em>Last clue before the final!</em> ' : pub.boardNo && freshBoard(pub) ? '<em>Fresh board!</em> ' : '';
   return `${lead}<span>${teamTag(pub.control)}, pick a clue.</span> <span class="bh-who">${face(P, k, 52)} ${nameOf(P, k)} has the board.</span>`;
 }
 
@@ -84,6 +85,29 @@ function standing(pub: any): number[] {
   return (pub.scores as number[]).map((_, t) => t).sort((a, b) => pub.scores[b] - pub.scores[a]);
 }
 
+const freshBoard = (pub: any): boolean => !pub.used.flat().includes(true);
+
+/** How each screen arrives on the TV. */
+function slide({ pub: p }: HostViewCtx): Slide {
+  switch (p.phase) {
+    case 'teams':
+    case 'rules':
+      return { id: p.phase, how: 'push' };
+    case 'pick':
+      return freshBoard(p) ? { id: `board:${p.boardNo}`, how: 'ribbon', label: p.boardNo ? 'Fresh board!' : 'Pick a clue!' } : { id: `pick:${p.step}`, how: 'shrink' };
+    case 'read':
+    case 'buzz':
+    case 'answer':
+      // Its square on the board, measured from the card's top left corner.
+      return { id: `clue:${p.boardNo}:${p.at}`, how: 'grow', at: [((p.at[0] + 0.5) / CATEGORIES.length) * 100, 14 + ((p.at[1] + 1.75) / (VALUES.length + 1.25)) * 120] };
+    case 'bet':
+      return { id: 'bet', how: 'ribbon', label: 'The Last Present' };
+    case 'over':
+      return { id: 'over', how: 'ribbon', label: 'Final scores' };
+  }
+  return { id: `${p.phase}:${p.boardNo}:${p.at}`, how: 'flip' };
+}
+
 /** The phase we last made a sound for. */
 let heard = '';
 
@@ -106,6 +130,7 @@ function sounds(c: HostViewCtx): void {
 
 const host: GameViews['host'] = {
   key: ({ pub: p }) => (['read', 'buzz', 'answer'].includes(p.phase) ? `clue:${p.boardNo}:${p.at}` : `${p.phase}:${p.phase === 'pick' ? p.step : p.at}`),
+  slide,
   mount(el, c) {
     const p = c.pub;
     if (p.phase === 'teams') {
@@ -120,7 +145,7 @@ const host: GameViews['host'] = {
           <li>At the end, every team bets on one last clue.</li>
         </ol></div>`;
     } else if (p.phase === 'pick') {
-      el.innerHTML = `<div class="bh-screen"><div class="bh-line"></div><div class="bh-board"></div><div class="bh-bar"></div></div>`;
+      el.innerHTML = `<div class="bh-screen"><div class="bh-line"></div><div class="bh-board ${freshBoard(p) ? 'deal' : ''}"></div><div class="bh-bar"></div></div>`;
     } else if (p.phase === 'reveal' || p.phase === 'finalReveal') {
       el.innerHTML = `<div class="bh-screen"><div class="bh-clue told ${p.phase === 'finalReveal' ? 'last' : ''}"><div class="kicker">${esc(headline(p))}</div><p>${esc(p.clue)}</p><h1 class="pop">${esc(p.answer)}</h1></div>
         ${p.note ? `<div class="bh-note">💬 ${esc(p.note)}</div>` : ''}<div class="bh-status bh-tries"></div><div class="bh-bar"></div></div>`;

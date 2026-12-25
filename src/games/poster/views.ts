@@ -185,6 +185,13 @@ export const posterViews: GameViews = {
   share,
   host: {
     key: (c) => `${c.pub.step}:${JSON.stringify([c.pub.teams, c.pub.here, c.pub.last?.by])}`,
+    slide: ({ pub: p }) => {
+      if (p.phase === 'teams' || p.phase === 'rules') return { id: p.phase, how: 'push' };
+      if (p.phase === 'over') return { id: 'over', how: 'ribbon', label: 'Final scores' };
+      const id = `${p.turn}:${p.phase}:${p.drawer}:${!!p.open}`;
+      if (p.phase !== 'pick') return { id, how: 'write' };
+      return p.turn ? { id, how: 'paper' } : { id, how: 'ribbon', label: 'Markers ready!' };
+    },
     mount(el, c) {
       const p = c.pub;
       if (p.phase === 'pick') c.sfx.lock();

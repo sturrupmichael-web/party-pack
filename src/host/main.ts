@@ -6,6 +6,7 @@
 import '../styles/base.css';
 import '../styles/tv.css';
 import '../styles/festive.css';
+import '../styles/slides.css';
 import QRCode from 'qrcode';
 import type { GameCtx, GameModule, View, HostViewCtx, Who } from '../core/game';
 import { type HostMsg, type PeopleAction, type PhoneMsg, type StatePayload, type VipAction, isRoomCode, makeRoomCode, normalizeRoomCode, pidKey, wire } from '../core/protocol';
@@ -57,6 +58,7 @@ import { canRehearse, dressUp, packName } from '../ui/festive';
 import { introScreen, preloadIntro } from '../ui/intro';
 import { peopleHtml, wirePeople } from '../ui/people';
 import { Sfx } from '../ui/sfx';
+import { showSlide } from '../ui/slides';
 import { clock } from '../ui/components';
 
 const SAVE_KEY = 'partypack.host.v1';
@@ -716,7 +718,7 @@ document.addEventListener('keydown', (e) => {
 let joinShort = '';
 let qrBig = '';
 let qrSmall = '';
-let current: { key: string; view: View<HostViewCtx> } | null = null;
+let current: { key: string; view: View<HostViewCtx>; box: HTMLElement; slide?: string } | null = null;
 let lastShell = '';
 let lastPlayers = '';
 /** Realtime channel is subscribed. */
@@ -733,12 +735,14 @@ function render(p: StatePayload): void {
     const c: HostViewCtx = { pub: p.game, players: room.pub.players, sfx };
     const key = `${room.pub.inst}:${view.key(c)}`;
     if (!current || current.key !== key || lastShell !== 'game') {
-      main.innerHTML = '';
-      const box = el('div', 'game-screen fade-in');
-      main.append(box);
+      const box = el('div', 'game-screen');
+      const next = view.slide?.(c);
+      // From the menu, the game's name comes first. After a refresh, straight back to where it was.
+      const slide = !next || !lastShell || next.id === current?.slide ? null : current ? next : { ...next, how: 'ribbon' as const, label: game.mod.logic.title };
+      showSlide(main, box, slide);
       view.mount(box, c);
-      current = { key, view };
-    } else view.update?.(main.firstElementChild as HTMLElement, c);
+      current = { key, view, box, slide: next?.id };
+    } else view.update?.(current.box, c);
     lastShell = 'game';
     setTimer((p.game as any)?.timer ?? null, p.hostNow);
     renderHostBar(p.game);
