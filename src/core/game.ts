@@ -30,7 +30,7 @@ export interface GameCtx {
   filter: boolean;
   /** Seated players whose phones are connected right now. */
   active: string[];
-  /** Play-test: use the big group's rules and teams, however few are playing. */
+  /** Play-test: use the big group's rules and teams, however few are playing. Only the tests set it; the switch for it is gone. */
   rehearse?: boolean;
   /** The teams from the last Christmas Jeopardy in this room, for a game that keeps them. */
   lastTeams?: string[][];

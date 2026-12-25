@@ -50,7 +50,7 @@ Served at **https://michaelsturrup.com/party-pack/**:
 
 - **Meet the host.** With a family list, the first game of the evening opens with the host's picture and name on the TV
   (`src/ui/intro.ts`, `src/images/host.webp`). The host starts the game from it. It comes back after 12 hours or after
-  **Clear all points**, and never shows in a play-test.
+  **Clear all points**.
 - **Sharing phones.** Join on one phone, tap **👥 Add players** and type everyone's names (or just your team's).
   Each name gets its own seat, score and turn. The new games (marked `1+ 📱`) play from one phone for the whole
   table, one phone per team, or any mix. Secret answers get a "Pass the phone to…" cover screen; in Christmas Jeopardy
@@ -66,9 +66,6 @@ Served at **https://michaelsturrup.com/party-pack/**:
   judged. If the host's phone dies, ⚙ → *Make host* hands the game to another phone in Christmas Jeopardy, Christmas Family Feud and
   Pictionary; whoever takes over stops playing, and goes back to their team when the host is handed back. Fifteen people work best as three phones with five
   names each, plus the host's. To write one: `hosted: true` in the logic, and `pad` in the views (`src/core/hosted.ts`).
-- **Play-test with 5–6** (next to "Show more games", while the pack is in its Christmas look or a Christmas game is picked): five or six people play
-  by the big group's rules, as a rehearsal. Teams and turns match a game with fifteen. It changes Odd One In,
-  Same Brain and Pictionary; the other four new games have the same rules at any size. With nine or more it makes no difference.
 - **A family list** (👥 on the TV). Type or paste everyone's names once, or open the TV page with `#family=Ann,Bob,Cy` on the
   end. Everyone on it has a seat straight away; on their phones they tap their name instead of typing (or several names, to share
   a phone), and the person running things taps **I'm the host**. The names and points are kept in that laptop's browser, through a

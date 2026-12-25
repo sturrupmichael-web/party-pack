@@ -13,11 +13,6 @@ export function isChristmas(older = false): boolean {
   return !older && GAMES.some((g) => g.festive);
 }
 
-/** The play-test switch is on offer: in the Christmas clothes, or with a Christmas game picked from the full list. */
-export function canRehearse(older: boolean | undefined, picked: string): boolean {
-  return isChristmas(older) || !!gameById(picked)?.festive;
-}
-
 export function packName(older = false): (typeof NAMES)['usual'] {
   return isChristmas(older) ? NAMES.christmas : NAMES.usual;
 }
