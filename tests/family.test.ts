@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Seat } from '../src/core/game';
 import { grade, movePlayer, newLedger } from '../src/core/ledger';
-import { addPeople, clearPoints, newNight, parseNames, pickingOrder, tally } from '../src/core/night';
+import { introDue, addPeople, clearPoints, newNight, parseNames, pickingOrder, tally } from '../src/core/night';
 import { pidKey } from '../src/core/protocol';
 import { AWAY_MS, addName, dropName, join, joinHost, kick, leave, newRoom, playerByKey, seatFamily, seated, standings, sweep } from '../src/core/room';
 import { GAMES, gameById, seatsFor } from '../src/games';
@@ -18,6 +18,20 @@ const familyRoom = () => {
   return { n, r };
 };
 const seats = (n: number): Seat[] => NAMES.slice(0, n).map((name, i) => ({ key: `fam${i + 1}`, name }));
+
+describe("the host's introduction", () => {
+  it('comes once an evening, and again after a rehearsal is cleared', () => {
+    const n = newNight();
+    const hour = 3600 * 1000;
+    const now = 1e12;
+    expect(introDue(n, now)).toBe(true);
+    n.introduced = now;
+    expect(introDue(n, now + 5 * hour)).toBe(false);
+    expect(introDue(n, now + 24 * hour)).toBe(true);
+    clearPoints(n, () => 0.5);
+    expect(introDue(n, now)).toBe(true);
+  });
+});
 
 describe('the list', () => {
   it('takes names however they are pasted, once each', () => {

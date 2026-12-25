@@ -75,6 +75,8 @@ export interface RoomPublic {
   family?: boolean;
   /** The picking order, while it's on the TV: player keys, first to pick first. */
   order?: string[] | null;
+  /** The host is being introduced on the TV before the first game (ui/intro.ts). */
+  intro?: boolean;
   /** Goes up when somebody joins, leaves or changes team mid-game, so phones redraw. */
   rev?: number;
 }

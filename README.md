@@ -48,6 +48,9 @@ Served at **https://michaelsturrup.com/party-pack/**:
    Bots play Tumble Steps, Hot Sauce and Snack Swap (marked 🤖); other games simply leave them out.
    A game adds bots by giving its logic a `bot: { wants, move }` (see `src/core/game.ts`).
 
+- **Meet the host.** With a family list, the first game of the evening opens with the host's picture and name on the TV
+  (`src/ui/intro.ts`, `src/images/host.webp`). The host starts the game from it. It comes back after 12 hours or after
+  **Clear all points**, and never shows in a play-test.
 - **Sharing phones.** Join on one phone, tap **👥 Add players** and type everyone's names (or just your team's).
   Each name gets its own seat, score and turn. The new games (marked `1+ 📱`) play from one phone for the whole
   table, one phone per team, or any mix. Secret answers get a "Pass the phone to…" cover screen; in Christmas Jeopardy

@@ -42,7 +42,7 @@ import {
 } from '../core/room';
 import { hostInput } from '../core/hosted';
 import { grade } from '../core/ledger';
-import { type Night, addPeople, clearPoints, findPerson, newNight, parseNames, pickingOrder, tally } from '../core/night';
+import { type Night, addPeople, clearPoints, findPerson, introDue, newNight, parseNames, pickingOrder, tally } from '../core/night';
 import { phoneOf } from '../core/share';
 import { BUILD } from '../core/build';
 import { censor } from '../core/profanity';
@@ -54,6 +54,7 @@ import { avatar, color } from '../ui/avatars';
 import { keepAwake } from '../ui/awake';
 import { el, esc, fitStage, store } from '../ui/dom';
 import { canRehearse, dressUp, packName } from '../ui/festive';
+import { introScreen, preloadIntro } from '../ui/intro';
 import { peopleHtml, wirePeople } from '../ui/people';
 import { Sfx } from '../ui/sfx';
 import { clock } from '../ui/components';
@@ -522,6 +523,15 @@ function afterChange(): void {
 
 function doAction(a: VipAction, fromKey?: string): void {
   const say = (t: string) => (fromKey ? sendTo('err', fromKey, t) : showToast(t));
+  if (room.pub.intro) {
+    // Only its own button moves on, so a double tap on Start can't skip it.
+    if (a?.act === 'intro') endIntro(say);
+    else if (a?.act === 'menu') {
+      room.pub.intro = false;
+      broadcast();
+    }
+    return;
+  }
   switch (a?.act) {
     case 'pick':
       if (room.pub.phase === 'lobby' && gameById(a.gameId)) {
@@ -578,6 +588,15 @@ function doAction(a: VipAction, fromKey?: string): void {
   }
 }
 
+/** The host has taken a bow: on to the game. */
+function endIntro(say: (t: string) => void): void {
+  room.pub.intro = false;
+  night.introduced = Date.now();
+  startGame(say);
+  // Somebody may have left meanwhile, and then it's back to the lobby.
+  broadcast();
+}
+
 function startGame(say: (t: string) => void): void {
   if (room.pub.order) return;
   const mod = gameById(room.pub.picked);
@@ -588,6 +607,12 @@ function startGame(say: (t: string) => void): void {
   const { minPlayers, maxPlayers, title } = mod.logic;
   if (!players.some((p) => !p.bot)) return say('Someone needs to join on a phone first.');
   if (players.length < minPlayers) return say(`${title} needs at least ${minPlayers} players${mod.logic.hosted ? ' and a host' : leftOut(mod)}.`);
+  // The family's first game of the evening opens with whoever is hosting.
+  if (room.pub.family && mod.logic.hosted && !rehearsing() && introDue(night, Date.now())) {
+    room.pub.intro = true;
+    sfx.fanfare();
+    return broadcast();
+  }
   benchExtras(room, players.slice(maxPlayers));
   const seats = players.slice(0, maxPlayers).map((p) => ({ key: p.key, name: p.name, ...(p.phone ? { phone: p.phone } : {}) }));
   game = { mod, state: mod.logic.setup(seats, ctx()) };
@@ -661,6 +686,14 @@ document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') doAction({ act: 'order', on: false });
     return;
   }
+  if (room.pub.intro) {
+    if (e.key === 'Escape') doAction({ act: 'menu' });
+    else if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      if (!e.repeat) doAction({ act: 'intro' });
+    }
+    return;
+  }
   const ph = room.pub.phase;
   if (ph === 'lobby' && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
     const list = pickerGames(room.pub.settings.older);
@@ -694,6 +727,7 @@ function render(p: StatePayload): void {
   dressUp(room.pub);
   setBrand();
   const ph = room.pub.phase;
+  if (ph !== 'lobby') stage.classList.remove('introducing');
   if (ph === 'game' && game) {
     const view = game.mod.views.host;
     const c: HostViewCtx = { pub: p.game, players: room.pub.players, sfx };
@@ -714,6 +748,16 @@ function render(p: StatePayload): void {
   endBtn.classList.add('hidden');
   setTimer(null, 0);
   current = null;
+  stage.classList.toggle('introducing', !!room.pub.intro);
+  if (room.pub.intro) {
+    const host = room.pub.players.find((p) => p.vip)?.name ?? 'Michael';
+    const now = `intro:${host}`;
+    if (now === lastPlayers) return;
+    lastPlayers = now;
+    main.replaceChildren(introScreen(host, gameById(room.pub.picked)?.logic.title ?? 'the game', () => doAction({ act: 'intro' })));
+    footer.innerHTML = '';
+    return;
+  }
   const sig = JSON.stringify([ph, room.pub.players, room.pub.picked, room.pub.result, qrBig, room.pub.settings, live, room.pub.order]);
   if (sig === lastPlayers && lastShell === ph) return;
   lastPlayers = sig;
@@ -1196,6 +1240,7 @@ async function boot(): Promise<void> {
   ]);
 
   applyFamily();
+  preloadIntro();
   if (fromLink) showToast(`${night.people.length} names are on the list. They stay on this laptop.`, 6000);
   window.addEventListener('hashchange', () => {
     if (!namesFromLink()) return;
