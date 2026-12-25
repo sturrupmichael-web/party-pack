@@ -19,7 +19,9 @@ describe('Christmas Family Feud questions', () => {
     for (const q of QUESTIONS) {
       expect(q.answers).toHaveLength(5);
       expect(q.points).toHaveLength(5);
-      expect(q.points.reduce((a, b) => a + b), q.id).toBe(100);
+      // The show's own points stop at its top five answers, so they fall short of 100.
+      expect(q.points.reduce((a, b) => a + b), q.id).toBeLessThanOrEqual(100);
+      expect(q.aired, q.id).toBeGreaterThan(0);
       expect([...q.points].sort((a, b) => b - a), q.id).toEqual(q.points);
       expect(q.talk).toBeTruthy();
       q.answers.forEach((a, i) => {
@@ -32,6 +34,11 @@ describe('Christmas Family Feud questions', () => {
       });
     }
     expect(wrong).toEqual([]);
+  });
+
+  it('say on the TV which season of the show asked them', () => {
+    const h = game();
+    expect(h.pub().aired).toBe(question(h.s).aired);
   });
 });
 

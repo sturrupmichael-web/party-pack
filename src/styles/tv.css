@@ -360,8 +360,9 @@ body.tv { overflow: hidden; background: radial-gradient(ellipse at 50% 0%, #2a1d
 .su-awards { display: flex; gap: 60px; margin-bottom: 20px; font-size: 36px; }
 .su-awards small { display: block; font-size: 26px; color: var(--muted); }
 .su-mid { display: flex; flex-direction: column; align-items: center; text-align: center; min-width: 0; min-height: 0; }
-.su-last { color: var(--gold); }
+.su-last, .su-aired { color: var(--gold); }
 .su-q { font-size: 54px; font-weight: 900; line-height: 1.1; margin: 8px 0 34px; min-height: 2.2em; display: grid; place-items: center; text-wrap: balance; }
+.su-q.long { font-size: 44px; }
 .su-mantel { flex: none; width: 100%; height: 40px; border-radius: 10px; background: linear-gradient(#a8683c, #74401f); box-shadow: 0 10px 0 #4c2812; display: flex; justify-content: space-around; align-items: flex-start; }
 .su-mantel i { width: 22px; height: 28px; margin-top: calc(-14px + 6px * (var(--n) - 2 * round(down, var(--n) / 2, 1))); border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%; background: #ffd166; box-shadow: 0 0 18px #ffd166; animation: su-glow 2.4s calc(var(--n) * -.8s) ease-in-out infinite; }
 .su-mantel i:nth-child(3n + 1) { background: #ff6b6b; box-shadow: 0 0 18px #ff6b6b; }

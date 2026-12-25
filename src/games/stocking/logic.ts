@@ -11,7 +11,8 @@
  * the last: the first to start after LAST_CALL_MS. It's worth double, and the
  * team that's behind guesses first.
  *
- * The answers and points are made up (content.json), and the TV says so.
+ * Every question was really asked on Family Feud, and scores the show's own
+ * points for its top five answers (content.json).
  */
 import type { GameCtx, GameLogic, Seat, TimerInfo } from '../../core/game';
 import { inputDeadline } from '../../core/game';
@@ -27,14 +28,17 @@ export interface Question {
   id: string;
   q: string;
   talk: string;
+  /** The season of the TV show that asked it. */
+  aired: number;
   points: number[];
   answers: Answer[];
 }
 
-export const QUESTIONS: Question[] = content.questions.map((x) => ({
+export const QUESTIONS: Question[] = (content.questions as Array<{ id: string; aired: number; q: string; talk: string; p: number[]; a: string[][] }>).map((x) => ({
   id: x.id,
   q: x.q,
   talk: x.talk,
+  aired: x.aired,
   points: x.p,
   answers: x.a.map(([text, ...also]) => ({ text, also })),
 }));
@@ -104,7 +108,8 @@ function loadSeen(): string[] {
 /** Questions this TV hasn't asked come first, then the ones it asked longest ago. */
 function orderQuestions(rand: () => number): string[] {
   const seen = loadSeen();
-  return [...shuffle(QUESTIONS.map((q) => q.id).filter((id) => !seen.includes(id)), rand), ...seen];
+  const fresh = QUESTIONS.map((q) => q.id).filter((id) => !seen.includes(id));
+  return [...shuffle(fresh, rand), ...seen];
 }
 
 function markSeen(id: string): void {
@@ -288,6 +293,7 @@ export const stockingLogic: GameLogic<StockingState> = {
       teams: s.teams,
       scores: s.scores,
       question: q?.q ?? null,
+      aired: q?.aired ?? null,
       talk: all ? q!.talk : null,
       board: q ? q.answers.map((a, i) => (s.shown[i] || all ? { text: a.text, value: valueOf(s, i), by: s.by[i] } : null)) : [],
       coal: s.coal,
