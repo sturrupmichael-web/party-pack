@@ -2,8 +2,7 @@
  * Phones shared by several players. One phone can hold a whole table's names, or
  * one team's. Every name is a normal seat (its own score, avatar and turn); the
  * seat just points at the phone it's played from. These helpers are the pure
- * parts: who's on which phone, how to deal teams around that, and how much
- * longer a step needs when a phone has to go round.
+ * parts: who's on which phone, and how to deal teams around that.
  */
 import type { GameCtx, Seat } from './game';
 import { shuffle } from './rng';
@@ -16,19 +15,6 @@ export function byPhone(seats: Seat[]): string[][] {
   const phones = new Map<string, string[]>();
   for (const s of seats) phones.set(phoneOf(s), [...(phones.get(phoneOf(s)) ?? []), s.key]);
   return [...phones.values()];
-}
-
-/** The most of these players that any one phone has to go round. */
-export function busiest(seats: Seat[], keys: string[]): number {
-  return Math.max(0, ...byPhone(seats).map((g) => g.filter((k) => keys.includes(k)).length));
-}
-
-/** Extra time for a step everyone answers: `each` for every hand-over on the busiest phone. */
-export const passMs = (seats: Seat[], keys: string[], each: number): number => Math.max(0, busiest(seats, keys) - 1) * each;
-
-/** Extra time when this player's phone isn't just theirs, to get it into their hands. */
-export function handMs(seats: Seat[], key: string, ms: number): number {
-  return byPhone(seats).some((g) => g.length > 1 && g.includes(key)) ? ms : 0;
 }
 
 /** One phone per team: two or more phones, no more than there can be teams, and nobody alone on one. */
@@ -70,9 +56,6 @@ export function dealCrews(seats: Seat[], rand: () => number): string[][] {
   const count = phonesAreTeams(seats, MAX_CREWS) ? byPhone(seats).length : Math.min(MAX_CREWS, Math.max(2, Math.round(seats.length / 5)));
   return dealTeams(seats, count, rand);
 }
-
-/** Extra time on a "find your team" screen when there's a crowd to sort out. */
-export const crowdMs = (players: number): number => Math.max(0, players - 8) * 2500;
 
 /**
  * Teams of two, with one team of three when the number is odd (or when that's

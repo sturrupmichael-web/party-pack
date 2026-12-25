@@ -248,37 +248,14 @@ h2 { margin: .2em 0; }
 .oo-ask { margin: 0; font-size: 1.5em; font-weight: 900; line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
 .oo-talk .kicker { text-align: center; }
 .oo-talk .card-btn .big { margin: 0; overflow-wrap: anywhere; }
-.oo-readied { text-align: center; font-weight: 700; color: var(--good); margin: 0; padding: 1.1em 0; }
 
 /* Most Likely To */
 .ml-ask { justify-content: center; text-align: center; }
 .ml-ask .sub { color: var(--ink); font-size: 1.4em; font-weight: 900; line-height: 1.15; margin-bottom: 6px; }
 .ml-ask .pbtn { justify-content: flex-start; padding: 4px 16px; font-size: 1.15em; }
-.ml-jury .choice span { font-size: 36px; letter-spacing: 0; }
 
 /* Same Brain */
 .sb-ask { margin: 0; text-align: center; font-size: 1.45em; font-weight: 900; line-height: 1.2; }
-.sb-swap { gap: 10px; justify-content: center; }
-.sb-pair { display: flex; gap: 6px; padding: 6px; border-radius: 18px; border: 3px solid var(--tc); }
-.sb-pair button { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 4px; border: 3px solid transparent; border-radius: 12px; background: var(--bg2); font-weight: 700; }
-.sb-pair button.on { border-color: #fff; background: var(--panel); }
-.sb-pair span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sb-pair:has(> :nth-child(3)) button { flex-direction: column; gap: 2px; font-size: .85em; }
-.sb-pair:has(> :nth-child(3)) span { max-width: 100%; }
-.sb-duo { justify-content: center; text-align: center; }
-.sb-duo .sub { margin-bottom: 8px; color: var(--ink); font-size: 1.45em; font-weight: 900; line-height: 1.2; }
-.sb-duo .pgrid { flex: none; height: 200px; max-height: none; }
-.sb-duo .pbtn { font-size: 1.25em; }
-.sb-argue { justify-content: center; }
-.sb-votes { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
-.sb-argue > .btn { flex: none; }
-.sb-status { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
-.sb-case { flex: none; display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 18px; background: var(--bg2); border: 3px solid var(--tc); text-align: center; }
-.sb-case small { color: var(--tc); font-weight: 700; }
-.sb-case b { font-size: 1.15em; line-height: 1.2; overflow-wrap: anywhere; }
-.sb-case div { display: flex; gap: 8px; }
-.sb-case button { flex: 1; min-height: 52px; border-radius: 14px; border: 3px solid var(--line); background: var(--panel); font-weight: 700; }
-.sb-case button.on { border-color: #fff; background: var(--tc); color: var(--bg); }
 
 /* Family Feud */
 .mj-ask { font-size: 1.35em; font-weight: 900; text-align: center; line-height: 1.2; }
@@ -311,25 +288,13 @@ h2 { margin: .2em 0; }
 .bh-miss { width: 100%; display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 18px; background: var(--bg2); border: 3px solid var(--tc); font-weight: 700; overflow-wrap: anywhere; }
 
 /* Pictionary */
-.pc-add { display: flex; gap: 10px; }
-.pc-add .tin { flex: 1; min-width: 0; padding: 12px 14px; font-size: 22px; }
-.pc-names { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(0, 56px); gap: 8px; align-content: start; }
-.pc-names button { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0 12px; border: 0; border-left: 8px solid var(--pc); border-radius: 12px; background: var(--bg2); font-weight: 700; }
-.pc-names span { flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pc-names i { font-style: normal; color: var(--muted); }
-.pc-tip { margin: 0; text-align: center; font-size: .85em; }
 .pc-phone > .btn, .pc-phone > .secret, .pc-phone > .link { flex: none; }
-.pc-ready { justify-content: center; }
 .pc-choice { flex: 1; min-height: 0; border: 4px solid var(--pc); border-radius: 22px; background: var(--bg2); padding: 10px 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
 .pc-choice small { color: var(--pc); font-weight: 700; }
 .pc-choice b { font-size: 1.5em; font-weight: 900; line-height: 1.15; overflow-wrap: anywhere; }
 .pc-choice.l0 { --pc: var(--good); }
 .pc-choice.l1 { --pc: var(--gold); }
 .pc-choice.l2 { --pc: var(--bad); }
-.pc-dot { flex: none; width: 16px; height: 16px; border-radius: 50%; background: var(--pc); }
-.pc-call .secret { padding: 12px; }
-.pc-call .secret b { font-size: 1.5em; }
-.pc-call .pgrid .pbtn { font-size: 1.05em; }
 
 /* 17+ games: nine rows, so the icon sits beside the name on every phone, not just short ones. */
 .glist:has(> :nth-child(17)) .gbtn { grid-template-columns: auto 1fr; grid-template-rows: 1fr; justify-items: start; text-align: left; column-gap: 8px; padding: 0 8px; }
@@ -383,10 +348,6 @@ h2 { margin: .2em 0; }
 @media (max-height: 620px) { .vip-menu { gap: 10px; } .glist:not(:has(> :nth-child(17))) .gbtn b { font-size: 13px; line-height: 1.05; } .glist + .btn { padding: .6em 1em; font-size: 20px; } }
 
 /* Big teams: five or six people in a row won't fit, so wrap them. */
-.sb-pair:has(> :nth-child(4)) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; }
-.sb-pair:has(> :nth-child(4)) button { flex-direction: row; min-height: 40px; gap: 4px; font-size: .8em; }
-.sb-pair:has(> :nth-child(4)) svg { width: 24px; height: 24px; flex: none; }
-.sb-duo .pgrid:has(> :nth-child(3)) { flex: 1; height: auto; }
 
 /* The host's phone: read it out, judge it, move on. */
 .pad { overflow-y: auto; gap: 10px; padding-top: 14px; }
@@ -415,3 +376,7 @@ h2 { margin: .2em 0; }
 .pad-foot:empty { display: none; }
 .pad-foot .huge { font-size: 1.25em; padding: .75em 1em; }
 .pad-foot .btn:disabled { opacity: 1; background: var(--panel); color: var(--muted); }
+/* The host's phone while a player has it: hides the host's screen from them, and theirs from the host. */
+.game-box:has(.pad-cover) { position: relative; }
+.pad-cover { position: absolute; inset: 0; z-index: 2; background: var(--bg); }
+.pad-ask { margin: 0; font-size: 1.5em; line-height: 1.25; font-weight: 900; }

@@ -7,7 +7,7 @@
  * seats, asks privateState for them as role 'host', draws `views.pad` on their
  * phone, and sends the pad's taps here.
  */
-import type { GameCtx, GameLogic } from './game';
+import type { GameCtx, GameLogic, Seat } from './game';
 
 /** Names the screen a tap was meant for, so a double tap can't act on the next one. */
 export const stepOf = (pub: any): string => String(pub?.step ?? `${pub?.round}:${pub?.phase}`);
@@ -22,6 +22,9 @@ export function hostInput<S>(L: GameLogic<S>, s: S, data: unknown, ctx: GameCtx)
   }
   return d.t === 'act' && !!L.host?.act?.(s, String(d.id), ctx);
 }
+
+/** Players whose names are on the host's own phone, so anything private has to be handed to them. */
+export const onHostPhone = (seats: Seat[]): string[] => seats.filter((p) => p.phone && !seats.some((q) => q.key === p.phone)).map((p) => p.key);
 
 /** The state before the host's last ruling, for when a thumb slips. */
 export interface Undo {

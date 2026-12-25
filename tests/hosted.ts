@@ -3,12 +3,12 @@ import type { GameCtx, GameLogic, Seat } from '../src/core/game';
 import { hostInput, stepOf } from '../src/core/hosted';
 import { mulberry32 } from '../src/core/rng';
 
-export function hostTable<S>(L: GameLogic<S>, seats: Seat[] | number, seed = 5) {
+export function hostTable<S>(L: GameLogic<S>, seats: Seat[] | number, seed = 5, rehearse = false) {
   const people = typeof seats === 'number' ? 'abcdefghijklmno'.slice(0, seats).split('').map((key) => ({ key, name: key })) : seats;
   let now = 1_000_000;
   let active = people.map((p) => p.key);
   const rand = mulberry32(seed);
-  const ctx = (): GameCtx => ({ now, rand, timer: 'normal', filter: true, active });
+  const ctx = (): GameCtx => ({ now, rand, timer: 'normal', filter: true, active, rehearse });
   const s = L.setup(people, ctx()) as any;
   const pub = () => L.publicState(s, ctx()) as any;
   const tap = (data: object) => hostInput(L, s, { step: stepOf(pub()), ...data }, ctx());
@@ -29,7 +29,7 @@ export function hostTable<S>(L: GameLogic<S>, seats: Seat[] | number, seed = 5) 
         tap({ t: 'next' });
       }
     },
-    send: (key: string, data: object) => L.onInput(s, { key, role: 'player' }, { step: s.step, round: s.round, ...data }, ctx()),
+    send: (key: string, data: object) => L.onInput(s, { key, role: 'player' }, { step: s.step, round: s.round, turn: s.turn, ...data }, ctx()),
     wait: (ms: number) => ((now += ms), L.tick(s, ctx())),
     drop: (k: string) => (active = active.filter((x) => x !== k)),
   };

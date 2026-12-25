@@ -442,22 +442,6 @@ body.tv { overflow: hidden; background: radial-gradient(ellipse at 50% 0%, #2a1d
 
 /* Odd One In */
 .oo-say { font-size: 38px; margin: 0 0 20px; }
-.oo-board { height: 100%; display: flex; flex-direction: column; text-align: center; gap: 24px; }
-.oo-head { height: 170px; display: flex; flex-direction: column; justify-content: center; padding: 0 60px; }
-.oo-q { font-size: 56px; font-weight: 900; line-height: 1.12; margin: 6px 0 0; color: var(--gold); }
-.oo-q.wait { color: var(--ink); }
-.oo-cards { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: minmax(0, 1fr); gap: 20px; }
-.oo-cards.n2, .oo-cards.n4 { grid-template-columns: repeat(2, 1fr); }
-.oo-cards.n7, .oo-cards.n8 { grid-template-columns: repeat(4, 1fr); }
-.oo-card { background: #fff; color: var(--bg); border-radius: 24px; border-bottom: 12px solid var(--pc); padding: 14px 22px; display: flex; flex-direction: column; min-height: 0; overflow: hidden; animation: pop .45s both; }
-.oo-name { display: flex; align-items: center; gap: 12px; font-size: 30px; font-weight: 700; color: #6b6590; }
-.oo-card > b { flex: 1; display: grid; place-items: center; font-size: 66px; font-weight: 900; line-height: 1.08; overflow-wrap: anywhere; }
-.oo-card.long > b { font-size: 42px; }
-.oo-card i { font-size: 36px; color: #8a85a8; }
-.oo-foot { height: 170px; }
-.oo-foot .lock-row { margin: 0; flex-wrap: nowrap; }
-.oo-foot .lock-chip { min-width: 0; font-size: 26px; }
-.oo-foot .lock-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .oo-votes { display: flex; flex-direction: column; gap: 12px; width: 1100px; }
 .oo-vote { display: flex; align-items: center; gap: 24px; background: var(--bg2); border-radius: 24px; padding: 8px 28px; font-size: 40px; animation: fade-in .4s both; }
 .oo-voters { flex: 1; display: flex; gap: 8px; justify-content: flex-end; }
@@ -494,43 +478,10 @@ body.tv { overflow: hidden; background: radial-gradient(ellipse at 50% 0%, #2a1d
 .ml-sum p, .ml-sum small { font-size: 24px; margin: 14px 0 0; }
 
 /* Same Brain */
-.sb-teams { display: flex; justify-content: center; gap: 28px; margin: 0 0 30px; }
-.sb-team { display: flex; gap: 22px; background: var(--bg2); border: 5px solid var(--tc); border-radius: 30px; padding: 20px 28px; }
-.sb-team div { width: 140px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
-.sb-team b { max-width: 100%; font-size: 26px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sb-last { color: var(--gold); }
 .sb-prompt { font-size: 96px; font-weight: 900; line-height: 1.1; letter-spacing: -1px; margin: 20px 0 30px; max-width: 1600px; text-wrap: balance; }
 .sb-prompt.mid { font-size: 56px; letter-spacing: 0; margin: 8px auto 0; }
-.sb-lockrow { display: flex; flex-wrap: wrap; justify-content: center; gap: 20px 28px; margin-top: 30px; }
-.sb-locks { display: flex; gap: 12px; padding: 12px; border-radius: 99px; border: 4px solid var(--tc); }
-.sb-show { height: 100%; display: flex; flex-direction: column; gap: 24px; text-align: center; }
-.sb-cards { flex: 1; min-height: 0; display: flex; justify-content: center; align-items: center; gap: 28px; }
-.sb-hold { flex: 1 1 0; min-width: 0; max-width: 580px; }
-.sb-card { height: 540px; display: flex; flex-direction: column; gap: 18px; padding: 24px; border-radius: 30px; background: var(--bg2); border: 5px solid var(--line); border-top: 14px solid var(--tc); }
-.sb-card.match { border-color: var(--good); border-top-color: var(--tc); box-shadow: 0 0 50px color-mix(in srgb, var(--good) 35%, transparent); }
-.sb-card h2 { margin: 0; font-size: 34px; color: var(--tc); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sb-ans { flex: 1; min-height: 0; display: flex; align-items: center; gap: 16px; padding: 10px 18px; border-radius: 20px; background: #fff; color: var(--bg); text-align: left; }
-.sb-ans b { flex: 1; min-width: 0; font-size: 40px; font-weight: 900; line-height: 1.05; overflow-wrap: anywhere; }
-.sb-ans.long b { font-size: 32px; }
-.sb-cards:has(> :nth-child(4)) .sb-ans { padding: 8px 12px; gap: 10px; }
-.sb-cards:has(> :nth-child(4)) .sb-ans b { font-size: 32px; }
-.sb-cards:has(> :nth-child(4)) .sb-ans.long b { font-size: 25px; }
-.sb-cards:has(> :nth-child(4)) .sb-verdict { font-size: 28px; }
-.sb-ans i { color: #8a85a8; }
-.sb-ans small { display: block; font-size: 20px; font-weight: 700; color: #6b6590; }
-.sb-card.shut .sb-ans { background: var(--panel); color: var(--muted); }
-.sb-verdict { margin: 0; min-height: 84px; display: flex; flex-direction: column; justify-content: center; font-size: 34px; font-weight: 900; line-height: 1.15; color: var(--muted); }
-.sb-verdict small { display: block; font-size: 22px; font-weight: 500; color: var(--muted); }
-.sb-verdict.yes { color: var(--good); }
-.sb-verdict.no { color: var(--bad); }
-.sb-verdict.open { color: var(--gold); }
-.sb-score { font-size: 24px; color: var(--muted); }
 /* Turning a pair over: one answer, then the other, then the verdict. */
-.sb-hold.turn .a0 { animation: pop .45s both; }
-.sb-hold.turn .a1 { animation: pop .45s .8s both; }
-.sb-hold.turn .sb-verdict { animation: pop .45s 1.5s both; }
-.sb-hold.turn .sb-score { animation: fade-in .4s 1.6s both; }
-.sb-foot { margin: 0; min-height: 48px; font-size: 30px; font-weight: 700; }
 .sb-final { display: flex; justify-content: center; gap: 28px; width: 100%; }
 .sb-sum { flex: 1 1 0; min-width: 0; max-width: 520px; background: var(--bg2); border: 5px solid var(--line); border-top: 14px solid var(--tc); border-radius: 30px; padding: 26px 20px; animation: pop .5s both; }
 .sb-sum.won { border-color: var(--gold); }
@@ -639,9 +590,6 @@ body.tv { overflow: hidden; background: radial-gradient(ellipse at 50% 0%, #2a1d
 .pc-who { box-shadow: inset 0 -.32em 0 color-mix(in srgb, var(--pc) 75%, transparent); padding: 0 .1em; }
 .pc-say { font-size: 48px; font-weight: 700; }
 .pc-was { font-size: 44px; color: #6b6290; font-weight: 700; }
-.pc-rules { text-align: left; font-size: 36px; line-height: 1.3; margin: 0 0 20px; max-width: 1000px; }
-.pc-rules li { margin-bottom: 12px; }
-.pc-kit { color: #6b6290; }
 .pc-clock { font-size: 300px; font-weight: 900; line-height: 1; letter-spacing: -8px; font-variant-numeric: tabular-nums; }
 .pc-clock.urgent { color: #d81e44; }
 .pc-shout { font-size: 130px; letter-spacing: -2px; }
@@ -738,19 +686,39 @@ body.tv { overflow: hidden; background: radial-gradient(ellipse at 50% 0%, #2a1d
 
 /* Odd One In with a team on the spot. */
 .oo-spot { gap: 14px 44px; margin: 24px 0 0; font-size: 40px; }
-.oo-foot .lock-row.tiny .lock-chip { padding: 6px 14px 6px 6px; }
-.oo-foot .lock-row.tiny .lock-chip span { display: none; }
 .picks.many .pick-chip { font-size: 21px; padding-right: 14px; }
 .picks.many .pick-chip > svg { width: 40px; height: 40px; }
 
 /* Same Brain with big teams. */
-.sb-teams.crews .sb-team { width: 540px; flex-wrap: wrap; justify-content: center; gap: 8px 14px; padding: 16px; }
-.sb-teams.crews h2 { width: 100%; margin: 0; color: var(--tc); font-size: 38px; }
-.sb-teams.crews .sb-team div { gap: 2px; }
-.sb-guess { width: 64px; font-size: 20px; font-weight: 900; text-align: center; color: #6b6590; }
-.sb-lockrow .lock-chip:not(:has(svg)) { padding-left: 24px; }
 .sb-faces { flex-wrap: wrap; }
 
 /* Announcing the teams before a hosted game: names only, as big as they'll go. */
 .meet .mj-score, .meet .su-score { display: none; }
 .meet .mj-intro, .meet .su-intro { zoom: 1.4; margin-top: 24px; }
+
+/* Announcing the teams, or the players when there are none (src/ui/meet.ts). */
+.meet-sides { display: flex; justify-content: center; gap: 28px; margin-top: 34px; width: 100%; }
+.meet-side { flex: 1 1 0; min-width: 0; max-width: 620px; padding: 26px; border-radius: 30px; background: var(--bg2); border: 5px solid var(--line); border-top: 14px solid var(--tc); }
+.meet-side h2 { margin: 0 0 18px; font-size: 48px; color: var(--tc); overflow-wrap: anywhere; }
+.meet-side > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px 26px; }
+.meet-side span { display: flex; align-items: center; gap: 14px; font-size: 36px; }
+.meet-sides.solo .meet-side { max-width: 1400px; }
+
+/* Same Brain: the two who are up, the countdown, and the scores along the bottom. */
+.sb-turn { height: 100%; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 22px; }
+.sb-turn .sb-prompt { font-size: 72px; min-height: 160px; display: grid; place-items: center; }
+.sb-up { display: flex; align-items: center; justify-content: center; gap: 70px; font-size: 44px; }
+.sb-up > div { display: flex; flex-direction: column; align-items: center; gap: 10px; min-width: 260px; color: var(--tc); }
+.sb-up i { font-style: normal; font-size: 72px; }
+.sb-mid { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; }
+.sb-line { margin: 0; font-size: 40px; }
+.sb-count { display: grid; place-items: center; }
+.sb-count b { grid-area: 1 / 1; font-size: 220px; line-height: 1; font-weight: 900; color: var(--gold); opacity: 0; animation: sb-tick .9s both; }
+.sb-count b:nth-child(2) { animation-delay: .9s; }
+.sb-count b:nth-child(3) { animation-delay: 1.8s; }
+.sb-count .go { opacity: 1; color: var(--good); font-size: 170px; animation: pop .4s 2.7s both; }
+@keyframes sb-tick { 0% { opacity: 0; transform: scale(1.6); } 20%, 80% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+.sb-strip { display: flex; justify-content: center; gap: 20px; }
+.sb-strip > div { display: flex; align-items: center; gap: 18px; padding: 10px 26px; border-radius: 18px; background: var(--bg2); border: 4px solid var(--line); font-size: 30px; }
+.sb-strip span { color: var(--tc); font-weight: 700; }
+.sb-strip .on { border-color: var(--tc); }

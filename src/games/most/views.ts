@@ -1,9 +1,10 @@
-import type { GameViews, PhoneViewCtx } from '../../core/game';
+import type { GameViews, Pad, PadPeek, PhoneViewCtx } from '../../core/game';
 import type { Player } from '../../core/room';
 import { avatar, color } from '../../ui/avatars';
 import { listNames as list, lookAtTv, plural } from '../../ui/common';
-import { pickList, sentScreen, yesNo } from '../../ui/components';
+import { pickList, sentScreen } from '../../ui/components';
 import { esc } from '../../ui/dom';
+import { meet } from '../../ui/meet';
 import { DEFENCE_POINTS, MATCH_POINTS, TIE_POINTS } from './logic';
 
 const who = (P: Player[], k: string | null | undefined) => P.find((p) => p.key === k);
@@ -74,19 +75,60 @@ function finalCards(P: Player[], p: any): string {
 
 let lastIn = 0;
 
+// ---- The host's phone --------------------------------------------------------------
+const pad: GameViews['pad'] = ({ pub: p, priv: h, players: P }): Pad => {
+  const picked = p.picked as string[];
+  const after = p.lastRound ? 'Show the final list' : 'Next prompt';
+  switch (p.phase) {
+    case 'teams':
+      return { title: 'Introduce the players', tip: 'Everyone plays for themselves in this one.', next: 'Show the rules' };
+    case 'rules':
+      return { title: 'Go through the rules', tip: 'They vote on phones. You run the arguing, and tap what the table decides.', next: 'Start the game' };
+    case 'vote': {
+      const left = (p.seats as string[]).filter((k) => !p.voted.includes(k)).length;
+      return {
+        title: 'Read it out',
+        say: `Most likely to ${p.prompt}`,
+        tip: left ? `Waiting for ${left} of ${p.seats.length} votes. You can move on without them.` : 'Everyone has voted.',
+        peeks: ((h.handed ?? []) as string[])
+          .filter((k) => !p.voted.includes(k))
+          .map((k): PadPeek => ({ key: k, name: name(P, k), kicker: 'Most likely to…', text: p.prompt, choices: (p.seats as string[]).map((x) => ({ id: `vote:${k}:${x}`, label: x === k ? 'Me' : name(P, x) })) })),
+        next: 'Show the votes',
+      };
+    }
+    case 'reveal':
+      return { title: picked.length ? `${names(P, picked)}${picked.length > 1 ? ': a tie!' : '!'}` : 'No two people agree', next: !picked.length ? after : picked.length > 1 ? 'Let them argue' : 'Hear the defence' };
+    case 'defend':
+      if (picked.length > 1) {
+        return { title: 'Hands up: who is it really?', tip: 'Let them argue first. Whoever gets the most hands is it.', groups: [{ cols: picked.length > 3 ? 2 : 1, buttons: [...picked.map((k) => ({ id: `blame:${k}`, label: name(P, k) })), { id: 'blame:', label: 'All as bad as each other' }] }] };
+      }
+      return { title: `Hear ${name(P, picked[0])} out, then ask for hands`, say: 'Do we buy it?', groups: [{ cols: 1, buttons: [{ id: 'right', label: '👍 We buy it', sub: `${DEFENCE_POINTS} points for ${name(P, picked[0])}`, tone: 'good' }, { id: 'wrong', label: '👎 Not buying it', tone: 'bad' }] }] };
+    case 'result':
+      return { title: p.cleared.length ? `+${DEFENCE_POINTS} for ${names(P, p.cleared)}` : 'No mercy', next: after, undo: h.undo };
+    default:
+      return { title: 'That’s the game!', tip: 'Read out the best ones.', next: 'Finish' };
+  }
+};
+
 export const mostViews: GameViews = {
+  pad,
   host: {
-    key: (c) => `${c.pub.round}:${c.pub.phase}`,
+    key: (c) => String(c.pub.step),
     mount(el, c) {
       const p = c.pub;
       const P = c.players;
       lastIn = 0;
-      if (p.phase === 'intro') {
+      if (p.phase === 'teams') {
+        c.sfx.whoosh();
+        el.innerHTML = meet('👉 Most Likely To', P, [{ color: '#ffb703', keys: p.seats }]);
+        return;
+      }
+      if (p.phase === 'rules') {
         c.sfx.whoosh();
         el.innerHTML = `<div class="intro">
           <div class="intro-badge">🎅</div>
           <h1 class="title-l">Most Likely To</h1>
-          <ol class="rules"><li>Secretly pick who fits the prompt best. Yes, you can pick yourself.</li><li>Match the most popular pick for <b>${MATCH_POINTS}</b>, or <b>${TIE_POINTS}</b> if it's a tie.</li><li>Whoever gets picked has a minute to <b>defend themselves</b>.</li><li>If the table buys it, they get <b>${DEFENCE_POINTS}</b>.</li><li>We play for about 20 minutes. Most points wins.</li></ol>
+          <ol class="rules"><li>Secretly pick who fits the prompt best. Yes, you can pick yourself.</li><li>Match the most popular pick for <b>${MATCH_POINTS}</b>, or <b>${TIE_POINTS}</b> if it's a tie.</li><li>Whoever gets picked gets to <b>defend themselves</b>.</li><li>Hands up if you buy it. If most do, they get <b>${DEFENCE_POINTS}</b>.</li><li>We play for about 20 minutes. Most points wins.</li></ol>
         </div>`;
         return;
       }
@@ -135,41 +177,22 @@ export const mostViews: GameViews = {
           <div class="ml-floor">${chips(P, p.picked, face)}</div>
           <h2 class="title-m">${tie ? 'Argue why it’s not you.' : 'The floor is yours. Defend yourself!'}</h2>
           ${accusers.length ? `<p class="ml-back">${esc(names(P, accusers))}: you said it, so what's the evidence?</p>` : ''}
-          <p class="muted">Tap “I rest my case” on your phone when you're done.</p>
-        </div>`;
-        return;
-      }
-      if (p.phase === 'verdict') {
-        lastIn = p.judged.length;
-        c.sfx.reveal();
-        el.innerHTML = `<div class="intro">
-          ${kicker(p)}
-          <h1 class="ml-prompt mid">${esc(p.prompt)}</h1>
-          <div class="ml-floor">${chips(P, p.picked, 110)}</div>
-          <h2 class="title-m">${p.picked.length > 1 ? 'So who is it really?' : 'Do you buy it?'}</h2>
-          <div class="lock-row ml-row">${juryRow(P, p)}</div>
+          <p class="muted">${tie ? 'Then hands up for who it really is.' : 'Then hands up if you buy it.'}</p>
         </div>`;
         return;
       }
       if (p.phase === 'result') {
         const tie = p.picked.length > 1;
         const ok = p.cleared.length > 0;
-        const votes = Object.values(p.jury as Record<string, string>);
-        const n = (v: string) => votes.filter((x) => x === v).length;
         (ok ? c.sfx.good : c.sfx.bad).call(c.sfx);
         const blamed = (p.picked as string[]).filter((k) => !p.cleared.includes(k));
         const stamp = tie ? (ok ? `It's ${esc(names(P, blamed))}` : 'All as bad as each other') : ok ? 'We buy it' : 'Not buying it';
-        const tally = !votes.length
-          ? 'Nobody gave a verdict.'
-          : tie
-            ? (p.picked as string[]).map((k) => `${esc(name(P, k))} ${n(k)}`).join(' · ')
-            : `${n('yes')} bought it, ${n('no')} did not.`;
         el.innerHTML = `<div class="intro">
           ${kicker(p)}
           <h1 class="ml-prompt mid">${esc(p.prompt)}</h1>
           <div class="ml-floor">${chips(P, p.picked, 110)}</div>
           <div class="stamp ${ok && !tie ? 'good' : 'bad'}">${stamp}</div>
-          <p class="outcome ml-tally">${tally}${ok ? ` <span class="t-good">+${DEFENCE_POINTS} for ${esc(names(P, p.cleared))}.</span>` : ''}</p>
+          ${ok ? `<p class="outcome ml-tally t-good">+${DEFENCE_POINTS} for ${esc(names(P, p.cleared))}.</p>` : ''}
         </div>`;
         return;
       }
@@ -178,10 +201,10 @@ export const mostViews: GameViews = {
     },
     update(el, c) {
       const p = c.pub;
-      if (p.phase !== 'vote' && p.phase !== 'verdict') return;
-      const n = (p.phase === 'vote' ? p.voted : p.judged).length;
+      if (p.phase !== 'vote') return;
+      const n = p.voted.length;
       const row = el.querySelector('.lock-row');
-      if (row && n !== lastIn) row.innerHTML = p.phase === 'vote' ? lockRow(c.players, p.seats, p.voted) : juryRow(c.players, p);
+      if (row && n !== lastIn) row.innerHTML = lockRow(c.players, p.seats, p.voted);
       if (n > lastIn) c.sfx.lock();
       lastIn = n;
     },
@@ -193,35 +216,19 @@ export const mostViews: GameViews = {
       const keys = seated.filter((k) => priv(k)?.vote == null);
       return keys.length ? { do: 'pass', keys } : { do: 'tv', title: 'All in!' };
     }
-    const talking = seated.filter((k) => p.picked.includes(k) && !p.rested.includes(k));
-    if (p.phase === 'reveal' && talking.length) return { do: 'tv', title: `They picked ${names(players, talking)}!`, sub: 'Get that defence ready.' };
-    if (p.phase === 'defend') {
-      if (talking.length) return { do: 'each', keys: talking };
-      return { do: 'tv', title: 'Listen up', sub: 'Next you decide if you buy it.' };
-    }
-    if (p.phase === 'verdict') {
-      const keys = seated.filter((k) => !p.picked.includes(k) && priv(k)?.jury == null);
-      if (keys.length) return { do: 'each', keys };
-    }
+    const picked = seated.filter((k) => p.picked.includes(k));
+    if (p.phase === 'reveal' && picked.length) return { do: 'tv', title: `They picked ${names(players, picked)}!`, sub: 'Get that defence ready.' };
+    if (p.phase === 'defend') return { do: 'tv', title: 'Listen up', sub: 'Then put your hand up for the verdict.' };
     return { do: 'tv' };
   },
 };
 
-function juryRow(P: Player[], p: any): string {
-  return lockRow(P, (p.seats as string[]).filter((k) => !p.picked.includes(k)), p.judged);
-}
-
 function phoneView(): GameViews['phone'] {
   // The input we last sent and when, so one that got lost can be sent again.
   let sent = { step: '', data: null as unknown, at: 0 };
-  const step = (c: PhoneViewCtx) => `${c.me.key}:${c.pub.round}:${c.pub.phase}`;
+  const step = (c: PhoneViewCtx) => `${c.me.key}:${c.pub.step}`;
   /** The host has our answer for this step. */
-  const got = (c: PhoneViewCtx) => {
-    const p = c.pub;
-    if (p.phase === 'vote') return c.priv?.vote != null;
-    if (p.phase === 'verdict') return c.priv?.jury != null;
-    return p.phase === 'defend' && p.rested.includes(c.me.key);
-  };
+  const got = (c: PhoneViewCtx) => c.pub.phase === 'vote' && c.priv?.vote != null;
   const view: GameViews['phone'] = {
     key: (c) => `${step(c)}:${got(c)}:${sent.step === step(c)}`,
     mount(el, c) {
@@ -255,27 +262,11 @@ function phoneView(): GameViews['phone'] {
         return void (el.innerHTML = lookAtTv());
       }
       if (p.phase === 'defend') {
-        if (!mine) return void (el.innerHTML = lookAtTv(`${names(P, picked)} ${picked.length > 1 ? 'have' : 'has'} the floor`, audience ? '' : "Listen up. You'll decide if you buy it."));
-        if (answered) return void (el.innerHTML = sentScreen('Case rested', 'Now see if they bought it.'));
+        if (!mine) return void (el.innerHTML = lookAtTv(`${names(P, picked)} ${picked.length > 1 ? 'have' : 'has'} the floor`, audience ? '' : 'Listen up, then put your hand up for the verdict.'));
         const others = picked.filter((k) => k !== c.me.key);
         el.innerHTML = `<div class="screen center"><p class="kicker">Most likely to…</p><div class="clue-mid">${esc(p.prompt)}</div>
           <h1 class="big">${others.length ? `Convince them it's ${esc(list(others.map((k) => name(P, k))).replace(/ and /g, ' or '))}` : 'Defend yourself!'}</h1>
-          <p class="muted">Talk them round for +${DEFENCE_POINTS}.</p>
-          <button class="btn primary huge" data-rest>I rest my case</button></div>`;
-        el.querySelector('[data-rest]')!.addEventListener('click', () => send({ t: 'rest' }));
-        return;
-      }
-      if (p.phase === 'verdict') {
-        if (mine) return void (el.innerHTML = lookAtTv('The table is deciding…', 'Look innocent.'));
-        if (audience) return void (el.innerHTML = lookAtTv());
-        if (answered) return void (el.innerHTML = sentScreen('Verdict in'));
-        if (picked.length > 1) {
-          pickList(el, { title: 'Who is it really?', sub: p.prompt, items: people(picked), cols: 1, onPick: (id) => send({ t: 'jury', pick: id }) });
-          el.firstElementChild!.classList.add('ml-ask');
-          return;
-        }
-        yesNo(el, { title: `Did ${name(P, picked[0])} talk their way out of it?`, yes: 'I buy it', no: 'Nope', onPick: (yes) => send({ t: 'jury', pick: yes ? 'yes' : 'no' }) });
-        el.firstElementChild!.classList.add('ml-jury');
+          <p class="muted">Talk them round for +${DEFENCE_POINTS}.</p></div>`;
         return;
       }
       if (p.phase === 'result' && mine) {
@@ -284,7 +275,7 @@ function phoneView(): GameViews['phone'] {
           ? `<div class="screen center good-bg"><div class="result-face">😇</div><h1 class="big">+${DEFENCE_POINTS}</h1><p>You got away with it!</p></div>`
           : `<div class="screen center bad-bg"><div class="result-face">🫣</div><h1 class="big">They're not buying it</h1></div>`);
       }
-      if (p.phase === 'final') {
+      if (p.phase === 'over') {
         const n = p.titles?.[c.me.key]?.length;
         if (n != null) return void (el.innerHTML = lookAtTv(n ? `You were picked ${n === 1 ? 'once' : `${n} times`}` : 'Never picked!', n ? 'Look at the TV for the full record.' : 'Nobody is that innocent.'));
       }
