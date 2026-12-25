@@ -10,6 +10,7 @@
  * Shell flow: setup → (onInput | tick)* until isOver → results → menu.
  * After every onInput/tick that returns true the host broadcasts.
  */
+import type { Ledger } from './ledger';
 import type { TimerMode } from './room';
 
 export interface Seat {
@@ -93,6 +94,17 @@ export interface GameLogic<S = any> {
    * screen, so nothing here may give away a secret.
    */
   host?: HostTools<S>;
+  /**
+   * This game counts toward the evening on a family list (core/night.ts), and
+   * people can come, go and change teams while it's on.
+   */
+  night?: {
+    /** One entry when it's everyone for themselves. */
+    teams(s: S): Array<{ name: string; keys: string[] }>;
+    /** Put a player on a team (newcomers too), or take them out of the game with null. Returns what's wrong, or null. */
+    place(s: S, seat: Seat, team: number | null, ctx: GameCtx): string | null;
+    ledger(s: S): Ledger;
+  };
   /**
    * Computer players. Games without this leave bots out. `wants` is cheap and
    * asked every tick; `move` is asked once the bot has "thought" for a moment

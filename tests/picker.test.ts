@@ -46,12 +46,12 @@ describe('game picker order', () => {
 });
 
 describe('player icons', () => {
-  it('gives 16 players different looks, in either set', () => {
-    expect(new Set(COLORS).size).toBe(16);
-    expect(new Set(FESTIVE_NAMES).size).toBe(16);
+  it('gives 18 players different looks, in either set', () => {
+    expect(new Set(COLORS).size).toBe(18);
+    expect(new Set(FESTIVE_NAMES).size).toBe(18);
     for (const on of [true, false]) {
       useFestiveIcons(on);
-      expect(new Set(Array.from({ length: 16 }, (_, i) => avatar(i))).size).toBe(16);
+      expect(new Set(Array.from({ length: 18 }, (_, i) => avatar(i))).size).toBe(18);
     }
   });
 });

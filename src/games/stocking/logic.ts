@@ -17,6 +17,7 @@
 import type { GameCtx, GameLogic, Seat, TimerInfo } from '../../core/game';
 import { inputDeadline } from '../../core/game';
 import { type Undo, remember, takeBack } from '../../core/hosted';
+import { type Ledger, credit, movePlayer, newLedger, roundDone, share as shareOut } from '../../core/ledger';
 import { MAX_PLAYERS } from '../../core/room';
 import { shuffle } from '../../core/rng';
 import { dealTeams, phonesAreTeams } from '../../core/share';
@@ -89,6 +90,7 @@ export interface StockingState {
   /** For the final screen: answers found and coal earned by each player. */
   found: Record<string, number>;
   lumps: Record<string, number>;
+  ledger: Ledger;
 }
 
 const other = (t: Team): Team => (1 - t) as Team;
@@ -170,6 +172,8 @@ function rule(s: StockingState, hit: number | null, ctx: GameCtx): boolean {
     s.by[hit] = key;
     s.scores[s.turn] += pts;
     s.gained[s.turn] += pts;
+    credit(s.ledger, key, pts);
+    shareOut(s.ledger, s.teams[s.turn], pts);
     s.found[key] = (s.found[key] ?? 0) + 1;
   } else {
     s.coal[s.turn]++;
@@ -195,6 +199,7 @@ function advance(s: StockingState, ctx: GameCtx): void {
       return toTurn(s, s.coal[rival] < COAL_MAX ? rival : s.turn, ctx);
     }
     case 'reveal':
+      roundDone(s.ledger, s.teams.flat());
       if (s.last) {
         s.winner = leader(s);
         return toShow(s, 'over');
@@ -239,6 +244,7 @@ export const stockingLogic: GameLogic<StockingState> = {
       winner: null,
       found: {},
       lumps: {},
+      ledger: newLedger(),
     };
   },
 
@@ -254,7 +260,9 @@ export const stockingLogic: GameLogic<StockingState> = {
     adjust(s, id, by) {
       const t = Number(id);
       if (t !== 0 && t !== 1) return;
-      s.scores[t] = Math.max(0, s.scores[t] + by);
+      const before = s.scores[t];
+      s.scores[t] = Math.max(0, before + by);
+      shareOut(s.ledger, s.teams[t], s.scores[t] - before);
       if (s.phase === 'over') s.winner = leader(s);
     },
     actions(s) {
@@ -269,6 +277,23 @@ export const stockingLogic: GameLogic<StockingState> = {
       if (what !== 'shuffle' || s.phase !== 'teams' || phonesAreTeams(s.seats, 2)) return false;
       s.teams = dealTeams(s.seats, 2, ctx.rand) as [string[], string[]];
       return true;
+    },
+  },
+
+  night: {
+    teams: (s) => s.teams.map((keys, t) => ({ name: `Team ${TEAM_NAMES[t]}`, keys })),
+    ledger: (s) => s.ledger,
+    place(s, seat, team, ctx) {
+      if (s.phase === 'over' || s.phase === 'done') return 'This game is over.';
+      const from = teamOf(s, seat.key);
+      const wrong = movePlayer(s.teams, s.next, seat.key, team);
+      if (wrong || from === team) return wrong;
+      if (team === null) s.ledger.was[seat.key] = from!;
+      s.seats = [...s.seats.filter((p) => p.key !== seat.key), ...(team === null ? [] : [seat])];
+      // Undoing would bring the old teams back.
+      s.undo = null;
+      if (s.phase === 'turn' && s.up === seat.key) s.up = takeNext(s, s.turn, ctx.active);
+      return null;
     },
   },
 

@@ -8,7 +8,7 @@ import '../styles/tv.css';
 import '../styles/festive.css';
 import QRCode from 'qrcode';
 import type { GameCtx, GameModule, View, HostViewCtx, Who } from '../core/game';
-import { type HostMsg, type PhoneMsg, type StatePayload, type VipAction, isRoomCode, makeRoomCode, normalizeRoomCode, pidKey, wire } from '../core/protocol';
+import { type HostMsg, type PeopleAction, type PhoneMsg, type StatePayload, type VipAction, isRoomCode, makeRoomCode, normalizeRoomCode, pidKey, wire } from '../core/protocol';
 import {
   BOT_SEATS,
   type HostRoom,
@@ -20,25 +20,32 @@ import {
   applyResult,
   benchExtras,
   bots,
+  cleanName,
   dropName,
   isVip,
   join,
+  joinHost,
   kick,
   leave,
   makeVip,
   newRoom,
   playerByKey,
+  release,
   removeBot,
   resetScores,
   seatAudience,
+  seatFamily,
   seated,
   standings,
   sweep,
   touch,
 } from '../core/room';
 import { hostInput } from '../core/hosted';
+import { grade } from '../core/ledger';
+import { type Night, addPeople, clearPoints, findPerson, newNight, parseNames, pickingOrder, tally } from '../core/night';
 import { phoneOf } from '../core/share';
 import { BUILD } from '../core/build';
+import { censor } from '../core/profanity';
 import { mulberry32 } from '../core/rng';
 import { GAMES, canShare, gameById, pickerGames, seatsFor, shownPick } from '../games';
 import { trackPresence } from '../net/presence';
@@ -46,6 +53,7 @@ import { type Transport, createTransport, hasSupabase } from '../net/transport';
 import { avatar, color } from '../ui/avatars';
 import { el, esc, fitStage, store } from '../ui/dom';
 import { canRehearse, dressUp, packName } from '../ui/festive';
+import { peopleHtml, wirePeople } from '../ui/people';
 import { Sfx } from '../ui/sfx';
 import { clock } from '../ui/components';
 
@@ -68,6 +76,38 @@ function loadSaved(): Saved | null {
   }
   return null;
 }
+
+// The family list and the evening's points (core/night.ts): this browser only, and not tied to a room.
+const NIGHT_KEY = 'partypack.family.v1';
+function loadNight(): Night {
+  try {
+    const n = JSON.parse(store.get(NIGHT_KEY) ?? 'null') as Night | null;
+    if (n && Array.isArray(n.people) && Array.isArray(n.games)) return { ...newNight(), ...n };
+  } catch {
+    /* ignore */
+  }
+  return newNight();
+}
+const night = loadNight();
+
+/** Everyone on the list, plus the host, has to fit. */
+const FAMILY_MAX = MAX_PLAYERS - 1;
+/** A link with #family=Ann,Bob adds those names. They never leave the browser, and go from the address bar at once. */
+function namesFromLink(): boolean {
+  const m = /[#&]family=([^&]*)/.exec(location.hash);
+  if (!m) return false;
+  let names: string[] = [];
+  try {
+    names = parseNames(decodeURIComponent(m[1].replace(/\+/g, ' ')));
+  } catch {
+    /* a mangled link */
+  }
+  history.replaceState(null, '', location.pathname + location.search);
+  const had = night.people.length;
+  addPeople(night, names.filter((n) => !findPerson(night, n)).slice(0, Math.max(0, FAMILY_MAX - had)), Math.random);
+  return true;
+}
+const fromLink = namesFromLink();
 
 const params = new URLSearchParams(location.search);
 const base = import.meta.env.BASE_URL;
@@ -124,12 +164,17 @@ fsBtn.addEventListener('click', () => {
 const endBtn = el('button', 'endbtn hidden', '⏹ End game');
 endBtn.title = 'Stop this game and go back to the lobby';
 endBtn.addEventListener('click', () => askEnd());
-tools.append(soundBtn, fsBtn, settingsBtn, endBtn);
+const peopleBtn = el('button', 'iconbtn', '👥');
+peopleBtn.title = 'People and teams';
+peopleBtn.setAttribute('aria-label', 'People and teams');
+peopleBtn.addEventListener('click', () => openPeople());
+tools.append(peopleBtn, soundBtn, fsBtn, settingsBtn, endBtn);
 
 /** First press arms it, a second press within a few seconds ends the game. */
 let endArmed = 0;
 function askEnd(): void {
   if (room.pub.phase !== 'game') return;
+  if (canKeep()) return openEnd();
   if (Date.now() - endArmed > 3000) {
     endArmed = Date.now();
     endBtn.textContent = 'Click again to end';
@@ -166,7 +211,8 @@ function ctx(): GameCtx {
     timer: room.pub.settings.timer,
     filter: room.pub.settings.filter,
     active: seated(room)
-      .filter((p) => p.connected)
+      // Family rooms take people out by hand, so a phone that's asleep doesn't cost anyone their turn.
+      .filter((p) => p.connected || p.listed)
       .map((p) => p.key),
     rehearse: rehearsing(),
   };
@@ -176,7 +222,7 @@ function ctx(): GameCtx {
 const rehearsing = (): boolean => !!room.pub.settings.rehearse && canRehearse(room.pub.settings.older, room.pub.picked);
 
 function whoOf(p: Player): Who {
-  return { key: p.key, role: p.key === room.pub.mc ? 'host' : p.role };
+  return { key: p.key, role: p.key === room.pub.mc ? 'host' : p.role === 'player' ? 'player' : 'audience' };
 }
 
 // ---- Broadcasting ------------------------------------------------------------
@@ -194,7 +240,9 @@ function payload(): StatePayload {
       if (v != null) priv[p.key] = v;
     }
   }
-  return { room: room.pub, game: gamePub, priv, hostNow: c.now, build: BUILD };
+  const devices = Object.fromEntries(Object.entries(room.pids).map(([pid, key]) => [pidKey(pid), key]));
+  const teams = room.pub.family && game && room.pub.phase === 'game' ? (game.mod.logic.night?.teams(game.state) ?? null) : null;
+  return { room: room.pub, game: gamePub, priv, devices, teams, hostNow: c.now, build: BUILD };
 }
 
 /** Send state now, or soon if we just sent (Realtime has a message budget). */
@@ -215,6 +263,7 @@ function save(): void {
   try {
     const s: Saved = { room, game: game ? { id: game.mod.logic.id, state: game.state } : null, at: Date.now(), build: BUILD };
     store.set(SAVE_KEY, JSON.stringify(s));
+    store.set(NIGHT_KEY, JSON.stringify(night));
   } catch {
     /* ignore */
   }
@@ -240,7 +289,7 @@ function onMessage(raw: unknown): void {
       if (woke || msg.payload?.sync) broadcast();
       return;
     case 'join': {
-      const res = join(room, pid, String(msg.payload?.name ?? ''), now, pidKey);
+      const res = letIn(pid, String(msg.payload?.name ?? ''), msg.payload?.host === true, now);
       if (!res.ok) return sendTo('err', pidKey(pid), res.error);
       if (!res.rejoined) sfx.join();
       return broadcast();
@@ -272,7 +321,10 @@ function onMessage(raw: unknown): void {
       if (a?.act === 'drop') {
         if (dropName(room, key, String(a.key))) broadcast();
       } else if (a?.act === 'add') {
+        const wrong = ensureListed(String(a.name ?? ''));
+        if (wrong) return sendTo('err', key, wrong);
         const res = addName(room, key, String(a.name ?? ''), now);
+        syncOut();
         if (!res.ok) return sendTo('err', key, res.error);
         sfx.join();
         broadcast();
@@ -283,6 +335,154 @@ function onMessage(raw: unknown): void {
       if (!isVip(room, pid)) return;
       return doAction(msg.payload, room.pids[pid]);
   }
+}
+
+// ---- The family list ------------------------------------------------------------------
+const tidy = (raw: string): string => (room.pub.settings.filter ? censor(cleanName(raw)) : cleanName(raw));
+
+/** With a family list, a new name joins the list. Returns what's wrong, if anything. */
+function ensureListed(raw: string): string | null {
+  const name = tidy(raw);
+  if (!room.pub.family || !name || room.pub.players.some((p) => p.name.toLowerCase() === name.toLowerCase())) return null;
+  if (!name.replace(/[*\s]/g, '')) return 'Pick a different name.';
+  if (night.people.length >= FAMILY_MAX) return `The list is full (${FAMILY_MAX} people and a host).`;
+  addPeople(night, [name], Math.random);
+  seatFamily(room, night.people, Date.now());
+  showTotals();
+  return null;
+}
+
+function letIn(pid: string, name: string, host: boolean, now: number) {
+  if (room.pub.family && host) {
+    const res = joinHost(room, pid, name, now, pidKey);
+    // Started from the laptop, or the last host's phone has gone: this one runs the game from here.
+    if (res.ok && game?.mod.logic.hosted && !playerByKey(room, room.pub.mc ?? '')) room.pub.mc = res.key;
+    return res;
+  }
+  // Someone who already has a seat is only checking in.
+  const wrong = room.pids[pid] ? null : ensureListed(name);
+  if (wrong) return { ok: false as const, error: wrong };
+  const res = join(room, pid, name, now, pidKey);
+  syncOut();
+  return res;
+}
+
+/** Picking your name in the lobby puts you back in, so the list has to agree. */
+function syncOut(): void {
+  for (const p of night.people) {
+    if (playerByKey(room, p.id)?.role === 'player') delete p.out;
+  }
+}
+
+/** The scoreboard in the room is the evening's. */
+function showTotals(): void {
+  if (!room.pub.family) return;
+  for (const t of tally(night)) {
+    const p = playerByKey(room, t.person.id);
+    if (p) p.score = t.total;
+  }
+  room.pub.played = night.games.map((g) => g.id);
+  if (room.pub.order) setOrder(true);
+}
+
+function setOrder(on: boolean): void {
+  room.pub.order = on ? pickingOrder(night).map((t) => t.person.id) : null;
+}
+
+/** Load the list into the room: at the start, and whenever it changes. */
+function applyFamily(): void {
+  seatFamily(room, night.people, Date.now());
+  showTotals();
+}
+
+const seatOf = (p: Player) => ({ key: p.key, name: p.name, ...(p.phone ? { phone: p.phone } : {}) });
+
+/** The running game, if people can come and go in it. */
+const openGame = () => (room.pub.phase === 'game' && game?.mod.logic.night ? { tools: game.mod.logic.night, s: game.state } : null);
+
+function doPeople(a: PeopleAction, say: (t: string) => void): void {
+  if (!room.pub.family) return;
+  const g = openGame();
+  const place = (p: Player, team: number | null): boolean => {
+    if (!g) return true;
+    const wrong = g.tools.place(g.s, seatOf(p), team, ctx());
+    if (wrong) say(wrong);
+    return !wrong;
+  };
+  /** Back to the team they left, or whoever shares their phone, or else the smallest. */
+  const homeTeam = (p: Player): number => {
+    const teams = g!.tools.teams(g!.s);
+    const was = g!.tools.ledger(g!.s).was[p.key];
+    if (teams[was]) return was;
+    const mates = room.pub.players.filter((q) => q !== p && (q.phone ?? q.key) === (p.phone ?? p.key)).map((q) => q.key);
+    const beside = teams.findIndex((t) => t.keys.some((k) => mates.includes(k)));
+    return beside >= 0 ? beside : teams.reduce((best, t, i) => (t.keys.length < teams[best].keys.length ? i : best), 0);
+  };
+  if (a.op === 'add') {
+    const name = tidy(String(a.name ?? ''));
+    if (findPerson(night, name)) return say(`${name} is already on the list.`);
+    const wrong = ensureListed(name);
+    if (wrong) return say(wrong);
+    const id = findPerson(night, name)?.id;
+    if (!id) return say(name ? `${name} is already here.` : 'Enter a name.');
+    return doPeople({ act: 'people', op: 'in', key: id }, say);
+  }
+  const p = playerByKey(room, String(a.key));
+  const person = night.people.find((x) => x.id === a.key);
+  if (!p || !person) return;
+  if (p.vip && a.op !== 'free') return say(`${p.name} is hosting. Hand that to someone else first.`);
+  const playing = !!g && g.tools.teams(g.s).some((t) => t.keys.includes(p.key));
+  switch (a.op) {
+    case 'out':
+    case 'remove':
+      if (playing && !place(p, null)) return;
+      p.role = 'out';
+      person.out = true;
+      if (a.op === 'remove') {
+        night.people = night.people.filter((x) => x !== person);
+        applyFamily();
+        // An empty list is an ordinary room again.
+        if (!night.people.length) Object.assign(room.pub, { order: null, played: [] });
+      }
+      break;
+    case 'in':
+      if (g && !playing && !place(p, homeTeam(p))) return;
+      p.role = 'player';
+      delete person.out;
+      break;
+    case 'team':
+      if (!g || !place(p, Number(a.team))) return;
+      p.role = 'player';
+      delete person.out;
+      break;
+    case 'free':
+      if (p.vip) return say(`${p.name}'s phone is running the game.`);
+      release(room, p.key);
+      break;
+    default:
+      return;
+  }
+  showTotals();
+  room.pub.rev = (room.pub.rev ?? 0) + 1;
+  broadcast();
+}
+
+/** The game that's on has something worth keeping if it stops now. */
+const canKeep = (): boolean => {
+  const g = openGame();
+  return !!room.pub.family && !!g && g.tools.ledger(g.s).rounds > 0;
+};
+
+function openEnd(): void {
+  modal.innerHTML = `<div class="sheet"><h2>End ${esc(game!.mod.logic.title)} early?</h2><p>Everyone stays in the room either way.</p>
+    <div class="sheet-actions"><button class="btn" data-end="close">Keep playing</button><button class="btn danger" data-end="drop">End, don't count it</button><button class="btn primary" data-end="keep">End and count the points so far</button></div></div>`;
+  modal.classList.remove('hidden');
+  modal.querySelectorAll<HTMLElement>('[data-end]').forEach((b) =>
+    b.addEventListener('click', () => {
+      closeModal();
+      if (b.dataset.end !== 'close') doAction({ act: 'menu', keep: b.dataset.end === 'keep' });
+    }),
+  );
 }
 
 // ---- Bots ---------------------------------------------------------------------------
@@ -339,8 +539,22 @@ function doAction(a: VipAction, fromKey?: string): void {
       if (room.pub.phase === 'results') return toLobby();
       return;
     case 'menu':
+      if (a.keep && canKeep()) return finishGame();
       if (room.pub.phase !== 'lobby') toLobby();
       return;
+    case 'people':
+      return doPeople(a, say);
+    case 'order':
+      if (room.pub.phase === 'results') toLobby();
+      if (room.pub.phase !== 'lobby' || !room.pub.family) return;
+      setOrder(a.on === true);
+      if (room.pub.order) sfx.fanfare();
+      return broadcast();
+    case 'flip':
+      if (!room.pub.order) return;
+      night.winnerLast = !night.winnerLast;
+      setOrder(true);
+      return broadcast();
     case 'older':
       if (room.pub.phase !== 'lobby') return;
       room.pub.settings.older = a.on === true;
@@ -362,6 +576,7 @@ function doAction(a: VipAction, fromKey?: string): void {
 }
 
 function startGame(say: (t: string) => void): void {
+  if (room.pub.order) return;
   const mod = gameById(room.pub.picked);
   if (!mod || !mod.available) return say('That game is coming in a later update.');
   const inOrder = seatsFor(mod, seated(room));
@@ -390,9 +605,21 @@ function leftOut(mod: GameModule): string {
 
 function finishGame(): void {
   if (!game) return;
-  const points = game.mod.logic.results(game.state);
-  applyResult(room, { gameId: game.mod.logic.id, title: game.mod.logic.title, points });
-  if (game.mod.logic.ownScoreboard) return toLobby();
+  const { id, title, night: tools, ownScoreboard, results } = game.mod.logic;
+  if (room.pub.family) {
+    // Only the games that keep a ledger count toward the evening.
+    const g = tools && grade(tools.ledger(game.state));
+    if (!g) {
+      showToast(tools ? 'That game stopped before the first round was over, so it doesn’t count.' : `${title} doesn’t count toward the picking order.`, 6000);
+      return toLobby();
+    }
+    night.games.push({ id, title, ...g });
+    room.pub.result = { gameId: id, title, points: Object.fromEntries(night.people.map((p) => [p.id, g.points[p.id] ?? g.typical])) };
+    showTotals();
+  } else {
+    applyResult(room, { gameId: id, title, points: results(game.state) });
+    if (ownScoreboard) return toLobby();
+  }
   room.pub.phase = 'results';
   room.pub.gameId = null;
   room.pub.inst = null;
@@ -418,7 +645,11 @@ document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') closeModal();
     return;
   }
-  if (e.target instanceof HTMLInputElement) return;
+  if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+  if (room.pub.order) {
+    if (e.key === 'Escape') doAction({ act: 'order', on: false });
+    return;
+  }
   const ph = room.pub.phase;
   if (ph === 'lobby' && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
     const list = pickerGames(room.pub.settings.older);
@@ -470,11 +701,12 @@ function render(p: StatePayload): void {
   endBtn.classList.add('hidden');
   setTimer(null, 0);
   current = null;
-  const sig = JSON.stringify([ph, room.pub.players, room.pub.picked, room.pub.result, qrBig, room.pub.settings, live]);
+  const sig = JSON.stringify([ph, room.pub.players, room.pub.picked, room.pub.result, qrBig, room.pub.settings, live, room.pub.order]);
   if (sig === lastPlayers && lastShell === ph) return;
   lastPlayers = sig;
   lastShell = ph;
-  if (ph === 'lobby') renderLobby();
+  if (ph === 'lobby' && room.pub.order) renderOrder();
+  else if (ph === 'lobby') renderLobby();
   else renderResults();
 }
 
@@ -545,6 +777,7 @@ function renderCorner(): void {
 }
 
 function playerSlot(p: Player | undefined): string {
+  if (p?.listed) return `<div class="slot pop family ${p.held || p.phone ? 'here' : ''} ${p.connected ? '' : 'away'}" style="--pc:${color(p.look)}">${avatar(p.look, 84)}<span class="nm">${esc(p.name)}</span>${p.vip ? '<span class="crown">🎤 Host</span>' : p.held || p.phone ? `<span class="crown on">📱${p.phone ? ` ${esc(playerByKey(room, p.phone)?.name ?? '')}` : ''}</span>` : ''}${night.games.length ? `<small class="tot">${p.score}</small>` : ''}</div>`;
   if (!p) return `<div class="slot empty"><div class="ph"></div><span>Waiting…</span></div>`;
   return `<div class="slot pop ${p.connected ? '' : 'away'} ${p.bot ? 'bot' : ''}" style="--pc:${color(p.look)}">${avatar(p.look, 84)}<span class="nm">${esc(p.name)}</span>${p.vip ? `<span class="crown">${gameById(room.pub.picked)?.logic.hosted ? '🎤 Host' : '👑 VIP'}</span>` : ''}${p.bot ? '<span class="crown">🤖 Bot</span>' : ''}${p.phone ? `<span class="crown on">📱 ${esc(playerByKey(room, p.phone)?.name ?? '')}</span>` : ''}${p.connected ? '' : '<small>reconnecting…</small>'}<small class="sc">${p.score} pts</small></div>`;
 }
@@ -552,7 +785,12 @@ function playerSlot(p: Player | undefined): string {
 function renderLobby(): void {
   const players = seated(room);
   const aud = room.pub.players.filter((p) => p.role === 'audience');
-  const slots = Array.from({ length: players.length > 8 ? MAX_PLAYERS : 8 }, (_, i) => playerSlot(players[i])).join('');
+  const family = !!room.pub.family;
+  const resting = room.pub.players.filter((p) => p.role === 'out');
+  // Two rows of eight, or of nine for the fullest table.
+  const wide = players.length > 16 ? 9 : 8;
+  const seats = family ? [...players].sort((a, b) => Number(b.vip) - Number(a.vip)) : players;
+  const slots = Array.from({ length: family ? players.length : players.length > 8 ? wide * 2 : 8 }, (_, i) => playerSlot(seats[i])).join('');
   const picked = gameById(room.pub.picked) ?? GAMES[0];
   const older = !!room.pub.settings.older;
   const cards = pickerGames(older).map((g) => {
@@ -583,28 +821,131 @@ function renderLobby(): void {
       <div class="kicker">Room code</div>
       <div class="code">${room.pub.room}</div>
       ${qrBig ? `<img class="qr" src="${qrBig}" alt="QR code to join room ${room.pub.room}" />` : '<div class="qr"></div>'}
-      <p class="join-tip">${rehearsing() ? '<b>Play-test:</b> the first phone to join is the host. Everyone else shares two phones.' : `${picked.logic.hosted ? 'The first phone to join is the <b>host</b>. ' : ''}Sharing a phone? Join once, then tap <b>Add players</b>.`}</p>
+      <p class="join-tip">${family ? '<b>Tap your name</b> on your phone. Hosting? Tap <b>I’m the host</b>.' : rehearsing() ? '<b>Play-test:</b> the first phone to join is the host. Everyone else shares two phones.' : `${picked.logic.hosted ? 'The first phone to join is the <b>host</b>. ' : ''}Sharing a phone? Join once, then tap <b>Add players</b>.`}</p>
       ${offline}
     </section>
     <section class="lobby-right">
-      <h2>Players <span class="muted">${players.length}/${MAX_PLAYERS}</span>${aud.length ? ` <span class="aud">+ ${aud.length} in the audience</span>` : ''}
-        <span class="bot-ctl"><button class="btn small" data-act="addBot" ${players.length >= BOT_SEATS ? 'disabled' : ''}>🤖 Add bot</button>${nBots ? '<button class="btn small" data-act="removeBot">Remove bot</button>' : ''}</span></h2>
-      <div class="slots ${players.length > 8 ? 'many' : ''}">${slots}</div>
+      <h2>Players <span class="muted">${family ? players.filter((p) => p.listed).length : `${players.length}/${MAX_PLAYERS}`}</span>${resting.length ? ` <span class="aud">Sitting out: ${esc(resting.map((p) => p.name).join(', '))}</span>` : ''}${aud.length ? ` <span class="aud">+ ${aud.length} in the audience</span>` : ''}
+        ${family ? `<span class="bot-ctl"><button class="btn small" data-act="people">👥 People</button><button class="btn small ${countedAll() ? 'primary' : ''}" data-act="order" ${night.games.length ? '' : 'disabled title="Play a game first"'}>🎁 Picking order</button></span>` : `<span class="bot-ctl"><button class="btn small" data-act="addBot" ${players.length >= BOT_SEATS ? 'disabled' : ''}>🤖 Add bot</button>${nBots ? '<button class="btn small" data-act="removeBot">Remove bot</button>' : ''}</span>`}</h2>
+      <div class="slots ${players.length > 8 ? 'many' : ''}" style="--wide:${wide}">${slots}</div>
       <h2>Pick a game ${canRehearse(older, picked.logic.id) ? `<button class="switch" role="switch" aria-checked="${rehearsing()}" data-act="rehearse">Play-test with 5–6<i></i></button>` : ''}<button class="switch" role="switch" aria-checked="${older}" data-act="older">Show more games<i></i></button></h2>
       <div class="gcards">${cards}</div>
       <div class="lobby-go">
-        <span class="muted">${vip ? `<b style="color:${color(vip.look)}">${picked.logic.hosted ? '🎤' : '👑'} ${esc(vip.name)}</b> ${picked.logic.hosted ? 'is the host. They run the game' : 'picks and starts'} on their phone, or use <kbd>←</kbd> <kbd>→</kbd> and <kbd>Enter</kbd>` : 'The first player to join is the VIP and runs the show.'}</span>
+        <span class="muted">${vip ? `<b style="color:${color(vip.look)}">${picked.logic.hosted ? '🎤' : '👑'} ${esc(vip.name)}</b> ${picked.logic.hosted ? 'is the host. They run the game' : 'picks and starts'} on their phone, or use <kbd>←</kbd> <kbd>→</kbd> and <kbd>Enter</kbd>` : family ? 'Whoever taps “I’m the host” on their phone runs the games.' : 'The first player to join is the VIP and runs the show.'}</span>
         <button class="btn primary big" data-act="start" ${picked.available && !need ? '' : 'disabled'}>${need || (picked.available ? `Start ${esc(picked.logic.title)}` : 'Coming soon')}</button>
       </div>
     </section>
   </div>`;
   main.querySelectorAll<HTMLButtonElement>('[data-game]').forEach((b) => b.addEventListener('click', () => doAction({ act: 'pick', gameId: b.dataset.game! })));
   main.querySelector('[data-act=start]')?.addEventListener('click', () => doAction({ act: 'start' }));
+  main.querySelector('[data-act=people]')?.addEventListener('click', () => openPeople());
+  main.querySelector('[data-act=order]')?.addEventListener('click', () => doAction({ act: 'order', on: true }));
   main.querySelector('[data-act=older]')?.addEventListener('click', () => doAction({ act: 'older', on: !older }));
   main.querySelector('[data-act=rehearse]')?.addEventListener('click', () => doAction({ act: 'rehearse', on: !rehearsing() }));
   main.querySelector('[data-act=addBot]')?.addEventListener('click', () => doAction({ act: 'addBot' }));
   main.querySelector('[data-act=removeBot]')?.addEventListener('click', () => doAction({ act: 'removeBot' }));
   footer.innerHTML = '';
+}
+
+/** Every game that counts has been played. */
+const countedAll = (): boolean => pickerGames(false).filter((g) => g.logic.night).every((g) => night.games.some((x) => x.id === g.logic.id));
+
+/** White elephant: who picks when, and the points behind it. */
+function renderOrder(): void {
+  const rows = pickingOrder(night);
+  const icon = (id: string) => gameById(id)?.icon ?? '🎲';
+  main.innerHTML = `<div class="order">
+    <div class="kicker">🎁 White elephant</div>
+    <h1 class="title-l">${rows[0] ? `${esc(rows[0].person.name)} picks first!` : 'Nobody on the list'}</h1>
+    <ol style="--rows:${Math.ceil(rows.length / 2)}">${rows
+      .map((t, i) => {
+        const p = playerByKey(room, t.person.id);
+        return `<li style="--pc:${color(p?.look ?? 0)};animation-delay:${0.07 * i}s"><b class="pl">${i + 1}</b>${avatar(p?.look ?? 0, 56)}<span class="nm">${esc(t.person.name)}</span><span class="gs">${t.games
+          .map((g, j) => `<i class="${g.sat ? 'sat' : ''}">${icon(night.games[j].id)} ${g.points}${g.sat ? '*' : ''}</i>`)
+          .join('')}</span><b class="tot">${t.total}</b></li>`;
+      })
+      .join('')}</ol>
+    <div class="order-foot"><p class="muted">Every game is worth up to 1,000: half for your team, half for what you scored yourself.${rows.some((t) => t.games.some((g) => g.sat)) ? ' * Missed it, so they get the middle score.' : ''}</p>
+      <button class="btn" data-act="flip">${night.winnerLast ? 'Highest score picks first instead' : 'Highest score picks last instead'}</button><button class="btn primary" data-act="back">Back to the games</button></div>
+  </div>`;
+  main.querySelector('[data-act=flip]')?.addEventListener('click', () => doAction({ act: 'flip' }));
+  main.querySelector('[data-act=back]')?.addEventListener('click', () => doAction({ act: 'order', on: false }));
+  footer.innerHTML = '';
+}
+
+/** The laptop's own controls for the family list: load it, move people, put points right. */
+let personOpen: string | null = null;
+function openPeople(): void {
+  const have = !!room.pub.family;
+  const teams = openGame()?.tools.teams(game!.state) ?? null;
+  const extra = (p: Player) => (p.vip ? '' : `<span class="pp-fix"><button class="btn small" data-pts="-50" data-key="${p.key}">−50</button><b>${p.score}</b><button class="btn small" data-pts="50" data-key="${p.key}">+50</button></span>`);
+  modal.innerHTML = `<div class="sheet people-sheet">
+    <h2>People${teams ? ' and teams' : ''}</h2>
+    ${have ? `${peopleHtml({ players: room.pub.players, teams, open: personOpen, extra })}` : '<p>Put everyone’s names in once. On their phones they just tap their name, and points add up per person across Jeopardy, Family Feud and Pictionary.</p>'}
+    <form class="pp-add"><textarea rows="${have ? 1 : 6}" placeholder="${have ? 'Add a name' : 'One name per line, or with commas. Leave out the host.'}"></textarea><button class="btn primary">Add</button></form>
+    <p class="muted small">Names and points stay in this laptop’s browser, even after a refresh or a new room code.</p>
+    <div class="sheet-actions">${night.games.length ? night.games.map((g, i) => `<button class="btn small" data-drop="${i}">Don’t count ${esc(g.title)}</button>`).join('') : ''}${have ? '<button class="btn small danger" data-fresh>Clear all points</button>' : ''}<button class="btn primary" data-act="close">Done</button></div>
+  </div>`;
+  modal.classList.remove('hidden');
+  const again = () => (broadcast(), openPeople());
+  wirePeople(
+    modal,
+    (a) => {
+      doPeople(a, (t) => showToast(t, 5000));
+      openPeople();
+    },
+    (key) => {
+      personOpen = personOpen === key ? null : key;
+      openPeople();
+    },
+  );
+  const box = modal.querySelector('textarea')!;
+  const add = () => {
+    const names = parseNames(box.value).filter((n) => !findPerson(night, n) && !room.pub.players.some((p) => p.vip && p.name.toLowerCase() === n.toLowerCase()));
+    if (!names.length) return box.focus();
+    if (night.people.length + names.length > FAMILY_MAX) return showToast(`That’s more than ${FAMILY_MAX} people and a host.`, 5000);
+    if (!room.pub.family) room.pub.family = true;
+    for (const name of names) doPeople({ act: 'people', op: 'add', name }, (t) => showToast(t, 5000));
+    again();
+  };
+  modal.querySelector('form')!.addEventListener('submit', (e) => (e.preventDefault(), add()));
+  box.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && have) (e.preventDefault(), add());
+  });
+  modal.querySelectorAll<HTMLElement>('[data-pts]').forEach((b) =>
+    b.addEventListener('click', () => {
+      const k = b.dataset.key!;
+      night.fixes[k] = (night.fixes[k] ?? 0) + Number(b.dataset.pts);
+      showTotals();
+      again();
+    }),
+  );
+  const sure = (sel: string, ask: string, go: (b: HTMLElement) => void) =>
+    modal.querySelectorAll<HTMLElement>(sel).forEach((b) =>
+      b.addEventListener('click', () => {
+        if (b.dataset.armed) return go(b);
+        b.dataset.armed = '1';
+        b.textContent = ask;
+      }),
+    );
+  sure('[data-drop]', 'Sure? Tap again', (b) => {
+    night.games.splice(Number(b.dataset.drop), 1);
+    showTotals();
+    again();
+  });
+  sure('[data-fresh]', 'Clear everyone’s points?', () => {
+    wipePoints();
+    again();
+  });
+  modal.querySelector('[data-act=close]')?.addEventListener('click', closeModal);
+}
+
+function wipePoints(): void {
+  resetScores(room);
+  clearPoints(night, Math.random);
+  if (room.pub.order) setOrder(false);
+  if (room.pub.phase === 'results') toLobby();
+  showTotals();
 }
 
 function renderResults(): void {
@@ -624,6 +965,7 @@ function renderResults(): void {
           <span class="got">${got ? `+${got}` : ''}</span><b class="tot">${p.score}</b></li>`;
       })
       .join('')}</ol>
+    ${room.pub.family ? `<p class="muted">Every game is worth up to 1,000: half for your team, half for what you scored yourself.${countedAll() ? ' <b>That’s all three. Next up: the picking order!</b>' : ''}</p>` : ''}
     <p class="muted">${vipHint()} Continue on your phone, or press <kbd>Enter</kbd> for the menu.</p>
   </div>`;
   footer.innerHTML = '';
@@ -667,14 +1009,16 @@ function closeModal(): void {
 }
 
 /** The first phone to join hosts the Christmas games; this hands that to somebody else's phone. */
-const canHost = (p: Player): boolean => room.pub.phase === 'lobby' && p.role === 'player' && !p.vip && !p.bot && !p.phone;
+const canHost = (p: Player): boolean => room.pub.phase === 'lobby' && p.role === 'player' && !p.vip && !p.bot && !p.phone && (!p.listed || !!p.held);
 
 function openSettings(): void {
   const s = room.pub.settings;
   const seg = (name: string, opts: Array<[string, string]>, val: string) =>
     `<div class="seg">${opts.map(([v, l]) => `<button data-${name}="${v}" class="${v === val ? 'on' : ''}">${l}</button>`).join('')}</div>`;
   const people = room.pub.players
-    .map((p) => `<li>${avatar(p.look, 40)}<span>${esc(p.name)}${p.vip ? ' 👑' : ''}${p.role === 'audience' ? ' <small class="muted">audience</small>' : ''}${p.connected ? '' : ' <small class="muted">away</small>'}</span>${canHost(p) ? `<button class="btn small" data-mc="${p.key}">Make host</button>` : ''}<button class="btn small danger" data-kick="${p.key}">Kick</button></li>`)
+    // The rest of the family list is under 👥 People.
+    .filter((p) => !p.listed || p.vip || canHost(p))
+    .map((p) => `<li>${avatar(p.look, 40)}<span>${esc(p.name)}${p.vip ? ' 👑' : ''}${p.role === 'audience' ? ' <small class="muted">audience</small>' : ''}${p.connected ? '' : ' <small class="muted">away</small>'}</span>${canHost(p) ? `<button class="btn small" data-mc="${p.key}">Make host</button>` : ''}${p.listed ? '' : `<button class="btn small danger" data-kick="${p.key}">Kick</button>`}</li>`)
     .join('');
   modal.innerHTML = `<div class="sheet">
     <h2>Settings <span class="muted">Room ${room.pub.room}</span></h2>
@@ -739,7 +1083,7 @@ function openSettings(): void {
     }),
   );
   modal.querySelector('[data-act=reset]')?.addEventListener('click', () => {
-    resetScores(room);
+    wipePoints();
     broadcast();
     closeModal();
     showToast('Scores reset.');
@@ -814,6 +1158,15 @@ async function boot(): Promise<void> {
     QRCode.toDataURL(joinUrl, { margin: 1, width: 440, color: { dark: '#120c2c', light: '#ffffff' } }),
     QRCode.toDataURL(joinUrl, { margin: 1, width: 180, color: { dark: '#120c2c', light: '#ffffff' } }),
   ]);
+
+  applyFamily();
+  if (fromLink) showToast(`${night.people.length} names are on the list. They stay on this laptop.`, 6000);
+  window.addEventListener('hashchange', () => {
+    if (!namesFromLink()) return;
+    applyFamily();
+    broadcast();
+    showToast(`${night.people.length} names are on the list.`, 6000);
+  });
 
   transport.on(onMessage);
   // Game clock: advance timers a few times a second.

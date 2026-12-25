@@ -41,7 +41,35 @@ export function channelName(room: string): string {
 }
 
 export function createTransport(room: string, opts: { host?: boolean } = {}): Transport {
-  return hasSupabase() ? supabaseTransport(room, !!opts.host) : localTransport(room);
+  const open = () => (hasSupabase() ? supabaseTransport(room, !!opts.host) : localTransport(room));
+  return opts.host ? open() : shared(room, open);
+}
+
+/**
+ * A phone looks at a room before it joins, and may be sent back to pick another
+ * name. Those overlap, and Supabase won't open a channel again while the old one
+ * is still closing, so they share one that lingers for a moment.
+ */
+const lines = new Map<string, { line: Transport; users: number; closing?: ReturnType<typeof setTimeout> }>();
+function shared(room: string, open: () => Transport): Transport {
+  const e = lines.get(room) ?? { line: open(), users: 0 };
+  lines.set(room, e);
+  clearTimeout(e.closing);
+  e.users++;
+  let live = true;
+  return {
+    ...e.line,
+    on: (cb) => e.line.on((m) => live && cb(m)),
+    close() {
+      if (!live) return;
+      live = false;
+      if (--e.users) return;
+      e.closing = setTimeout(() => {
+        lines.delete(room);
+        e.line.close();
+      }, 3000);
+    },
+  };
 }
 
 /** One shared Supabase client per page (null without env vars). */

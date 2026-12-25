@@ -193,7 +193,9 @@ const pad: GameViews['pad'] = ({ pub: p, priv: h, players: P }): Pad => {
         title: `${p.buzz.key ? `${who(P, p.buzz.key)?.name}, ` : ''}${TEAM_NAMES[p.buzz.team]}: what's the answer?`,
         say: p.clue,
         secret,
+        tip: p.buzz.key ? undefined : 'Tap who’s answering, so the points go to them too.',
         groups: [
+          { cols: 3, small: true, buttons: (p.teams[p.buzz.team] as string[]).map((k) => ({ id: `who:${k}`, label: who(P, k)?.name ?? 'Someone', tone: p.buzz.key === k ? ('on' as const) : undefined })) },
           { cols: 2, buttons: [{ id: 'right', label: '✓ Right', tone: 'good' }, { id: 'wrong', label: '✗ Wrong', tone: 'bad' }] },
           { cols: 1, small: true, buttons: [{ id: 'reopen', label: 'Buzzed by mistake? Reopen the buzzers' }] },
         ],

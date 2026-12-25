@@ -6,13 +6,14 @@
 import { censor } from './profanity';
 
 /** One look (icon and colour) each, so everyone can be told apart. */
-export const MAX_PLAYERS = 16;
+export const MAX_PLAYERS = 18;
 export const NAME_MAX = 12;
 /** A phone that hasn't said hello for this long shows as reconnecting. */
 export const AWAY_MS = 10_000;
 
 export type TimerMode = 'normal' | 'relaxed' | 'off';
-export type Role = 'player' | 'audience';
+/** 'out' is somebody on the family list who's sitting out for now. */
+export type Role = 'player' | 'audience' | 'out';
 export type RoomPhase = 'lobby' | 'game' | 'results';
 
 export interface Player {
@@ -31,6 +32,10 @@ export interface Player {
   bot?: boolean;
   /** Plays on this player's phone instead of their own. */
   phone?: string;
+  /** On the family list (core/night.ts): has a seat whether or not they have a phone. */
+  listed?: boolean;
+  /** A phone has picked this name. */
+  held?: boolean;
 }
 
 export interface Settings {
@@ -66,6 +71,12 @@ export interface RoomPublic {
   result: GameResult | null;
   /** Games played so far this room, oldest first. */
   played: string[];
+  /** The room has a family list: phones pick a name from it, and scores are the evening's. */
+  family?: boolean;
+  /** The picking order, while it's on the TV: player keys, first to pick first. */
+  order?: string[] | null;
+  /** Goes up when somebody joins, leaves or changes team mid-game, so phones redraw. */
+  rev?: number;
 }
 
 /** Everything the host keeps, including secrets that are never broadcast. */
@@ -136,8 +147,13 @@ export function join(r: HostRoom, pid: string, rawName: string, now: number, key
   const mine = r.pids[pid] ? playerByKey(r, r.pids[pid]) : undefined;
   const same = r.pub.players.find((p) => p.name.toLowerCase() === name.toLowerCase());
 
+  // Picked the wrong name off the list the first time.
+  if (mine?.listed && same?.listed && same !== mine && !same.phone && !same.held) {
+    release(r, mine.key);
+    return join(r, pid, rawName, now, keyFor);
+  }
   if (mine) {
-    if (mine.name !== name && r.pub.phase === 'lobby' && (!same || same === mine)) mine.name = name;
+    if (!mine.listed && mine.name !== name && r.pub.phase === 'lobby' && (!same || same === mine)) mine.name = name;
     touch(r, pid, now);
     return { ok: true, key: mine.key, rejoined: true };
   }
@@ -146,11 +162,15 @@ export function join(r: HostRoom, pid: string, rawName: string, now: number, key
     if (owner) return { ok: false, error: `"${same.name}" is on ${owner.name}'s phone. Take them off there first, or pick another name.` };
     if (same.bot) return { ok: false, error: `"${name}" is one of the bots. Pick another name.` };
     if (r.banned.includes(same.key)) return { ok: false, error: 'That name was removed by the host.' };
-    if (now - (r.lastSeen[same.key] ?? 0) < AWAY_MS) {
+    if ((!same.listed || same.held) && now - (r.lastSeen[same.key] ?? 0) < AWAY_MS) {
       return { ok: false, error: `"${name}" is already here. Pick another name, or wait a few seconds if that's you.` };
     }
     for (const [p, k] of Object.entries(r.pids)) if (k === same.key) delete r.pids[p];
     r.pids[pid] = same.key;
+    if (same.listed) {
+      if (!same.held && r.pub.phase === 'lobby') same.role = 'player';
+      same.held = true;
+    }
     touch(r, pid, now);
     return { ok: true, key: same.key, rejoined: true };
   }
@@ -180,7 +200,8 @@ export function sweep(r: HostRoom, now: number): boolean {
   let changed = false;
   for (const p of r.pub.players) {
     if (p.bot) continue;
-    const on = now - (r.lastSeen[p.phone ?? p.key] ?? 0) < AWAY_MS;
+    // Without a phone they're simply in the room.
+    const on = (p.listed && !p.held && !p.phone) || now - (r.lastSeen[p.phone ?? p.key] ?? 0) < AWAY_MS;
     if (on !== p.connected) {
       p.connected = on;
       changed = true;
@@ -191,9 +212,10 @@ export function sweep(r: HostRoom, now: number): boolean {
 
 /** The first seated player (by join time) is VIP; the next one inherits it. */
 export function ensureVip(r: HostRoom): void {
-  const players = seated(r).filter((p) => !p.bot && !p.phone);
+  // With a family list, the host is whoever said so, not whoever was quickest.
+  const players = seated(r).filter((p) => !p.bot && !p.phone && !p.listed);
   for (const p of r.pub.players) if (p.role !== 'player' || p.bot || p.phone) p.vip = false;
-  if (players.some((p) => p.vip)) return;
+  if (r.pub.players.some((p) => p.vip)) return;
   const first = players.slice().sort((a, b) => a.joinedAt - b.joinedAt)[0];
   if (first) first.vip = true;
 }
@@ -201,7 +223,7 @@ export function ensureVip(r: HostRoom): void {
 /** Hand the crown, and with it the host's phone, to someone else with their own phone. */
 export function makeVip(r: HostRoom, key: string): boolean {
   const p = playerByKey(r, key);
-  if (!p || p.role !== 'player' || p.bot || p.phone || r.pub.phase !== 'lobby') return false;
+  if (!p || p.role !== 'player' || p.bot || p.phone || (p.listed && !p.held) || r.pub.phase !== 'lobby') return false;
   for (const q of r.pub.players) q.vip = q === p;
   return true;
 }
@@ -216,7 +238,9 @@ export function isVip(r: HostRoom, pid: string): boolean {
  * their phone go too. A name on someone else's phone is just taken off it.
  */
 export function kick(r: HostRoom, key: string): void {
+  if (playerByKey(r, key)?.listed) return release(r, key);
   const guest = !!playerByKey(r, key)?.phone;
+  freeCrew(r, key);
   r.pub.players = r.pub.players.filter((p) => p.key !== key && p.phone !== key);
   if (guest) return;
   for (const [pid, k] of Object.entries(r.pids)) {
@@ -230,11 +254,85 @@ export function kick(r: HostRoom, key: string): void {
   ensureVip(r);
 }
 
+/** Names from the list outlive the phone they were on; other names go with it. */
+function freeCrew(r: HostRoom, owner: string): void {
+  for (const p of r.pub.players) if (p.phone === owner && p.listed) delete p.phone;
+  r.pub.players = r.pub.players.filter((p) => p.phone !== owner);
+}
+
+/** Take the phone off a name on the family list. They keep their seat, and anyone can pick the name again. */
+export function release(r: HostRoom, key: string): void {
+  const p = playerByKey(r, key);
+  if (!p?.listed) return;
+  for (const [pid, k] of Object.entries(r.pids)) if (k === key) delete r.pids[pid];
+  delete r.lastSeen[key];
+  delete p.held;
+  delete p.phone;
+  p.vip = false;
+  p.connected = true;
+  freeCrew(r, key);
+  ensureVip(r);
+}
+
+/** Give everyone on the family list a seat, and drop whoever is no longer on it. */
+export function seatFamily(r: HostRoom, people: Array<{ id: string; name: string; out?: boolean }>, now: number): void {
+  const gone = r.pub.players.filter((p) => p.listed && !people.some((x) => x.id === p.key));
+  for (const p of gone) release(r, p.key);
+  r.pub.players = r.pub.players.filter((p) => !gone.includes(p));
+  r.pub.family = people.length > 0;
+  people.forEach((x, i) => {
+    if (playerByKey(r, x.id)) return;
+    // Somebody who'd already joined by that name becomes the one on the list.
+    const had = r.pub.players.find((p) => !p.listed && !p.bot && !p.vip && p.name.toLowerCase() === x.name.toLowerCase());
+    if (had && r.pub.phase === 'lobby') {
+      const old = had.key;
+      Object.assign(had, { key: x.id, listed: true, role: x.out ? 'out' : 'player' });
+      if (!had.phone) had.held = true;
+      for (const q of r.pub.players) if (q.phone === old) q.phone = x.id;
+      for (const [pid, k] of Object.entries(r.pids)) if (k === old) r.pids[pid] = x.id;
+      r.lastSeen[x.id] = r.lastSeen[old] ?? 0;
+      delete r.lastSeen[old];
+      return;
+    }
+    const role: Role = x.out ? 'out' : r.pub.phase === 'lobby' ? 'player' : 'audience';
+    r.pub.players.push({ key: x.id, name: x.name, look: freeLook(r), role, vip: false, connected: true, score: 0, joinedAt: now + i, listed: true });
+  });
+  ensureVip(r);
+}
+
+/** "I'm the host" on a room with a family list. They get a seat of their own, off the list. */
+export function joinHost(r: HostRoom, pid: string, rawName: string, now: number, keyFor: (pid: string) => string): JoinResult {
+  const mine = r.pids[pid] ? playerByKey(r, r.pids[pid]) : undefined;
+  if (mine) return join(r, pid, mine.name, now, keyFor);
+  let name = cleanName(rawName) || 'Host';
+  if (r.pub.players.some((p) => p.listed && p.name.toLowerCase() === name.toLowerCase())) return { ok: false, error: `${name} is on the list to play. Pick another name to host.` };
+  const old = r.pub.players.find((p) => p.vip);
+  if (!old) {
+    for (const p of r.pub.players.filter((q) => !q.listed && q.name.toLowerCase() === name.toLowerCase())) kick(r, p.key);
+    if (r.pub.settings.filter) name = censor(name);
+    const key = keyFor(pid);
+    r.pub.players.push({ key, name, look: freeLook(r), role: 'player', vip: true, connected: true, score: 0, joinedAt: now });
+    r.pids[pid] = key;
+    r.lastSeen[key] = now;
+    return { ok: true, key, rejoined: false };
+  }
+  if (old.listed || now - (r.lastSeen[old.key] ?? 0) < AWAY_MS) return { ok: false, error: `${old.name} is already the host. Pick your name instead, or change the host in Settings on the TV.` };
+  // The host has a new phone.
+  for (const [p, k] of Object.entries(r.pids)) if (k === old.key) delete r.pids[p];
+  r.pids[pid] = old.key;
+  old.name = name;
+  touch(r, pid, now);
+  return { ok: true, key: old.key, rejoined: true };
+}
+
 /** A phone leaves the lobby on purpose (not banned; it can join again). */
 export function leave(r: HostRoom, pid: string): void {
   const key = r.pids[pid];
-  if (!key || r.pub.phase !== 'lobby') return;
-  r.pub.players = r.pub.players.filter((p) => p.key !== key && p.phone !== key);
+  if (!key) return;
+  if (playerByKey(r, key)?.listed) return release(r, key);
+  if (r.pub.phase !== 'lobby') return;
+  freeCrew(r, key);
+  r.pub.players = r.pub.players.filter((p) => p.key !== key);
   delete r.pids[pid];
   delete r.lastSeen[key];
   ensureVip(r);
@@ -253,7 +351,17 @@ export function addName(r: HostRoom, owner: string, rawName: string, now: number
   let name = cleanName(rawName);
   if (r.pub.settings.filter) name = censor(name);
   if (!name.replace(/[*\s]/g, '')) return { ok: false, error: 'Pick a different name.' };
-  if (r.pub.players.some((q) => q.name.toLowerCase() === name.toLowerCase())) return { ok: false, error: `"${name}" is already here. Pick another name.` };
+  const same = r.pub.players.find((q) => q.name.toLowerCase() === name.toLowerCase());
+  if (same?.listed && same !== p && !same.vip && !same.phone && (!same.held || !same.connected)) {
+    // Off the family list: they already have a seat, and now they have a phone to play from.
+    const crew = r.pub.players.filter((q) => q.phone === same.key);
+    release(r, same.key);
+    for (const q of [same, ...crew]) q.phone = owner;
+    same.role = 'player';
+    same.connected = p.connected;
+    return { ok: true, key: same.key };
+  }
+  if (same) return { ok: false, error: `"${name}" is already here. Pick another name.` };
   if (seated(r).length >= MAX_PLAYERS) return { ok: false, error: `All ${MAX_PLAYERS} seats are taken.` };
   let n = 1;
   while (r.pub.players.some((q) => q.key === `${owner}-${n}`)) n++;
@@ -264,7 +372,12 @@ export function addName(r: HostRoom, owner: string, rawName: string, now: number
 
 /** Take a name off a phone. Only from that phone, and only in the lobby. */
 export function dropName(r: HostRoom, owner: string, key: string): boolean {
-  if (r.pub.phase !== 'lobby' || playerByKey(r, key)?.phone !== owner) return false;
+  const p = playerByKey(r, key);
+  if (r.pub.phase !== 'lobby' || p?.phone !== owner) return false;
+  if (p.listed) {
+    release(r, key);
+    return true;
+  }
   r.pub.players = r.pub.players.filter((p) => p.key !== key);
   return true;
 }
@@ -327,6 +440,8 @@ export function resetScores(r: HostRoom): void {
 
 /** Players ranked by running score, with shared places for ties. */
 export function standings(players: Player[]): Array<{ p: Player; place: number }> {
-  const sorted = players.filter((p) => p.role === 'player').sort((a, b) => b.score - a.score || a.joinedAt - b.joinedAt);
+  // With a family list it's everyone on it, whoever's sitting out included, and not the host.
+  const family = players.some((p) => p.listed);
+  const sorted = players.filter((p) => (family ? p.listed : p.role === 'player')).sort((a, b) => b.score - a.score || a.joinedAt - b.joinedAt);
   return sorted.map((p) => ({ p, place: sorted.findIndex((q) => q.score === p.score) + 1 }));
 }

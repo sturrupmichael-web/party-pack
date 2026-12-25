@@ -33,7 +33,7 @@ function teamBoard(p: any): string {
 /** Highest score first, with shared places for ties. */
 function board(p: any): string {
   if (p.teams) return teamBoard(p);
-  const rows = (p.names as string[]).map((name, i) => ({ name, i, pts: p.scores[i] as number })).sort((a, b) => b.pts - a.pts || a.i - b.i);
+  const rows = (p.names as string[]).map((name, i) => ({ name, i, pts: p.scores[i] as number })).filter((r) => p.here.includes(r.i) || r.pts).sort((a, b) => b.pts - a.pts || a.i - b.i);
   const drawing = p.phase !== 'over' ? p.drawer : -1;
   const gained = (i: number) => (p.phase === 'result' && p.last?.winner != null && (i === p.last.winner || i === p.last.drawer) ? `<em>+${p.last.topic.pts}</em>` : '');
   return `<h2>Scoreboard</h2><ol>${rows
@@ -60,7 +60,7 @@ function sheet(c: HostViewCtx): string {
   if (p.phase === 'result') {
     const t = p.last.topic as Topic;
     return `${kicker}<p class="pc-was">It was</p><h1 class="pc-topic">${esc(t.text)}</h1>
-      <p class="pc-say">${p.last.winner === null ? 'Nobody got it. Admire the art anyway.' : p.teams ? `${CREW_NAMES[p.last.winner]} ${p.last.winner === p.drawTeam ? 'got it' : 'stole it'}! +${t.pts}` : `${esc(p.names[p.last.winner])} got it! +${t.pts} each for ${esc(p.names[p.last.winner])} and ${esc(p.names[p.last.drawer])}.`}</p>
+      <p class="pc-say">${p.last.winner === null ? 'Nobody got it. Admire the art anyway.' : p.teams ? `${p.last.by != null ? `${esc(p.names[p.last.by])} ${p.last.winner === p.drawTeam ? 'got it' : 'stole it'} for the ` : ''}${CREW_NAMES[p.last.winner]}${p.last.by != null ? '' : p.last.winner === p.drawTeam ? ' got it' : ' stole it'}! +${t.pts}` : `${esc(p.names[p.last.winner])} got it! +${t.pts} each for ${esc(p.names[p.last.winner])} and ${esc(p.names[p.last.drawer])}.`}</p>
       ${lapEnds(p) ? '' : `<p>Next at the poster board: <b>${esc(nextUp(p))}</b></p>`}`;
   }
   const top = Math.max(...p.scores);
@@ -150,19 +150,23 @@ const pad: GameViews['pad'] = ({ pub: p, priv: h }): Pad => {
     case 'ready':
       return { title: `Is ${me} ready to draw?`, secret, groups: [{ cols: 1, small: true, buttons: [{ id: 'back', label: 'Pick a different topic' }] }], next: 'Start the clock' };
     case 'draw': {
-      const items = p.teams
-        ? CREW_NAMES.slice(0, p.teams.length).map((label, i) => ({ id: `won:${i}`, label, color: TEAM_COLORS[i], disabled: !p.open && i !== p.drawTeam }))
-        : (p.names as string[]).map((label, i) => ({ id: `won:${i}`, label })).filter((_, i) => i !== p.drawer);
+      // One tap says who got it, and so which team. Only the artist's own team until it's open to steals.
+      const people = (team: number[], t: number | null) => team.filter((i) => i !== p.drawer).map((i) => ({ id: t === null ? `won:${i}` : `won:${t}:${i}`, label: p.names[i] as string, color: t === null ? undefined : TEAM_COLORS[t] }));
+      const sides = p.teams
+        ? (p.teams as number[][]).map((team, t) => ({ title: CREW_NAMES[t], cols: 3, small: true, buttons: people(team, t) })).filter((_, t) => p.open || t === p.drawTeam)
+        : [{ cols: p.here.length > 4 ? 2 : 1, buttons: people(p.here, null) }];
       return {
         title: !p.teams ? `${me} is drawing` : p.open ? 'Any team can steal it' : `Only the ${CREW_NAMES[p.drawTeam]} can guess`,
         secret,
-        groups: [{ title: 'Tap whoever gets it first', cols: items.length > 3 ? 2 : 1, buttons: items }],
+        tip: 'Tap whoever gets it first.',
+        groups: sides,
         next: p.open ? 'Nobody got it' : 'Open it to steals',
       };
     }
     case 'result': {
       const w = p.last.winner;
-      return { title: w === null ? 'Nobody got it' : `${scorer(p, w)} got it! +${p.last.topic.pts}`, next: lapEnds(p) && p.lastLap ? 'Final scores' : lapEnds(p) ? 'Next' : `Next: ${nextUp(p)} draws`, undo: h.undo };
+      const mates = p.teams && w !== null ? (p.teams[w] as number[]).filter((i) => i !== p.last.drawer) : [];
+      return { groups: mates.length ? [{ title: p.last.by == null ? 'Who got it? Tap their name' : 'Who got it', cols: 3, small: true, buttons: mates.map((i) => ({ id: `who:${i}`, label: p.names[i], tone: p.last.by === i ? ('on' as const) : undefined })) }] : [], title: w === null ? 'Nobody got it' : `${scorer(p, w)} got it! +${p.last.topic.pts}`, next: lapEnds(p) && p.lastLap ? 'Final scores' : lapEnds(p) ? 'Next' : `Next: ${nextUp(p)} draws`, undo: h.undo };
     }
     default:
       return { title: 'That’s the game!', next: 'Finish' };
@@ -206,7 +210,7 @@ export const posterViews: GameViews = {
   pad,
   share,
   host: {
-    key: (c) => `${c.pub.step}:${c.pub.phase === 'teams' ? JSON.stringify(c.pub.teams) : ''}`,
+    key: (c) => `${c.pub.step}:${JSON.stringify([c.pub.teams, c.pub.here, c.pub.last?.by])}`,
     mount(el, c) {
       const p = c.pub;
       if (p.phase === 'pick') c.sfx.lock();
@@ -215,7 +219,7 @@ export const posterViews: GameViews = {
       else c.sfx.whoosh();
       if (p.phase === 'teams') {
         const keys = (t: number[]) => t.map((i) => p.seats[i] as string);
-        el.innerHTML = meet('🖍️ Pictionary', c.players, p.teams ? (p.teams as number[][]).map((t, i) => ({ name: CREW_NAMES[i], color: TEAM_COLORS[i], keys: keys(t) })) : [{ color: TEAM_COLORS[0], keys: p.seats }]);
+        el.innerHTML = meet('🖍️ Pictionary', c.players, p.teams ? (p.teams as number[][]).map((t, i) => ({ name: CREW_NAMES[i], color: TEAM_COLORS[i], keys: keys(t) })) : [{ color: TEAM_COLORS[0], keys: (p.here as number[]).map((i) => p.seats[i]) }]);
         return;
       }
       if (p.phase === 'rules') return void (el.innerHTML = rules(p));

@@ -133,7 +133,7 @@ const hostView: GameViews['host'] = {
     const p = c.pub;
     const P = c.players;
     if (['teams', 'rules', 'over'].includes(p.phase)) return;
-    const sig = JSON.stringify([p.step, p.up, P.map((x) => [x.name, x.look, x.connected])]);
+    const sig = JSON.stringify([p.step, p.up, p.teams, p.scores, P.map((x) => [x.name, x.look, x.connected])]);
     if (last?.sig === sig) return;
     const prev = last;
     const shown = (p.board as unknown[]).map((b) => !!b);

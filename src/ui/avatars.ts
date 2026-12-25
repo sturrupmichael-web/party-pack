@@ -1,11 +1,11 @@
 /**
  * Player looks: a bold colour and a little picture, either office hardware or (while the
  * pack is dressed for Christmas) something festive. All drawn here as inline SVG (no
- * image files). There are 16 colours, so 16 players can always be told apart.
+ * image files). There are 18 colours, so 18 players can always be told apart.
  */
 import { esc } from './dom';
 
-export const COLORS = ['#ff4d6d', '#ffb703', '#3ddc97', '#4cc9f0', '#b388ff', '#ff8c42', '#f15bb5', '#a3e635', '#f4efe6', '#5b8cff', '#ffe45c', '#c9a27a', '#1fb5ad', '#ffb3a7', '#c65fe0', '#9fb3c8'];
+export const COLORS = ['#ff4d6d', '#ffb703', '#3ddc97', '#4cc9f0', '#b388ff', '#ff8c42', '#f15bb5', '#a3e635', '#f4efe6', '#5b8cff', '#ffe45c', '#c9a27a', '#1fb5ad', '#ffb3a7', '#c65fe0', '#9fb3c8', '#7ee0ff', '#d9f99d'];
 export const LOOK_NAMES = ['Monitor', 'Floppy', 'Server', 'Mouse', 'Router', 'Printer', 'Laptop', 'Bug'];
 
 const INK = '#120c2c';
@@ -29,7 +29,7 @@ const ICONS: string[] = [
   `<ellipse cx="32" cy="36" rx="13" ry="16" fill="${INK}"/><circle cx="32" cy="18" r="7" fill="${INK}"/><path d="M32 22v30" stroke="#fff" stroke-width="2" opacity=".8"/><path d="M19 30l-9-4M19 38H9M19 46l-8 5M45 30l9-4M45 38h10M45 46l8 5M28 12l-4-5M36 12l4-5" stroke="${INK}" stroke-width="3" stroke-linecap="round"/><circle cx="29" cy="17" r="1.6" fill="#fff"/><circle cx="35" cy="17" r="1.6" fill="#fff"/>`,
 ];
 
-export const FESTIVE_NAMES = ['Snowman', 'Christmas tree', 'Santa', 'Reindeer', 'Gingerbread man', 'Penguin', 'Holly', 'Present', 'Candy cane', 'Star', 'Stocking', 'Bauble', 'Bell', 'Hot chocolate', 'Snowflake', 'Wreath'];
+export const FESTIVE_NAMES = ['Snowman', 'Christmas tree', 'Santa', 'Reindeer', 'Gingerbread man', 'Penguin', 'Holly', 'Present', 'Candy cane', 'Star', 'Stocking', 'Bauble', 'Bell', 'Hot chocolate', 'Snowflake', 'Wreath', 'Candle', 'Mitten'];
 
 // The Christmas set: full-colour, with ink outlines so each reads at small sizes on any background.
 const line = `stroke="${INK}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"`;
@@ -68,6 +68,10 @@ const FESTIVE: string[] = [
   `<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M32 10v44M13 21l38 22M51 21L13 43M26 13l6 6 6-6M26 51l6-6 6 6M13 29l8-3-2-8M51 35l-8 3 2 8M51 29l-8-3 2-8M13 35l8 3-2 8" stroke="${INK}" stroke-width="8"/><path d="M32 10v44M13 21l38 22M51 21L13 43M26 13l6 6 6-6M26 51l6-6 6 6M13 29l8-3-2-8M51 35l-8 3 2 8M51 29l-8-3 2-8M13 35l8 3-2 8" stroke="#fff" stroke-width="3.8"/></g>`,
   // Wreath
   `<circle cx="32" cy="30" r="16" fill="none" stroke="${INK}" stroke-width="14"/><circle cx="32" cy="30" r="16" fill="none" stroke="#1f8a4c" stroke-width="9"/><circle cx="32" cy="30" r="16" fill="none" stroke="#46c37b" stroke-width="3" stroke-dasharray="3 5"/><circle cx="20" cy="20" r="2.8" fill="#ff3b4e"/><circle cx="44" cy="20" r="2.8" fill="#ff3b4e"/><circle cx="16" cy="33" r="2.8" fill="#ffe45c"/><circle cx="48" cy="33" r="2.8" fill="#ffe45c"/><circle cx="32" cy="14" r="2.8" fill="#ffe45c"/><path d="M32 46l-11-6v12zM32 46l11-6v12zM30 47l-4 10M34 47l4 10" fill="#e0303c" ${line}/><circle cx="32" cy="46" r="3.5" fill="#e0303c" ${line}/>`,
+  // Candle
+  `<path d="M32 7c6 7 7 10 7 13a7 7 0 0 1-14 0c0-3 1-6 7-13z" fill="#ffb703" ${line}/><rect x="25" y="27" width="14" height="22" rx="2" fill="#fff" ${line}/><path d="M25 34l14-4M25 42l14-4" stroke="#e0303c" stroke-width="3.4"/><path d="M15 48h34l-4 8H19z" fill="#1f8a4c" ${line}/><circle cx="22" cy="50" r="3" fill="#e0303c"/><circle cx="42" cy="50" r="3" fill="#e0303c"/>`,
+  // Mitten
+  `<path d="M22 40V20a10 10 0 0 1 20 0v8c2-4 9-5 10 0 1 4-5 7-8 12z" fill="#e0303c" ${line}/><path d="M25 27l4 4 4-4 4 4 4-4" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><rect x="18" y="39" width="29" height="14" rx="5" fill="#fff" ${line}/>`,
 ];
 
 /** Which set avatar() draws. ui/festive.ts switches it along with the rest of the page. */
