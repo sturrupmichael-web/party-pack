@@ -23,6 +23,8 @@ describe('Christmas Family Feud questions', () => {
       expect([...q.points].sort((a, b) => b - a), q.id).toEqual(q.points);
       expect(q.talk).toBeTruthy();
       q.answers.forEach((a, i) => {
+        // Michael's rule: every answer is one or two words.
+        expect(a.text.split(/\s+/).length, `${q.id}: ${a.text}`).toBeLessThanOrEqual(2);
         for (const w of [a.text, ...a.also]) {
           const got = findAnswer(q.answers, w);
           if (got !== i) wrong.push(`${q.id}: "${w}" is under "${a.text}" but finds "${got === null ? 'nothing' : q.answers[got].text}"`);
