@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Seat } from '../src/core/game';
 import { grade, movePlayer, newLedger } from '../src/core/ledger';
-import { introDue, addPeople, clearPoints, newNight, parseNames, pickingOrder, tally } from '../src/core/night';
+import { introDue, rulesDue, addPeople, clearPoints, newNight, parseNames, pickingOrder, tally } from '../src/core/night';
 import { pidKey } from '../src/core/protocol';
 import { AWAY_MS, addName, dropName, join, joinHost, kick, leave, newRoom, playerByKey, seatFamily, seated, standings, sweep } from '../src/core/room';
 import { GAMES, gameById, seatsFor } from '../src/games';
@@ -28,8 +28,13 @@ describe("the host's introduction", () => {
     n.introduced = now;
     expect(introDue(n, now + 5 * hour)).toBe(false);
     expect(introDue(n, now + 24 * hour)).toBe(true);
+    // The draft can come between the two, so each keeps its own time.
+    expect(rulesDue(n, now)).toBe(true);
+    n.explained = now;
+    expect(rulesDue(n, now + 5 * hour)).toBe(false);
     clearPoints(n, () => 0.5);
     expect(introDue(n, now)).toBe(true);
+    expect(rulesDue(n, now)).toBe(true);
   });
 });
 

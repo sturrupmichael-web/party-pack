@@ -461,12 +461,16 @@ function play(room: string, myName: string, asHost = false): void {
     }
     // Lobby / menu.
     if (r.intro) {
-      if (!me.vip) return mountScreen('intro', lookAtTv('Look at the TV!', 'Time to meet your host.'));
+      const { slide: step, next } = r.intro;
+      const rules = step === 'rules';
+      if (!me.vip) return mountScreen(`intro:${step}`, lookAtTv('Look at the TV!', rules ? 'Here’s how the gift exchange works.' : 'Time to meet your host.'));
       return mountScreen(
-        'intro:host',
-        `<div class="screen center"><div class="result-face">🎤</div><h1 class="big">You’re on, ${esc(me.name)}!</h1><p class="muted">Your introduction is on the TV. Take a bow, then start when you’re ready.</p><button class="btn primary huge" data-bow>Start ${esc(gameById(r.picked)?.logic.title ?? 'the game')}</button><button class="link" data-back>Back to the menu</button></div>`,
+        `intro:host:${step}:${next}`,
+        rules
+          ? `<div class="screen center"><div class="result-face">🎁</div><h1 class="big">Explain the gift exchange</h1><p class="muted">The rules are on the TV. Read them out, then start when everyone’s ready.</p><button class="btn primary huge" data-bow>${esc(next)}</button><button class="link" data-back>Back to the menu</button></div>`
+          : `<div class="screen center"><div class="result-face">🎤</div><h1 class="big">You’re on, ${esc(me.name)}!</h1><p class="muted">Your introduction is on the TV. Take a bow, then move on when you’re ready.</p><button class="btn primary huge" data-bow>${esc(next)}</button><button class="link" data-back>Back to the menu</button></div>`,
         (b) => {
-          b.querySelector('[data-bow]')?.addEventListener('click', () => vip({ act: 'intro' }));
+          b.querySelector('[data-bow]')?.addEventListener('click', () => vip({ act: 'intro', step }));
           b.querySelector('[data-back]')?.addEventListener('click', () => vip({ act: 'menu' }));
         },
       );
@@ -502,7 +506,9 @@ function play(room: string, myName: string, asHost = false): void {
     }
     chosen = null;
     if (r.order) {
-      const places = crew.filter((p) => r.order!.includes(p.key)).map((p) => ({ p, n: r.order!.indexOf(p.key) + 1 })).sort((a, b) => a.n - b.n);
+      // The host isn't in the scoring, and picks after everyone who is.
+      const place = (key: string) => r.order!.indexOf(key) + 1 || (me!.vip && key === me!.key ? r.order!.length + 1 : 0);
+      const places = crew.map((p) => ({ p, n: place(p.key) })).filter((x) => x.n).sort((a, b) => a.n - b.n);
       const mine = places.length > 1 ? `<ul class="picks-at">${places.map(({ p, n }) => `<li><b>#${n}</b> ${esc(p.name)}</li>`).join('')}</ul>` : places.length ? `<p class="kicker">You pick</p><div class="pick-n">#${places[0].n}</div>` : '';
       return mountScreen(
         `order:${r.order.join()}:${me.vip}:${crew.map((p) => p.key)}`,
