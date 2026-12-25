@@ -7,39 +7,39 @@
       "icon": "🎬",
       "clues": {
         "100": [
-          {"q":"A barefoot New York cop ruins Hans Gruber's robbery in this film.","a":"Die Hard","note":"Settle it now: is it a Christmas movie?"},
-          {"q":"Hugh Grant's Prime Minister dances through 10 Downing Street in this film.","a":"Love Actually","note":"The man with the cue cards: romantic, or call the police?"},
-          {"q":"Feed Gizmo's babies after midnight and you get a houseful of these.","a":"Gremlins"},
-          {"q":"Billy Bob Thornton plays a drunk, safe-cracking mall Santa in this filthy 2003 comedy.","a":"Bad Santa"},
-          {"q":"Cousin Eddie empties his RV's toilet into a storm drain in this 1989 comedy.","a":"Christmas Vacation","also":["national lampoons christmas vacation","national lampoon"],"note":"Every family has a Cousin Eddie. Who is yours?"}
+          {"q":"Bruce Willis, barefoot, takes on Hans Gruber in an office tower in this 1988 film.","a":"Die Hard","note":"Settle it now: is it a Christmas movie?"},
+          {"q":"He played Kevin, who slaps on his dad's aftershave and screams.","a":"Macaulay Culkin","also":["Culkin"]},
+          {"q":"He played Buddy, a six-foot elf in yellow tights who pours syrup on spaghetti.","a":"Will Ferrell","also":["ferrell"]},
+          {"q":"Cute little Gizmo's babies eat after midnight and turn into these.","a":"Gremlins"},
+          {"q":"Billy Bob Thornton plays a drunk, foul-mouthed mall Santa in this 2003 comedy.","a":"Bad Santa"}
         ],
         "200": [
-          {"q":"Jude Law and Jack Black are the prizes in this 2006 house-swap romance.","a":"The Holiday","note":"Whose house in this room would you swap for?"},
-          {"q":"He directed Elf, and five years later he directed Iron Man.","a":"Jon Favreau","also":["favreau"]},
-          {"q":"In A Christmas Story, Ralphie's dad wins a lamp shaped like this.","a":"A leg","also":["womans leg","leg in a fishnet stocking"]},
-          {"q":"He played Scrooge completely straight in 1992, surrounded by Muppets.","a":"Michael Caine","also":["caine"]},
-          {"q":"Kevin checks into this New York hotel with his dad's credit card.","a":"The Plaza","also":["plaza hotel"]}
+          {"q":"Hugh Grant plays a dancing Prime Minister in this 2003 romcom.","a":"Love Actually","note":"The man with the cue cards: romantic, or call the police?"},
+          {"q":"Clark Griswold covers his house in 25,000 lights in this 1989 comedy.","a":"Christmas Vacation","also":["National Lampoon's"],"note":"Every family has a Cousin Eddie. Who is yours?"},
+          {"q":"Cameron Diaz and Kate Winslet swap houses, and meet men, in this 2006 romance.","a":"The Holiday","note":"Whose house in this room would you swap for?"},
+          {"q":"Ralphie's dad wins a lamp shaped like this body part in A Christmas Story.","a":"A leg"},
+          {"q":"Jack Skellington tries to take over from Santa in this 1993 Tim Burton film.","a":"The Nightmare Before Christmas","also":["Nightmare Before Christmas"]}
         ],
         "300": [
-          {"q":"Stanley Kubrick's last film opens at a Christmas party and soon gets to a masked orgy.","a":"Eyes Wide Shut","note":"Christmas movie, yes or no?"},
-          {"q":"Danny DeVito bites a man's nose at Christmas in this 1992 superhero sequel.","a":"Batman Returns"},
-          {"q":"Dan Aykroyd eats a stolen salmon through a dirty Santa beard in this 1983 comedy.","a":"Trading Places"},
-          {"q":"George Bailey sees what this town would be without him. It's a dive called Pottersville.","a":"Bedford Falls"},
-          {"q":"Winona Ryder dances in the flakes from an ice sculpture in this 1990 film.","a":"Edward Scissorhands"}
+          {"q":"George Bailey lives in this small town in It's a Wonderful Life.","a":"Bedford Falls"},
+          {"q":"He played Scrooge opposite the Muppets, and later played Batman's butler.","a":"Michael Caine","also":["Caine"]},
+          {"q":"Johnny Depp makes it snow by carving ice with his fingers in this 1990 film.","a":"Edward Scissorhands"},
+          {"q":"Tim Allen puts on a dead man's red suit and gets stuck with the job in this 1994 film.","a":"The Santa Clause"},
+          {"q":"Lost in New York, Kevin checks into this fancy hotel on his dad's credit card.","a":"The Plaza","also":["Plaza Hotel"]}
         ],
         "400": [
-          {"q":"\"Keep the change, ya filthy animal\" comes from this made-up gangster film.","a":"Angels with Filthy Souls","also":["filthy souls"]},
-          {"q":"In a 2003 romcom, Emma Thompson expects a necklace and unwraps a CD by this singer.","a":"Joni Mitchell","note":"Worst present you've ever had from a partner?"},
-          {"q":"This 1987 buddy cop film opens with \"Jingle Bell Rock\" and a fall from a high-rise.","a":"Lethal Weapon"},
-          {"q":"Paul Giamatti is a grumpy teacher stuck at a boarding school over Christmas in this 2023 film.","a":"The Holdovers","also":["holdover"]},
-          {"q":"This 1942 film introduced \"White Christmas\" and shares its name with a hotel chain.","a":"Holiday Inn"}
+          {"q":"David Harbour plays a drunk Santa who beats up a gang of robbers in this 2022 action film.","a":"Violent Night"},
+          {"q":"Eddie Murphy and Dan Aykroyd swap lives in this 1983 comedy with a very drunk Santa.","a":"Trading Places"},
+          {"q":"Mel Gibson and Danny Glover first teamed up in this 1987 cop film, set at Christmas.","a":"Lethal Weapon"},
+          {"q":"Danny DeVito's Penguin ruins Christmas in Gotham City in this 1992 sequel.","a":"Batman Returns"},
+          {"q":"Kevin scares the pizza boy with a gangster film. Finish the line: \"Keep the change, ya...\"","a":"Filthy animal"}
         ],
         "500": [
-          {"q":"Jack Lemmon lends his bosses his home for affairs in this 1960 Best Picture winner.","a":"The Apartment","note":"Best office party story at this table? Names optional."},
-          {"q":"Robert Downey Jr. and Val Kilmer solve a murder at Christmas in this 2005 comedy.","a":"Kiss Kiss Bang Bang"},
-          {"q":"Obscene phone calls terrorize a sorority house in this 1974 slasher.","a":"Black Christmas"},
-          {"q":"You've Got Mail is a remake of this 1940 romance, which ends on Christmas Eve.","a":"The Shop Around the Corner"},
-          {"q":"This 2015 comedy about two friends tearing around Los Angeles on Christmas Eve was shot on iPhones.","a":"Tangerine"}
+          {"q":"Danny Kaye and Rosemary Clooney put on a show at a Vermont inn in this 1954 musical.","a":"White Christmas"},
+          {"q":"Emma Thompson hopes for a necklace and gets a CD by this \"Big Yellow Taxi\" singer instead.","a":"Joni Mitchell","note":"Worst present you've ever had from a partner?"},
+          {"q":"Tom Cruise leaves a Christmas party and ends up at a masked orgy in this 1999 film.","a":"Eyes Wide Shut","note":"Christmas movie, yes or no?"},
+          {"q":"Paul Giamatti plays a grumpy teacher stuck at school over Christmas in this 2023 film.","a":"The Holdovers","also":["Holdovers"]},
+          {"q":"He directed Elf and Iron Man, and plays Tony Stark's driver, Happy.","a":"Jon Favreau","also":["Favreau"]}
         ]
       }
     },
@@ -50,39 +50,39 @@
       "icon": "🎵",
       "clues": {
         "100": [
-          {"q":"A couple trade insults, starting in the drunk tank, in this 1987 Christmas duet.","a":"Fairytale of New York","also":["fairy tale of new york"],"note":"What's the best insult ever used in this family?"},
-          {"q":"Eartha Kitt asks for a sable, a yacht and decorations from Tiffany in this song.","a":"Santa Baby","note":"What's top of your shameless wish list?"},
-          {"q":"A guest keeps trying to go home and the host keeps pouring in this much-debated duet.","a":"Baby, It's Cold Outside","also":["its cold outside"],"note":"Charming or creepy? You have one minute."},
-          {"q":"George Michael wrote it, sang it and played every instrument on this 1984 hit.","a":"Last Christmas","note":"Who has been dumped nearest to Christmas?"},
-          {"q":"Elvis is miserable without you in this 1957 recording.","a":"Blue Christmas"}
+          {"q":"In this Wham! hit, he gave you his heart and the very next day you gave it away.","a":"Last Christmas","note":"Who has been dumped nearest to Christmas?"},
+          {"q":"Mariah Carey earns a fortune every December from this 1994 song.","a":"All I Want for Christmas Is You","also":["All I Want for Christmas"]},
+          {"q":"A guest keeps trying to go home and the host keeps pouring in this much-debated duet.","a":"Baby, It's Cold Outside","note":"Charming or creepy? You have one minute."},
+          {"q":"Elvis is miserable without you in this song named after a color.","a":"Blue Christmas"},
+          {"q":"Eartha Kitt purrs for a fur coat, a yacht and a trip down the chimney in this song.","a":"Santa Baby","note":"What's top of your shameless wish list?"}
         ],
         "200": [
-          {"q":"This rock band brings lasers, pyro and electric violins to its Christmas arena shows.","a":"Trans-Siberian Orchestra","also":["tso","trans siberian"]},
-          {"q":"John Lennon's \"Happy Xmas\" has this title in brackets.","a":"War Is Over"},
-          {"q":"In 2023, aged 78, she topped the US chart with a song she recorded at 13.","a":"Brenda Lee"},
-          {"q":"He wrote The Nutcracker, and thought it was worse than his Sleeping Beauty.","a":"Tchaikovsky","also":["pyotr tchaikovsky","chaikovsky","tchaikovski"]},
-          {"q":"In \"The Twelve Days of Christmas\", this is what the nine ladies are doing.","a":"Dancing","also":["dance"]}
+          {"q":"On the first day of Christmas, this bird turned up in a pear tree.","a":"A partridge"},
+          {"q":"Nat King Cole's \"The Christmas Song\" opens with these roasting on an open fire.","a":"Chestnuts"},
+          {"q":"His song about dreaming of snow at Christmas is the best-selling single ever.","a":"Bing Crosby","also":["Crosby"]},
+          {"q":"A couple trade insults in this 1987 Christmas duet by the Pogues and Kirsty MacColl.","a":"Fairytale of New York","note":"What's the best insult ever used in this family?"},
+          {"q":"All is calm and all is bright in this carol, first sung in Austria in 1818.","a":"Silent Night"}
         ],
         "300": [
-          {"q":"This charity single kept Wham! from having the UK Christmas number one in 1984.","a":"Do They Know It's Christmas?","also":["band aid"]},
-          {"q":"\"Silent Night\" was first performed in 1818 with this instrument, not an organ.","a":"A guitar"},
-          {"q":"Noddy Holder of this band screams \"It's Christmas!\" on its 1973 hit.","a":"Slade"},
-          {"q":"Run-DMC set their Christmas rap in this part of Queens.","a":"Hollis","also":["christmas in hollis"]},
-          {"q":"In \"Winter Wonderland\", the couple pretend their snowman is this man.","a":"Parson Brown"}
+          {"q":"Bono, Sting and George Michael all sang on this 1984 charity single.","a":"Do They Know It's Christmas?"},
+          {"q":"In \"The Twelve Days of Christmas\", the ten lords are doing this.","a":"Leaping","also":["Jumping"]},
+          {"q":"John Lennon's \"Happy Xmas\" says this is over, if you want it.","a":"War"},
+          {"q":"This Russian composer wrote The Nutcracker, as well as Swan Lake.","a":"Tchaikovsky"},
+          {"q":"The Plastics dance to this song in tiny Santa outfits in Mean Girls.","a":"Jingle Bell Rock"}
         ],
         "400": [
-          {"q":"\"All I Want for Christmas Is You\" came out in 1994. It first hit US number one in this year.","a":"2019","also":["twenty nineteen"]},
-          {"q":"This new wave band sang \"Christmas Wrapping\" in 1981.","a":"The Waitresses","also":["waitress"]},
-          {"q":"This Pogues singer was born on Christmas Day 1957.","a":"Shane MacGowan","also":["macgowan","mcgowan","shane mcgowan"]},
-          {"q":"\"Carol of the Bells\" comes from a folk chant from this country.","a":"Ukraine"},
-          {"q":"This jazz singer co-wrote \"The Christmas Song\" in the middle of a summer heat wave.","a":"Mel Tormé","also":["torme"]}
+          {"q":"This band brings lasers and electric violins to its Christmas shows. A Russian railway shares its name.","a":"Trans-Siberian Orchestra","also":["TSO"]},
+          {"q":"In \"Winter Wonderland\", the couple build a snowman and pretend he's this clergyman.","a":"Parson Brown"},
+          {"q":"This rap group in Adidas gave us \"Christmas in Hollis\".","a":"Run-DMC"},
+          {"q":"Brenda Lee was only 13 when she recorded this Christmas party song.","a":"Rockin' Around the Christmas Tree"},
+          {"q":"This Beatle is simply having a \"Wonderful Christmastime\".","a":"Paul McCartney","also":["McCartney"]}
         ],
         "500": [
-          {"q":"The tune of \"Hark! The Herald Angels Sing\" was taken from this German composer.","a":"Felix Mendelssohn","also":["mendelssohn","mendelson"]},
-          {"q":"This Ultravox singer produced a famous charity single, and wrote it with Bob Geldof.","a":"Midge Ure","also":["ure"]},
-          {"q":"The words of \"In the Bleak Midwinter\" are by this Victorian poet.","a":"Christina Rossetti","also":["rossetti"]},
-          {"q":"The composer of the ballet Giselle also wrote the music for \"O Holy Night\". Name him.","a":"Adolphe Adam","also":["adam","adolph adam"]},
-          {"q":"Good King Wenceslas was really a duke who ruled this land.","a":"Bohemia","also":["czech republic","czechia"]}
+          {"q":"Noddy Holder of this British band screams \"It's Christmas!\" on its 1973 hit.","a":"Slade"},
+          {"q":"\"Carol of the Bells\" comes from a folk song from this country. Its capital is Kyiv.","a":"Ukraine"},
+          {"q":"Handel wrote this big choir piece, the one with the \"Hallelujah\" chorus.","a":"Messiah","also":["The Messiah"]},
+          {"q":"Good King Wenceslas looked out on this saint's feast day.","a":"Stephen","also":["Saint Stephen"]},
+          {"q":"The man who gave us \"Johnny B. Goode\" also sang \"Run Rudolph Run\". Name him.","a":"Chuck Berry"}
         ]
       }
     },
@@ -93,39 +93,39 @@
       "icon": "🎅",
       "clues": {
         "100": [
-          {"q":"This soft drink's ads from the 1930s fixed how we picture Santa.","a":"Coca-Cola","also":["coke"]},
-          {"q":"This US and Canadian military command tracks Santa every Christmas Eve.","a":"NORAD"},
-          {"q":"This horned Alpine demon handles the naughty list with a bundle of sticks.","a":"Krampus","note":"Who here should be nervous?"},
-          {"q":"This yearly bar crawl fills cities with drunk people in red suits.","a":"SantaCon","also":["santa con"],"note":"Would you go? Have you been? Be honest."},
-          {"q":"One of the reindeer is named after this Roman god of desire.","a":"Cupid"}
+          {"q":"This soft drink's ads from the 1930s helped fix how we picture Santa.","a":"Coca-Cola","also":["Coke"]},
+          {"q":"This horned monster from the Alps punishes naughty children at Christmas.","a":"Krampus","note":"Who here should be nervous?"},
+          {"q":"This yearly bar crawl fills cities with drunk people in red suits.","a":"SantaCon","note":"Would you go? Have you been? Be honest."},
+          {"q":"Tired parents have to move this little toy spy to a new spot every night.","a":"Elf on the Shelf","note":"What's the worst thing yours could be caught doing?"},
+          {"q":"In the famous poem, Santa's belly shakes like a bowl full of this.","a":"Jelly"}
         ],
         "200": [
-          {"q":"This reindeer's name means \"to flash\", like lightning, in German.","a":"Blitzen"},
-          {"q":"The real Saint Nicholas was a bishop in what is now this country.","a":"Turkey","also":["turkiye"]},
-          {"q":"Santa's reindeer may all be female, because most males have lost these by Christmas.","a":"Antlers","also":["antler","horns"]},
-          {"q":"Aliens from this planet kidnap Santa in a famously terrible 1964 film.","a":"Mars","also":["martians"]},
-          {"q":"This country gives Santa the postal code H0H 0H0.","a":"Canada"}
+          {"q":"This military command watches for missiles, and tracks Santa every Christmas Eve.","a":"NORAD"},
+          {"q":"One reindeer shares his name with the Roman god who shoots arrows of love.","a":"Cupid"},
+          {"q":"Write to Santa at postal code H0H 0H0 and your letter goes to this country.","a":"Canada"},
+          {"q":"Miracle on 34th Street is about a Santa hired by this New York store.","a":"Macy's"},
+          {"q":"Santa's reindeer may all be female, because most males have dropped these by Christmas.","a":"Antlers"}
         ],
         "300": [
-          {"q":"He got famous with an essay about working as a Macy's elf.","a":"David Sedaris","also":["sedaris"]},
-          {"q":"Rudolph was invented in 1939 for a giveaway book by this store.","a":"Montgomery Ward","also":["wards","montgomery wards"]},
-          {"q":"This Civil War cartoonist gave America its fat, bearded Santa.","a":"Thomas Nast","also":["nast"]},
-          {"q":"In the 1964 Rudolph special, Hermey the elf wants to quit and become this.","a":"A dentist"},
-          {"q":"This newspaper told Virginia in 1897 that yes, there is a Santa Claus.","a":"The Sun","also":["new york sun","the new york sun"],"note":"When did you find out the truth?"}
+          {"q":"This reindeer's name comes from the German word for lightning.","a":"Blitzen"},
+          {"q":"The real Saint Nicholas came from what is now this country. It's also a bird.","a":"Turkey"},
+          {"q":"Aliens from this red planet kidnap Santa in a famously terrible 1964 film.","a":"Mars"},
+          {"q":"In the old Rudolph TV special, Hermey the elf doesn't want to make toys. He wants this job.","a":"Dentist"},
+          {"q":"In 1897 a newspaper told a girl that yes, there is a Santa Claus. Give her first name.","a":"Virginia","note":"When did you find out the truth?"}
         ],
         "400": [
-          {"q":"In Dutch tradition, Sinterklaas sails in every year from this sunny country.","a":"Spain"},
-          {"q":"Italian sailors carried off the bones of Saint Nicholas in 1087 and took them to this city.","a":"Bari"},
-          {"q":"The story goes that Santa tracking began in 1955 with a wrong number in this store's ad.","a":"Sears","also":["sears roebuck"]},
-          {"q":"This fantasy author wrote his children illustrated letters from Father Christmas.","a":"J.R.R. Tolkien","also":["tolkien","jrr tolkien","tolkein"]},
-          {"q":"Saint Nicholas is also the patron saint of this trade, which hangs up three golden balls.","a":"Pawnbrokers","also":["pawnbroker","pawnbroking","pawn shop","pawnshop","pawn"]}
+          {"q":"The Dutch Santa, Sinterklaas, sails in every year from this sunny country.","a":"Spain"},
+          {"q":"The author of The Lord of the Rings wrote his children letters from Father Christmas.","a":"Tolkien"},
+          {"q":"Rovaniemi calls itself Santa's official hometown. It's in this Nordic country.","a":"Finland"},
+          {"q":"The story goes that Santa tracking began with a wrong number in this store's ad. It had a huge catalog.","a":"Sears"},
+          {"q":"Dutch children leave these out for Saint Nicholas to fill, instead of stockings.","a":"Shoes"}
         ],
         "500": [
-          {"q":"This New York professor is usually credited with \"A Visit from St. Nicholas\".","a":"Clement Clarke Moore","also":["moore","clement moore","clement clark moore"]},
-          {"q":"The author of \"The Legend of Sleepy Hollow\" also had Saint Nicholas fly over the trees. Name him.","a":"Washington Irving","also":["irving"]},
-          {"q":"In the 1823 poem that first named the reindeer, Donner was called this.","a":"Dunder","also":["donder"]},
-          {"q":"This artist painted the Santa in those famous soft drink ads, starting in 1931.","a":"Haddon Sundblom","also":["sundblom","sunblom"]},
-          {"q":"The man who wrote The Wizard of Oz also wrote a life story of Santa. Name him.","a":"L. Frank Baum","also":["baum","frank baum"]}
+          {"q":"This writer got famous with a funny essay about working as a department store elf.","a":"David Sedaris","also":["Sedaris"]},
+          {"q":"L. Frank Baum wrote a life story of Santa, but he's famous for this tale of a girl from Kansas.","a":"The Wizard of Oz","also":["Wizard of Oz"]},
+          {"q":"Washington Irving wrote about Saint Nicholas, and this tale of a Headless Horseman.","a":"Sleepy Hollow","also":["The Legend of Sleepy Hollow"]},
+          {"q":"Saint Nicholas looks after children, sailors and these lenders, who hang up three golden balls.","a":"Pawnbrokers","also":["Pawn shops"]},
+          {"q":"This reindeer's name is also the word for a female fox.","a":"Vixen"}
         ]
       }
     },
@@ -136,39 +136,39 @@
       "icon": "🍷",
       "clues": {
         "100": [
-          {"q":"Germans call this Christmas market drink Glühwein.","a":"Mulled wine","also":["hot wine"]},
-          {"q":"Johnny Carson joked that there is only one of these, and people keep passing it around.","a":"Fruitcake","also":["fruit cake"],"note":"Has anyone here ever finished a slice?"},
-          {"q":"This domed bread from Milan comes in a box and lasts until February.","a":"Panettone","also":["panetone","pannetone"]},
-          {"q":"This spice goes on top of eggnog. In huge doses it makes people hallucinate.","a":"Nutmeg"},
-          {"q":"Add orange juice to this and it's fine to drink at breakfast.","a":"Champagne","also":["prosecco","sparkling wine","cava"],"note":"What's the earliest you've ever poured one?"}
+          {"q":"The old joke is that there's only one of these heavy loaves, and people keep passing it on.","a":"Fruitcake","note":"Has anyone here ever finished a slice?"},
+          {"q":"Add orange juice to this and you've got a mimosa.","a":"Champagne","also":["Prosecco","sparkling wine"],"note":"What's the earliest you've ever poured one?"},
+          {"q":"Red, hot and full of cinnamon and cloves, this keeps you warm at a Christmas market.","a":"Mulled wine","also":["Gluhwein"]},
+          {"q":"This Irish cream liqueur turns up in a lot of coffees on Christmas morning.","a":"Baileys"},
+          {"q":"This pink roast comes to the table with a sweet glaze, and maybe pineapple rings.","a":"Ham"}
         ],
         "200": [
-          {"q":"Growers have bred much of the bitterness out of these little cabbages since the 1990s.","a":"Brussels sprouts","also":["sprouts","brussel sprouts"],"note":"Defend them or bury them."},
-          {"q":"This German Christmas loaf, a Dresden specialty, is buried in powdered sugar.","a":"Stollen","also":["christstollen"]},
-          {"q":"The British call little sausages wrapped in bacon by this name.","a":"Pigs in blankets","also":["pigs in a blanket"]},
-          {"q":"The French call this dessert bûche de Noël.","a":"Yule log","also":["christmas log","chocolate log"]},
-          {"q":"This spirit gets poured over a Christmas pudding and set on fire.","a":"Brandy","also":["cognac"]}
+          {"q":"These mini cabbages are named after the capital of Belgium.","a":"Brussels sprouts","also":["Sprouts"],"note":"Defend them or bury them."},
+          {"q":"This tall, domed Italian Christmas bread comes in a box.","a":"Panettone"},
+          {"q":"This spice goes on top of Christmas drinks. In huge doses it makes people hallucinate.","a":"Nutmeg"},
+          {"q":"Little sausages wrapped in bacon, or in pastry, go by this name.","a":"Pigs in blankets","also":["Pigs in a blanket"]},
+          {"q":"The sauce made from this fruit slides out in the shape of the can.","a":"Cranberry","note":"Homemade or from the can?"}
         ],
         "300": [
-          {"q":"This Nordic dish is dried fish soaked in lye until it turns to jelly.","a":"Lutefisk","also":["lutfisk"],"note":"What's the worst thing this family has ever served?"},
-          {"q":"An Italian American Christmas Eve feast has this many fishes.","a":"Seven","also":["7"]},
-          {"q":"This hot, frothy rum drink shares its name with a cartoon cat and mouse.","a":"Tom and Jerry"},
+          {"q":"This rolled chocolate cake is made to look like something you'd burn.","a":"Yule log","also":["Buche de Noel"]},
+          {"q":"Pour this spirit over a Christmas pudding and set it on fire.","a":"Brandy","also":["Cognac"]},
           {"q":"Stuff a chicken into a duck, then the duck into a bigger bird, and you get this.","a":"Turducken"},
-          {"q":"People blame this amino acid for falling asleep after Christmas dinner.","a":"Tryptophan","also":["triptophan"]}
+          {"q":"Many Jewish American families go out for this country's food on Christmas Day.","a":"China","also":["Chinese"]},
+          {"q":"The Cratchits eat this bird in A Christmas Carol, before Scrooge sends a bigger one.","a":"Goose"}
         ],
         "400": [
-          {"q":"A traditional Christmas pudding is made with this raw beef or mutton fat.","a":"Suet"},
-          {"q":"The name of these small, spiced German cookies means \"pepper nuts\".","a":"Pfeffernüsse","also":["pfeffernusse","pfeffernuesse","pfefernusse"]},
-          {"q":"The Cratchits have this bird for Christmas dinner, before Scrooge sends a bigger one.","a":"A goose"},
-          {"q":"In the Czech Republic, dinner may spend its last days swimming in the bathtub. It's this fish.","a":"Carp","note":"Could you eat it once the family had named it?"},
-          {"q":"This yellow Dutch egg liqueur goes into a Snowball cocktail.","a":"Advocaat","also":["avocaat","advocat"]}
+          {"q":"An Italian American Christmas Eve feast has this many fishes.","a":"Seven"},
+          {"q":"This hot rum drink shares its name with a cartoon pair who never stop chasing.","a":"Tom and Jerry"},
+          {"q":"These small British pastries hold dried fruit and spice. Centuries ago, they had meat in too.","a":"Mince pies","also":["Mincemeat pies"]},
+          {"q":"This German Christmas loaf is full of fruit and buried in powdered sugar.","a":"Stollen"},
+          {"q":"Czechs eat this fish at Christmas. Some keep it alive in the bathtub first.","a":"Carp","note":"Could you eat it once the family had named it?"}
         ],
         "500": [
-          {"q":"This hot spiced cider shares its name with singing to strangers, or to apple trees.","a":"Wassail","also":["wassailing"]},
           {"q":"This Puerto Rican Christmas drink mixes rum, coconut milk and cinnamon.","a":"Coquito"},
-          {"q":"For kiviak, Greenlanders ferment hundreds of small seabirds inside this animal's skin.","a":"A seal","note":"How much money would it take?"},
-          {"q":"Jansson's Temptation, a Swedish Christmas casserole, is potatoes, cream and this small pickled fish.","a":"Sprats","also":["sprat","anchovy","anchovies","ansjovis"]},
-          {"q":"Smalahove, eaten in western Norway before Christmas, is the salted head of this animal.","a":"A sheep","also":["lamb"]}
+          {"q":"This old word means a hot spiced drink, and also going door to door singing.","a":"Wassail","also":["Wassailing"]},
+          {"q":"This Nordic dish is dried fish soaked in lye until it wobbles.","a":"Lutefisk","note":"What's the worst thing this family has ever served?"},
+          {"q":"Mix yellow egg liqueur with lemonade for this British cocktail. It's also something you throw.","a":"Snowball"},
+          {"q":"Some Greenlanders eat small birds fermented inside the skin of this sea animal.","a":"Seal","note":"How much money would it take?"}
         ]
       }
     },
@@ -179,39 +179,39 @@
       "icon": "🌍",
       "clues": {
         "100": [
-          {"q":"Icelanders give each other these on Christmas Eve and stay up late with them.","a":"Books","also":["book"]},
-          {"q":"On Christmas Eve, many Finnish families strip off and sit together in this.","a":"A sauna","note":"Would you do that with this family?"},
-          {"q":"British families go quiet for this at 3 p.m. on Christmas Day.","a":"The King's Speech","also":["kings speech","queens speech","kings christmas message","kings message","royal message"]},
-          {"q":"The British spend this day, December 26, on leftovers, sport and sales.","a":"Boxing Day"},
-          {"q":"Christmas Eve in Japan is mostly for couples, much like this other holiday.","a":"Valentine's Day","also":["valentines"]}
+          {"q":"Icelanders give each other these on Christmas Eve and stay up late reading.","a":"Books"},
+          {"q":"On Christmas Eve, many Finnish families strip off and sweat together in this.","a":"Sauna","note":"Would you do that with this family?"},
+          {"q":"At 3 p.m. on Christmas Day, British TV shows a message from this man.","a":"King Charles","also":["The King"]},
+          {"q":"The British call December 26 this, but nobody throws a punch.","a":"Boxing Day"},
+          {"q":"Christmas trees as we know them started in this beer-loving country.","a":"Germany"}
         ],
         "200": [
-          {"q":"The Swedish town of Gävle builds a giant straw one of these, and people keep burning it down.","a":"A goat","also":["gavle goat","yule goat"]},
-          {"q":"Swedes sit down at 3 p.m. every Christmas Eve to watch this cartoon bird.","a":"Donald Duck","also":["kalle anka"]},
-          {"q":"The caganer, a little figure in Catalan nativity scenes, is doing this.","a":"Pooping","also":["pooing","poop","poo","defecating","shitting","taking a dump","crapping"],"note":"What would your family add to a nativity scene?"},
-          {"q":"Every December 23, artists in Oaxaca, Mexico, carve this vegetable into tiny scenes.","a":"Radishes","also":["radish"]},
-          {"q":"Christmas songs start playing in the Philippines in this month.","a":"September","note":"When is it legally acceptable to start?"}
+          {"q":"Christmas Eve in Japan is mostly for couples, much like this other holiday.","a":"Valentine's Day"},
+          {"q":"A Swedish town builds a giant straw one of these farm animals. People keep burning it down.","a":"Goat"},
+          {"q":"The caganer, a little man in Spanish nativity scenes, has his trousers down to do this.","a":"Poop","also":["Any word for it"],"note":"What would your family add to a nativity scene?"},
+          {"q":"People in the Philippines start playing Christmas songs in this month, the first ending in \"-ber\".","a":"September","note":"When is it legally acceptable to start?"},
+          {"q":"Mexican families hang up a star-shaped one of these at Christmas and hit it with a stick.","a":"Piñata"}
         ],
         "300": [
-          {"q":"In Caracas, Venezuela, people travel to early Christmas Mass on these.","a":"Roller skates","also":["rollerskates","skates","rollerblades","roller blades"]},
-          {"q":"On Christmas Eve, Norwegians hide these so witches can't ride off on them.","a":"Brooms","also":["broom","broomsticks","broomstick"]},
-          {"q":"This Italian witch brings children gifts on the night before January 6.","a":"La Befana","also":["befana"]},
-          {"q":"Ukrainians decorate trees with the webs of this creature for luck.","a":"A spider"},
-          {"q":"Ethiopia celebrates Christmas in this month.","a":"January"}
+          {"q":"In Caracas, Venezuela, people roll to early Christmas Mass on these.","a":"Roller skates","also":["Skates"]},
+          {"q":"On Christmas Eve, Norwegians hide these so witches can't ride off on them.","a":"Brooms","also":["Broomsticks"]},
+          {"q":"Ukrainians hang fake webs on the tree for luck, thanks to a story about this creature.","a":"Spider"},
+          {"q":"Every year on Christmas Eve, Swedes sit down to watch this cartoon bird in a sailor suit.","a":"Donald Duck"},
+          {"q":"Every December, artists in Oaxaca, Mexico, carve scenes from this small, peppery red vegetable.","a":"Radish"}
         ],
         "400": [
-          {"q":"This country dropped Christmas as a public holiday in 1969 and brought it back in the 1990s.","a":"Cuba"},
-          {"q":"Spain's enormous Christmas lottery goes by this name, meaning \"the fat one\".","a":"El Gordo","also":["gordo"],"note":"You win big. Who at this table gets a cut?"},
-          {"q":"Iceland's giant Yule Cat eats anyone who doesn't get these for Christmas.","a":"New clothes","also":["clothes","clothing"]},
-          {"q":"At Takanakuy, a Christmas Day festival in Peru, neighbors settle grudges by doing this.","a":"Fist fighting","also":["fight","fighting","fist fight","fistfight","boxing","punching","brawling"],"note":"Which two people here need to go to Peru?"},
-          {"q":"This Australian territory, famous for its red crabs, was named on December 25, 1643.","a":"Christmas Island"}
+          {"q":"Many Orthodox Christians celebrate Christmas on the 7th of this month.","a":"January"},
+          {"q":"At a Christmas Day festival in Peru, neighbors settle their grudges by doing this.","a":"Fighting","also":["Boxing","punching"],"note":"Which two people here need to go to Peru?"},
+          {"q":"In Iceland, a giant one of these pets eats anyone who didn't get new clothes for Christmas.","a":"Cat"},
+          {"q":"Fidel Castro's government dropped Christmas as a public holiday in this country.","a":"Cuba"},
+          {"q":"Italy's La Befana brings children presents after New Year, on a broomstick. She's one of these.","a":"Witch"}
         ],
         "500": [
-          {"q":"In this country, a decorated horse's skull goes door to door for a battle of rhymes.","a":"Wales"},
-          {"q":"This Canadian province sends Boston a giant tree every year, as thanks for help in 1917.","a":"Nova Scotia"},
-          {"q":"This country's church is the best known for holding Christmas on Epiphany.","a":"Armenia"},
-          {"q":"At midwinter in Romania, people dance through the streets in the skin of this animal.","a":"A bear"},
-          {"q":"Russia's Father Frost brings his granddaughter along. Give her name.","a":"The Snow Maiden","also":["snegurochka","snow girl","snowmaiden"]}
+          {"q":"In this country next to England, a decorated horse's skull goes door to door at Christmas.","a":"Wales"},
+          {"q":"Spain's giant Christmas lottery is called El Gordo. In English, that means this.","a":"The fat one","also":["Fatty","the big one"],"note":"You win big. Who at this table gets a cut?"},
+          {"q":"This Australian territory, famous for its red crabs, was named on December 25, 1643.","a":"Christmas Island"},
+          {"q":"This Canadian province sends Boston a giant tree every year. Its capital is Halifax.","a":"Nova Scotia"},
+          {"q":"At New Year in Romania, people dance in the streets in the skin of this big animal.","a":"Bear"}
         ]
       }
     },
@@ -222,55 +222,55 @@
       "icon": "🎄",
       "clues": {
         "100": [
-          {"q":"This holiday comes with an aluminum pole and the Airing of Grievances.","a":"Festivus","note":"Go on then. One grievance each."},
-          {"q":"In this gift swap, you're allowed to steal someone else's present.","a":"White elephant","also":["yankee swap","dirty santa"]},
-          {"q":"On this TV channel, a big-city lawyer always falls for a small-town baker in flannel.","a":"Hallmark","also":["the hallmark channel","hallmark channel"],"note":"Pitch a plot starring two people in this room."},
+          {"q":"Seinfeld gave us this holiday, with an aluminum pole and the Airing of Grievances.","a":"Festivus","note":"Go on then. One grievance each."},
+          {"q":"In this gift swap, you can steal someone else's present. It's named after a big pale animal.","a":"White elephant","also":["Yankee swap","Dirty Santa"]},
+          {"q":"On this TV channel, a big-city lawyer always falls for a small-town baker in flannel.","a":"Hallmark","note":"Pitch a plot starring two people in this room."},
           {"q":"After all that drinking, people sign up for this booze-free month.","a":"Dry January"},
-          {"q":"Seinfeld popularized this word for passing along a present you didn't want.","a":"Regifting","also":["regift","re gifting","regifter"],"note":"Confess. What did you pass on, and to whom?"}
+          {"q":"This is the word for wrapping up a present you didn't want and passing it on.","a":"Regifting","note":"Confess. What did you pass on, and to whom?"}
         ],
         "200": [
-          {"q":"Maulana Karenga created this holiday in 1966.","a":"Kwanzaa","also":["kwanza"]},
-          {"q":"Queen Victoria's German husband helped make Christmas trees fashionable. Name him.","a":"Prince Albert","also":["albert"]},
-          {"q":"The X in \"Xmas\" is a letter from this alphabet.","a":"Greek"},
-          {"q":"One of the wise men brought this resin, also used for embalming the dead.","a":"Myrrh","also":["myrh","mirrh","myhrr","mur","mirr"]},
-          {"q":"This plant is named after the first US minister to Mexico.","a":"Poinsettia","also":["poinsetta"]}
+          {"q":"This week-long celebration of African American culture starts on December 26.","a":"Kwanzaa"},
+          {"q":"Once a bad gift from Grandma, this is now worn to parties on purpose.","a":"Ugly sweater","also":["Christmas sweater","Christmas jumper"],"note":"Who here owns the worst one?"},
+          {"q":"The wise men brought gold, frankincense and this.","a":"Myrrh"},
+          {"q":"Coworkers draw names, buy a gift and keep quiet about it. It goes by this name.","a":"Secret Santa","note":"Best or worst one you ever got?"},
+          {"q":"On this day after Thanksgiving, shoppers fight over cheap TVs.","a":"Black Friday"}
         ],
         "300": [
-          {"q":"In this Roman festival in December, masters waited on their slaves.","a":"Saturnalia"},
-          {"q":"From 1659, Puritans in this colony fined anybody caught celebrating Christmas.","a":"Massachusetts","also":["massachusetts bay","boston"]},
-          {"q":"Tinsel used to be made from this poisonous metal.","a":"Lead"},
-          {"q":"This 1965 TV special mocked aluminum Christmas trees, and sales collapsed.","a":"A Charlie Brown Christmas","also":["charlie brown","peanuts"],"note":"Real tree or fake?"},
-          {"q":"British lawyers have this grim name for the first working Monday of the new year.","a":"Divorce Day","also":["divorce"]}
+          {"q":"Queen Victoria's husband helped make Christmas trees fashionable. Name him.","a":"Prince Albert","also":["Albert"]},
+          {"q":"The X in \"Xmas\" is a letter from this alphabet.","a":"Greek"},
+          {"q":"In a 1965 TV special, he picks the saddest little tree on the lot.","a":"Charlie Brown","note":"Real tree or fake?"},
+          {"q":"This red and green Christmas plant is named after an American diplomat.","a":"Poinsettia"},
+          {"q":"Some families hide a glass one of these in the tree. The real ones come in a jar.","a":"Pickle","also":["Gherkin"]}
         ],
         "400": [
-          {"q":"This president made Christmas a federal holiday in 1870.","a":"Ulysses S. Grant","also":["grant","ulysses grant"]},
-          {"q":"The first electric tree lights, in 1882, were put up by a partner of this inventor.","a":"Thomas Edison","also":["edison"]},
-          {"q":"Cadets at this academy rioted over spiked eggnog on Christmas in 1826.","a":"West Point","also":["us military academy"]},
-          {"q":"In 1961, this First Lady started the custom of themed White House trees.","a":"Jackie Kennedy","also":["jacqueline kennedy","kennedy","jackie o","jackie onassis"]},
-          {"q":"Whoever finds this green glass ornament on the tree gets an extra present.","a":"A pickle","also":["christmas pickle","gherkin"]}
+          {"q":"From 1659, Puritans in this New England colony fined anybody caught celebrating Christmas.","a":"Massachusetts"},
+          {"q":"Tinsel used to be made from this poisonous metal, once common in paint and pipes.","a":"Lead"},
+          {"q":"A business partner of this light bulb man put up the first electric Christmas lights.","a":"Thomas Edison","also":["Edison"]},
+          {"q":"West Point cadets rioted in 1826 over this creamy Christmas drink, spiked with whiskey.","a":"Eggnog"},
+          {"q":"Henry Cole sent the first one of these in 1843. Now you need a stamp and a family photo.","a":"Christmas card"}
         ],
         "500": [
-          {"q":"This man sent the first commercial Christmas card in 1843.","a":"Henry Cole","also":["cole","sir henry cole"]},
-          {"q":"This president moved Thanksgiving in 1939 to make the Christmas shopping season longer.","a":"Franklin D. Roosevelt","also":["fdr","roosevelt","franklin roosevelt"]},
-          {"q":"Pliny wrote that druids cut mistletoe with a sickle made of this.","a":"Gold","also":["golden"]},
-          {"q":"This saint set up the first live nativity scene, in an Italian cave in 1223.","a":"Francis of Assisi","also":["st francis","saint francis","francis"]},
-          {"q":"This feast on February 2 is the old deadline for taking down the decorations.","a":"Candlemas","note":"How long has yours stayed up?"}
+          {"q":"British lawyers call the first working Monday of the year this, as so many couples split up.","a":"Divorce Day"},
+          {"q":"In 1961, this First Lady started the custom of giving the White House tree a theme.","a":"Jackie Kennedy","also":["Jackie O"]},
+          {"q":"Saturnalia was a wild December festival held by these ancient people.","a":"The Romans","also":["Rome"]},
+          {"q":"This president on the $50 bill made Christmas a federal holiday in 1870.","a":"Ulysses S. Grant","also":["Grant"]},
+          {"q":"In 1939, this wartime president moved Thanksgiving to make Christmas shopping season longer.","a":"Franklin Roosevelt","also":["FDR"]}
         ]
       }
     }
   ],
   "finals": [
-    {"q":"In December 1965, \"Jingle Bells\" became the first song played here.","a":"Space","also":["outer space","in orbit","orbit","gemini"]},
-    {"q":"Add up every gift in \"The Twelve Days of Christmas\" and you get this number.","a":"364","also":["three hundred sixty four","three hundred and sixty four"]},
-    {"q":"By the calendar of his day, this scientist was born on Christmas Day 1642.","a":"Isaac Newton","also":["newton"]},
-    {"q":"On Christmas Day in the year 800, the Pope crowned him emperor in Rome.","a":"Charlemagne","also":["charles the great"]},
-    {"q":"This leader resigned on Christmas Day 1991, and his country was gone the next day.","a":"Mikhail Gorbachev","also":["gorbachev","gorbachov","gorbechev"]},
-    {"q":"Astronauts orbiting the moon on Christmas Eve 1968 read aloud from this book of the Bible.","a":"Genesis"},
-    {"q":"This star of Casablanca was born on Christmas Day 1899.","a":"Humphrey Bogart","also":["bogart"]},
-    {"q":"This Romanian dictator was shot by firing squad on Christmas Day 1989.","a":"Nicolae Ceaușescu","also":["ceausescu","ceaucescu","chauchesku","chowchesku"]},
-    {"q":"The Godfather of Soul died on Christmas Day 2006. Name him.","a":"James Brown"},
-    {"q":"This king was crowned in Westminster Abbey on Christmas Day 1066.","a":"William the Conqueror","also":["william i","william the first","king william","william"]},
-    {"q":"Christmas Day only became a public holiday in this part of the UK in 1958.","a":"Scotland"},
-    {"q":"Four students stole this from Westminster Abbey on Christmas Day 1950.","a":"The Stone of Scone","also":["stone of destiny","coronation stone","scone"]}
+    {"q":"In 1965, \"Jingle Bells\" became the first song ever played here. The band was a very long way from home.","a":"Space","also":["In orbit"]},
+    {"q":"Add up every gift in \"The Twelve Days of Christmas\". You get this, one short of a famous number.","a":"364"},
+    {"q":"By the calendar of his day, this scientist with the falling apple was born on Christmas Day 1642.","a":"Isaac Newton","also":["Newton"]},
+    {"q":"The Pope crowned this king of the Franks emperor on Christmas Day in the year 800.","a":"Charlemagne","also":["Charles the Great"]},
+    {"q":"This Soviet leader with a famous birthmark resigned on Christmas Day 1991.","a":"Mikhail Gorbachev","also":["Gorbachev"]},
+    {"q":"On Christmas Eve 1968, astronauts circling the moon read out the first lines of the Bible. Name the book.","a":"Genesis"},
+    {"q":"\"Here's looking at you, kid.\" This movie star was born on Christmas Day 1899.","a":"Humphrey Bogart","also":["Bogart"]},
+    {"q":"This silent film star with a tiny mustache and a cane died on Christmas Day 1977.","a":"Charlie Chaplin","also":["Chaplin"]},
+    {"q":"The Godfather of Soul, who sang \"I Got You (I Feel Good)\", died on Christmas Day 2006.","a":"James Brown"},
+    {"q":"He won the Battle of Hastings, and was crowned King of England on Christmas Day 1066.","a":"William the Conqueror","also":["King William"]},
+    {"q":"Christmas Day only became a public holiday in this part of the UK in 1958. New Year was bigger.","a":"Scotland"},
+    {"q":"This Eurythmics singer was born on Christmas Day 1954. Sweet dreams.","a":"Annie Lennox","also":["Lennox"]}
   ]
 }
