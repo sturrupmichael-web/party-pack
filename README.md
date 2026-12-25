@@ -134,7 +134,7 @@ Each game's prompts live in `src/games/<game>/content.json`. Edit the JSON and p
 | Mole Hunt | `src/games/mole/content.json` | `places`: `{ "name": "Ice rink", "roles": [6 roles] }`. Each game puts 20 on the board. |
 | Echo Chamber | `src/games/echo/content.json` | `words`: plain strings. Pick things people can clue in one word. |
 | Dial In | `src/games/dial/content.json` | `spectrums`: `["Mild", "Spicy"]` pairs, left end first. |
-| Christmas Family Feud | `src/games/stocking/content.json` | `questions`: `id`, `q`, `talk` (the talking point afterwards), `p` (points for each answer, high to low, adding up to 100) and `a`, five answers in the same order. Each answer is `["What the TV shows", ...other wordings that count]`. Plurals, endings and small typos are handled for you (`src/games/majority/match.ts`). |
+| Christmas Family Feud | `src/games/stocking/content.json` | `questions`: `id`, `q`, `talk` (the talking point afterwards), `p` (points for each answer, high to low, adding up to 100) and `a`, five answers in the same order, one or two words each. Each answer is `["What the TV shows", ...other wordings that count]`. Plurals, endings and small typos are handled for you (`src/games/majority/match.ts`). |
 | Cover Story | `src/games/cover/content.json` | `words`: short common words, ideally with two meanings. Each game uses 25. |
 | Most Likely To | `src/games/most/content.json` | `prompts`: each one finishes “Most likely to…”, up to about 65 characters. A game uses about 10 to 20, never repeating one. |
 | Same Brain | `src/games/brain/content.json` | `open`: typed prompts, best when there are only a few likely answers. `duo`: “Which of you…?” questions, answered by picking yourself or your partner. Up to about 75 characters. |

@@ -40,7 +40,7 @@ const SOCK = `<svg viewBox="0 0 200 250" aria-hidden="true">
 /** Long words need smaller type to fit on a gift tag. */
 function tagSize(text: string): string {
   const longest = Math.max(...text.split(/[\s-]+/).map((w) => w.length));
-  return longest > 11 || text.length > 26 ? 'small' : '';
+  return longest > 10 || text.length > 26 ? 'small' : '';
 }
 
 function sock(pub: any, i: number, fresh: boolean): string {
