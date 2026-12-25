@@ -46,7 +46,7 @@
     { "id": "aired-22", "aired": 18, "q": "Name something you'd be surprised to hear that Santa Claus doesn't really care about.", "talk": "What do you pretend to care about?", "p": [31, 17, 12, 11, 10],
       "a": [["Kids", "children"], ["Good behavior", "being good", "naughty or nice", "bad or good"], ["Toys", "my list", "gifts", "presents"], ["Cookies", "milk"], ["Christmas", "the holiday"]] },
     { "id": "aired-23", "aired": 18, "q": "Name something Mrs. Claus would hate to find when cleaning Santa's suit.", "talk": "What is the worst thing you found in a pocket?", "p": [23, 18, 12, 11, 10],
-      "a": [["Crumbs", "food", "cookies"], ["Condoms", "condom"], ["Poop", "pee", "stains"], ["Lipstick", "lipstick marks", "makeup"], ["Phone number", "womans number", "love note"]] },
+      "a": [["Crumbs", "food", "cookies"], ["Blonde hair", "hair", "womans hair", "long hair"], ["Poop", "pee", "stains"], ["Lipstick", "lipstick marks", "makeup"], ["Phone number", "womans number", "love note"]] },
     { "id": "aired-24", "aired": 18, "q": "Tell me something that Santa might say he won't miss when he retires.", "talk": "What will you not miss when you retire?", "p": [29, 24, 13, 10, 7],
       "a": [["Night flying", "travel", "long nights", "working all night"], ["Bratty kids", "whiny kids", "children"], ["Chimneys", "rooftops", "roofs", "soot"], ["Cold weather", "snow", "freezing", "weather"], ["Bad cookies", "cookies", "milk"]] },
     { "id": "aired-25", "aired": 18, "q": "Sometimes, Christmas in California is so hot, you can see Santa Claus wearing nothing but a what?", "talk": "What is the least you have worn on Christmas?", "p": [44, 28, 19, 2, 2],
