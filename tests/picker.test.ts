@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { GAMES, pickerGames, shownPick } from '../src/games';
-import { canRehearse, packName } from '../src/ui/festive';
+import { packName } from '../src/ui/festive';
 import { COLORS, FESTIVE_NAMES, avatar, useFestiveIcons } from '../src/ui/avatars';
 
 describe('game picker order', () => {
@@ -36,12 +36,6 @@ describe('game picker order', () => {
   it('goes by its Christmas name only while the other games are hidden', () => {
     expect(packName().first).toBe('Christmas Family');
     expect(packName(true).first).toBe('Game Night');
-  });
-
-  it('offers the play-test for every Christmas game, listed or not', () => {
-    expect(canRehearse(false, 'halls')).toBe(true);
-    expect(canRehearse(true, 'brain')).toBe(true);
-    expect(canRehearse(true, 'mole')).toBe(false);
   });
 });
 

@@ -10,7 +10,7 @@
  *                             players it's from when the phone is shared (left out: the phone's owner)
  *    seat   SeatAction        add or take off a name on a shared phone (lobby only)
  *    draft  { key, n }        pick number n of the draft: from the captain whose turn it is, or the VIP
- *    vip    VipAction         VIP controls: pick / start / skip / menu / addBot / removeBot / older / rehearse /
+ *    vip    VipAction         VIP controls: pick / start / skip / menu / addBot / removeBot / older /
  *                             order / flip (the picking order) / draft (captains picking teams) / intro (on from an opening slide: the host's introduction, or the gift exchange) / people (the family list and teams)
  *
  *  host → phones
@@ -35,7 +35,7 @@ export interface Wire<T extends string = string, P = unknown> {
   ts: number;
 }
 
-export type VipAction = { act: 'pick'; gameId: string } | { act: 'start' } | { act: 'skip' } | { act: 'menu'; keep?: boolean } | { act: 'addBot' } | { act: 'removeBot' } | { act: 'older'; on: boolean } | { act: 'rehearse'; on: boolean } | { act: 'order'; on: boolean } | { act: 'flip' } | { act: 'intro'; step?: 'host' | 'rules' } | { act: 'draft'; op: 'open' | 'close' | 'undo' | 'mix' | 'restart' } | PeopleAction;
+export type VipAction = { act: 'pick'; gameId: string } | { act: 'start' } | { act: 'skip' } | { act: 'menu'; keep?: boolean } | { act: 'addBot' } | { act: 'removeBot' } | { act: 'older'; on: boolean } | { act: 'order'; on: boolean } | { act: 'flip' } | { act: 'intro'; step?: 'host' | 'rules' } | { act: 'draft'; op: 'open' | 'close' | 'undo' | 'mix' | 'restart' } | PeopleAction;
 
 /** Running the family list. `team` is an index into StatePayload.teams. */
 export type PeopleAction = { act: 'people'; op: 'out' | 'in' | 'team' | 'add' | 'remove' | 'free'; key?: string; name?: string; team?: number };

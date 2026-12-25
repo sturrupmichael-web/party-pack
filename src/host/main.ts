@@ -57,7 +57,7 @@ import { avatar, color } from '../ui/avatars';
 import { keepAwake } from '../ui/awake';
 import { draftScreen } from '../ui/draft';
 import { el, esc, fitStage, store } from '../ui/dom';
-import { canRehearse, dressUp, packName } from '../ui/festive';
+import { dressUp, packName } from '../ui/festive';
 import { elephantRecap, elephantScreen } from '../ui/elephant';
 import { introScreen, preloadIntro } from '../ui/intro';
 import { peopleHtml, wirePeople } from '../ui/people';
@@ -241,14 +241,10 @@ function ctx(): GameCtx {
       // Family rooms take people out by hand, so a phone that's asleep doesn't cost anyone their turn.
       .filter((p) => p.connected || p.listed)
       .map((p) => p.key),
-    rehearse: rehearsing(),
     lastTeams: room.lastTeams,
     crews: room.pub.family && night.draft?.done ? night.draft.crews : undefined,
   };
 }
-
-/** The play-test switch is on, and it's on show. */
-const rehearsing = (): boolean => !!room.pub.settings.rehearse && canRehearse(room.pub.settings.older, room.pub.picked);
 
 function whoOf(p: Player): Who {
   return { key: p.key, role: p.key === room.pub.mc ? 'host' : p.role === 'player' ? 'player' : 'audience' };
@@ -635,10 +631,6 @@ function doAction(a: VipAction, fromKey?: string): void {
       room.pub.settings.older = a.on === true;
       room.pub.picked = shownPick(room.pub.picked, room.pub.settings.older);
       return broadcast();
-    case 'rehearse':
-      if (room.pub.phase !== 'lobby') return;
-      room.pub.settings.rehearse = a.on === true;
-      return broadcast();
     case 'addBot':
       if (room.pub.phase !== 'lobby') return;
       if (!addBot(room, Date.now())) return say(`Bots only fill the first ${BOT_SEATS} seats.`);
@@ -670,7 +662,7 @@ function doDraft(op: string, say: (t: string) => void): void {
     }
     setOrder(false);
     // The host comes first, then the teams.
-    if (!d.done && !rehearsing() && introDue(night, Date.now())) return showOpening('host', 'draft');
+    if (!d.done && introDue(night, Date.now())) return showOpening('host', 'draft');
     settle(d, room.pub.players);
     room.pub.drafting = true;
   } else if (op === 'close') room.pub.drafting = false;
@@ -738,7 +730,7 @@ function startGame(say: (t: string) => void): void {
   if (!players.some((p) => !p.bot)) return say('Someone needs to join on a phone first.');
   if (players.length < minPlayers) return say(`${title} needs at least ${minPlayers} players${mod.logic.hosted ? ' and a host' : leftOut(mod)}.`);
   // Before the family's first game of the evening: whoever is hosting, unless the draft opened with them, and the gifts.
-  if (room.pub.family && mod.logic.hosted && !rehearsing()) {
+  if (room.pub.family && mod.logic.hosted) {
     if (introDue(night, Date.now())) return showOpening('host', 'game');
     if (rulesDue(night, Date.now())) return showOpening('rules', 'game');
   }
@@ -1020,14 +1012,14 @@ function renderLobby(): void {
       <div class="kicker">Room code</div>
       <div class="code">${room.pub.room}</div>
       ${qrBig ? `<img class="qr" src="${qrBig}" alt="QR code to join room ${room.pub.room}" />` : '<div class="qr"></div>'}
-      <p class="join-tip">${family ? '<b>Tap your name</b> on your phone. Hosting? Tap <b>I’m the host</b>.' : rehearsing() ? '<b>Play-test:</b> the first phone to join is the host. Everyone else shares two phones.' : `${picked.logic.hosted ? 'The first phone to join is the <b>host</b>. ' : ''}Sharing a phone? Join once, then tap <b>Add players</b>.`}</p>
+      <p class="join-tip">${family ? '<b>Tap your name</b> on your phone. Hosting? Tap <b>I’m the host</b>.' : `${picked.logic.hosted ? 'The first phone to join is the <b>host</b>. ' : ''}Sharing a phone? Join once, then tap <b>Add players</b>.`}</p>
       ${offline}
     </section>
     <section class="lobby-right">
       <h2>Players <span class="muted">${family ? players.filter((p) => p.listed).length : `${players.length}/${MAX_PLAYERS}`}</span>${resting.length ? ` <span class="aud">Sitting out: ${esc(resting.map((p) => p.name).join(', '))}</span>` : ''}${aud.length ? ` <span class="aud">+ ${aud.length} in the audience</span>` : ''}
         ${family ? `<span class="bot-ctl"><button class="btn small" data-act="people">👥 People</button><button class="btn small" data-act="draft">🧢 ${night.draft?.done ? 'Teams' : 'Draft teams'}</button><button class="btn small ${countedAll(night.games.map((g) => g.id)) ? 'primary' : ''}" data-act="order" ${night.games.length ? '' : 'disabled title="Play a game first"'}>🎁 Picking order</button></span>` : `<span class="bot-ctl"><button class="btn small" data-act="addBot" ${players.length >= BOT_SEATS ? 'disabled' : ''}>🤖 Add bot</button>${nBots ? '<button class="btn small" data-act="removeBot">Remove bot</button>' : ''}</span>`}</h2>
       <div class="slots ${players.length > 8 ? 'many' : ''}" style="--wide:${wide}">${slots}</div>
-      <h2>Pick a game ${canRehearse(older, picked.logic.id) ? `<button class="switch" role="switch" aria-checked="${rehearsing()}" data-act="rehearse">Play-test with 5–6<i></i></button>` : ''}<button class="switch" role="switch" aria-checked="${older}" data-act="older">Show more games<i></i></button></h2>
+      <h2>Pick a game <button class="switch" role="switch" aria-checked="${older}" data-act="older">Show more games<i></i></button></h2>
       <div class="gcards">${cards}</div>
       <div class="lobby-go">
         <span class="muted">${vip ? `<b style="color:${color(vip.look)}">${picked.logic.hosted ? '🎤' : '👑'} ${esc(vip.name)}</b> ${picked.logic.hosted ? 'is the host. They run the game' : 'picks and starts'} on their phone, or use <kbd>←</kbd> <kbd>→</kbd> and <kbd>Enter</kbd>` : family ? 'Whoever taps “I’m the host” on their phone runs the games.' : 'The first player to join is the VIP and runs the show.'}</span>
@@ -1041,7 +1033,6 @@ function renderLobby(): void {
   main.querySelector('[data-act=draft]')?.addEventListener('click', () => doAction({ act: 'draft', op: 'open' }));
   main.querySelector('[data-act=order]')?.addEventListener('click', () => doAction({ act: 'order', on: true }));
   main.querySelector('[data-act=older]')?.addEventListener('click', () => doAction({ act: 'older', on: !older }));
-  main.querySelector('[data-act=rehearse]')?.addEventListener('click', () => doAction({ act: 'rehearse', on: !rehearsing() }));
   main.querySelector('[data-act=addBot]')?.addEventListener('click', () => doAction({ act: 'addBot' }));
   main.querySelector('[data-act=removeBot]')?.addEventListener('click', () => doAction({ act: 'removeBot' }));
   footer.innerHTML = '';

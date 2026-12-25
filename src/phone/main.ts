@@ -23,7 +23,7 @@ import { clock } from '../ui/components';
 import { draftPhone } from '../ui/draft';
 import { peopleHtml, wirePeople } from '../ui/people';
 import { el, esc, store } from '../ui/dom';
-import { canRehearse, dressUp, packName } from '../ui/festive';
+import { dressUp, packName } from '../ui/festive';
 import { BUILD } from '../core/build';
 import { hostPad } from './pad';
 import { sharedPhone } from './shared';
@@ -555,14 +555,12 @@ function play(room: string, myName: string, asHost = false): void {
     const nPlaying = seatsFor(picked, seatedP).length;
     const need = picked.available && nPlaying < picked.logic.minPlayers ? `Needs ${picked.logic.minPlayers}+ players${picked.logic.hosted ? ' and you' : !canShare(picked) && seatedP.some((p) => p.phone) ? ', one phone each' : nBots && !picked.logic.bot ? ' (no bots)' : ''}` : '';
     const older = !!r.settings.older;
-    const rehearse = !!r.settings.rehearse;
     mountScreen(
-      `vip:${older}:${rehearse}:${r.picked}:${seatedN}:${nBots}:${crewKey}:${listed}:${r.played.join()}:${r.draft?.done}`,
+      `vip:${older}:${r.picked}:${seatedN}:${nBots}:${crewKey}:${listed}:${r.played.join()}:${r.draft?.done}`,
       `<div class="screen vip-menu">
         ${r.family ? `<div class="vip-head"><button class="btn" data-people>👥 People</button><button class="btn" data-draft>🧢 ${r.draft?.done ? 'Teams' : 'Draft'}</button>${allDone ? '' : `<button class="btn" data-order ${r.played.length ? '' : 'disabled'}>🎁 Order</button>`}</div>` : `<div class="vip-head"><button class="btn small" data-names>👥 ${crew.length > 1 ? `${crew.length} on this phone` : 'Add players'}</button>
         <span class="bot-ctl"><button class="btn small" data-bot="-" ${nBots ? '' : 'disabled'}>−</button><b>🤖 ${nBots}</b><button class="btn small" data-bot="+" ${seatedN >= BOT_SEATS ? 'disabled' : ''}>+</button></span></div>`}
-        <button class="switch" role="switch" aria-checked="${older}" data-older>Show more games<i></i></button>${canRehearse(older, picked.logic.id) ? `
-        <button class="switch" role="switch" aria-checked="${rehearse}" data-rehearse>Play-test with 5–6<i></i></button>` : ''}
+        <button class="switch" role="switch" aria-checked="${older}" data-older>Show more games<i></i></button>
         <div class="glist">${pickerGames(older).filter((g) => g.available).map(
           (g) => `<button class="gbtn ${g.logic.id === r.picked ? 'on' : ''}" data-g="${g.logic.id}" ${g.available ? '' : 'disabled'} style="--ac:${g.accent}"><span>${g.icon}</span>${g.isNew && !r.played.includes(g.logic.id) ? '<i class="new">NEW</i>' : ''}<b>${esc(g.logic.title)}${g.logic.bot ? ' <i class="botok">🤖</i>' : ''}${r.played.includes(g.logic.id) ? ' <i class="done">✓</i>' : ''}</b><small>${r.played.includes(g.logic.id) ? 'Played' : g.available ? esc(g.logic.tagline) : 'Coming soon'}</small></button>`,
         ).join('')}</div>
@@ -576,7 +574,6 @@ function play(room: string, myName: string, asHost = false): void {
         b.querySelector('[data-order]')?.addEventListener('click', () => vip({ act: 'order', on: true }));
         b.querySelector('[data-draft]')?.addEventListener('click', () => vip({ act: 'draft', op: 'open' }));
         b.querySelector('[data-older]')?.addEventListener('click', () => vip({ act: 'older', on: !older }));
-        b.querySelector('[data-rehearse]')?.addEventListener('click', () => vip({ act: 'rehearse', on: !rehearse }));
         b.querySelector('[data-start]')?.addEventListener('click', () => vip({ act: 'start' }));
         b.querySelectorAll<HTMLButtonElement>('[data-bot]').forEach((x) => x.addEventListener('click', () => vip({ act: x.dataset.bot === '+' ? 'addBot' : 'removeBot' })));
       },

@@ -44,8 +44,6 @@ export interface Settings {
   filter: boolean;
   /** "Show more games": list every game, not just the featured ones. Off (or missing) hides the rest. */
   older?: boolean;
-  /** Play-test: a handful of people play by the big group's rules. Only counts when canRehearse() (ui/festive.ts) says so. */
-  rehearse?: boolean;
 }
 
 export interface GameResult {
