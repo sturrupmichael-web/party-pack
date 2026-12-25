@@ -5,7 +5,7 @@
  * parts: who's on which phone, how to deal teams around that, and how much
  * longer a step needs when a phone has to go round.
  */
-import type { Seat } from './game';
+import type { GameCtx, Seat } from './game';
 import { shuffle } from './rng';
 
 /** The phone a seat is played from: its own, unless it's a name on someone else's. */
@@ -59,6 +59,9 @@ export function dealTeams(seats: Seat[], count: number, rand: () => number): str
 
 /** From this many players, games built for a handful switch to teams of about five. */
 export const CROWD = 9;
+/** Fewest who can rehearse that: two teams of two. */
+const MIN_CROWD = 4;
+export const isCrowd = (players: number, ctx: GameCtx): boolean => players >= (ctx.rehearse ? MIN_CROWD : CROWD);
 export const MAX_CREWS = 3;
 export const CREW_NAMES = ['Reindeer', 'Snowmen', 'Elves'];
 

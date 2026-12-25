@@ -38,6 +38,8 @@ export interface Settings {
   filter: boolean;
   /** Show the older games in the picker. Off (or missing, in rooms saved before this) hides them. */
   older?: boolean;
+  /** Play-test: a handful of people play by the big group's rules. Only counts while the pack is in its Christmas clothes. */
+  rehearse?: boolean;
 }
 
 export interface GameResult {

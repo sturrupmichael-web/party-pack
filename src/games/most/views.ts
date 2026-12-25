@@ -1,7 +1,7 @@
 import type { GameViews, PhoneViewCtx } from '../../core/game';
 import type { Player } from '../../core/room';
 import { avatar, color } from '../../ui/avatars';
-import { lookAtTv, plural } from '../../ui/common';
+import { listNames as list, lookAtTv, plural } from '../../ui/common';
 import { pickList, sentScreen, yesNo } from '../../ui/components';
 import { esc } from '../../ui/dom';
 import { DEFENCE_POINTS, MATCH_POINTS, TIE_POINTS } from './logic';
@@ -12,10 +12,6 @@ const chip = (P: Player[], k: string, size = 64) => {
   const p = who(P, k);
   return p ? `<span class="pchip" style="--pc:${color(p.look)}">${avatar(p.look, size)}<b>${esc(p.name)}</b></span>` : '';
 };
-/** "Ann", "Ann and Bob", "Ann, Bob and Cy" */
-export function list(names: string[]): string {
-  return names.length < 2 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
-}
 const names = (P: Player[], keys: string[]) => list(keys.map((k) => name(P, k)));
 const chips = (P: Player[], keys: string[], size = 64) => keys.map((k) => chip(P, k, size)).join(' ');
 const kicker = (p: any) => `<div class="kicker">${p.lastRound ? 'Last round' : `Round ${p.round + 1}`} · Most likely to…</div>`;
@@ -36,12 +32,14 @@ function voteCards(P: Player[], p: any): string {
   const by: Record<string, string[]> = {};
   for (const [v, t] of Object.entries(p.votes as Record<string, string>)) (by[t] ??= []).push(v);
   const rows = Object.entries(by).sort((a, b) => b[1].length - a[1].length);
-  return `<div class="ml-cards">${rows
+  // A crowd's votes: smaller cards on as many rows as it takes, voters as faces.
+  const many = Object.keys(p.votes).length > 8;
+  return `<div class="ml-cards ${many ? 'many' : ''}">${rows
     .map(([k, vs], i) => {
       const t = who(P, k);
-      return `<div class="ml-card ${p.picked.includes(k) ? 'top' : ''}" style="--pc:${color(t?.look ?? 0)};animation-delay:${(rows.length - 1 - i) * 0.35}s">
-        ${avatar(t?.look ?? 0, 110)}<b>${esc(name(P, k))}</b><em>${plural(vs.length, 'vote')}</em>
-        <div class="ml-by">${vs.map((v) => `<span>${avatar(who(P, v)?.look ?? 0, 40)}${v === k ? 'Themselves!' : esc(name(P, v))}</span>`).join('')}</div>
+      return `<div class="ml-card ${p.picked.includes(k) ? 'top' : ''}" style="--pc:${color(t?.look ?? 0)};animation-delay:${(rows.length - 1 - i) * (many ? 0.15 : 0.35)}s">
+        ${avatar(t?.look ?? 0, many ? 72 : 110)}<b>${esc(name(P, k))}</b><em>${plural(vs.length, 'vote')}</em>
+        <div class="ml-by">${vs.map((v) => `<span>${avatar(who(P, v)?.look ?? 0, 40, name(P, v))}${v === k ? 'Themselves!' : many ? '' : esc(name(P, v))}</span>`).join('')}</div>
       </div>`;
     })
     .join('')}</div>`;
@@ -62,11 +60,13 @@ const TITLES_SHOWN = 4;
 
 function finalCards(P: Player[], p: any): string {
   const seats = (p.seats as string[]).filter((k) => who(P, k)).sort((a, b) => p.titles[b].length - p.titles[a].length);
-  return `<div class="ml-final" style="--cols:${seats.length <= 4 ? seats.length : Math.ceil(seats.length / 2)}">${seats
+  const many = seats.length > 8;
+  const fits = many ? 2 : TITLES_SHOWN;
+  return `<div class="ml-final ${many ? 'many' : ''}" style="--cols:${many ? 5 : seats.length <= 4 ? seats.length : Math.ceil(seats.length / 2)}">${seats
     .map((k, i) => {
       const t = p.titles[k] as string[];
-      return `<div class="ml-sum" style="--pc:${color(who(P, k)!.look)};animation-delay:${i * 0.15}s">${chip(P, k, 56)}
-        ${t.length ? `<ul>${t.slice(0, TITLES_SHOWN).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>${t.length > TITLES_SHOWN ? `<small>and ${t.length - TITLES_SHOWN} more</small>` : ''}` : '<p class="muted">Got away with everything. Suspicious.</p>'}
+      return `<div class="ml-sum" style="--pc:${color(who(P, k)!.look)};animation-delay:${i * (many ? 0.06 : 0.15)}s">${chip(P, k, many ? 40 : 56)}
+        ${t.length ? `<ul>${t.slice(0, fits).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>${t.length > fits ? `<small>and ${t.length - fits} more</small>` : ''}` : '<p class="muted">Got away with everything. Suspicious.</p>'}
       </div>`;
     })
     .join('')}</div>`;
@@ -125,13 +125,14 @@ export const mostViews: GameViews = {
       if (p.phase === 'defend') {
         c.sfx.whoosh();
         const tie = p.picked.length > 1;
+        const face = p.picked.length > 3 ? 72 : 110;
         const accusers = Object.entries(p.votes as Record<string, string>)
           .filter(([v, t]) => p.picked.includes(t) && !p.picked.includes(v))
           .map(([v]) => v);
         el.innerHTML = `<div class="intro">
           ${kicker(p)}
           <h1 class="ml-prompt mid">${esc(p.prompt)}</h1>
-          <div class="ml-floor">${chips(P, p.picked, 110)}</div>
+          <div class="ml-floor">${chips(P, p.picked, face)}</div>
           <h2 class="title-m">${tie ? 'Argue why it’s not you.' : 'The floor is yours. Defend yourself!'}</h2>
           ${accusers.length ? `<p class="ml-back">${esc(names(P, accusers))}: you said it, so what's the evidence?</p>` : ''}
           <p class="muted">Tap “I rest my case” on your phone when you're done.</p>

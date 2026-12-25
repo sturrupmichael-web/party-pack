@@ -71,6 +71,8 @@ export interface PosterState {
   names: string[];
   /** Play in teams. Null until somebody chooses: then it goes by how many names there are. */
   wantTeams: boolean | null;
+  /** Play-testing the big group's rules, so teams unless the switch says otherwise. */
+  rehearse: boolean;
   /** Indexes into names, in drawing order. Null when it's everyone for themselves. */
   teams: number[][] | null;
   /** The clock has passed the point where any team can guess. */
@@ -99,7 +101,7 @@ export function drawerOf(s: PosterState): number {
 const drawTeam = (s: PosterState): number | null => (s.teams ? s.turn % s.teams.length : null);
 /** Whoever takes turns: the teams, or everyone. */
 const lapOf = (s: PosterState): number => s.teams?.length ?? s.names.length;
-const byTeams = (s: PosterState): boolean => s.names.length > MAX_SOLO || (s.names.length >= MIN_TEAM_NAMES && (s.wantTeams ?? s.names.length >= CROWD));
+const byTeams = (s: PosterState): boolean => s.names.length > MAX_SOLO || (s.names.length >= MIN_TEAM_NAMES && (s.wantTeams ?? (s.rehearse || s.names.length >= CROWD)));
 
 /** Each scorer's points, worked out from the rounds so a wrong tap can be undone. */
 function scores(s: PosterState): number[] {
@@ -235,6 +237,7 @@ export const posterLogic: GameLogic<PosterState> = {
       seats: players,
       names: [],
       wantTeams: null,
+      rehearse: !!ctx.rehearse,
       teams: null,
       open: true,
       fixes: [],

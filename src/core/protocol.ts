@@ -9,7 +9,7 @@
  *    input  { inst, data, as } a game input; inst is the game instance it was meant for, `as` the
  *                             players it's from when the phone is shared (left out: the phone's owner)
  *    seat   SeatAction        add or take off a name on a shared phone (lobby only)
- *    vip    VipAction         VIP controls: pick / start / skip / menu / addBot / removeBot / older
+ *    vip    VipAction         VIP controls: pick / start / skip / menu / addBot / removeBot / older / rehearse
  *
  *  host → phones
  *    state  StatePayload      public room + game state, plus each phone's private slice
@@ -33,7 +33,7 @@ export interface Wire<T extends string = string, P = unknown> {
   ts: number;
 }
 
-export type VipAction = { act: 'pick'; gameId: string } | { act: 'start' } | { act: 'skip' } | { act: 'menu' } | { act: 'addBot' } | { act: 'removeBot' } | { act: 'older'; on: boolean };
+export type VipAction = { act: 'pick'; gameId: string } | { act: 'start' } | { act: 'skip' } | { act: 'menu' } | { act: 'addBot' } | { act: 'removeBot' } | { act: 'older'; on: boolean } | { act: 'rehearse'; on: boolean };
 
 export type SeatAction = { act: 'add'; name: string } | { act: 'drop'; key: string };
 
