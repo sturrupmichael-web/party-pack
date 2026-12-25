@@ -177,6 +177,8 @@ export interface View<C> {
   key(c: C): string;
   mount(el: HTMLElement, c: C): void;
   update?(el: HTMLElement, c: C): void;
+  /** TV only: how this screen arrives. Without it, screens just fade in. */
+  slide?(c: C): import('../ui/slides').Slide;
 }
 
 /** A button on the host's phone. `id` goes to HostTools.act. */
