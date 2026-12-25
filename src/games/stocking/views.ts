@@ -94,7 +94,7 @@ const hostView: GameViews['host'] = {
           <li>Right scores points. Wrong is a <b>lump of coal</b>, and two lumps put you out of the question.</li>
           <li>The last question is worth <b>double</b>, and whoever is behind goes first.</li>
         </ol>
-        <p class="muted su-note">Questions marked 📺 were asked on the real show, with its own points. We made up the rest.</p>
+        <p class="muted su-note">📺 Every question was asked on the real show, and the points are the show's own.</p>
       </div>`;
       return;
     }
