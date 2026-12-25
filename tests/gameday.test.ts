@@ -43,7 +43,7 @@ describe('a stray key on the laptop', () => {
   });
   it('is held back in the Feud too', () => {
     const t = hostTable(stockingLogic, 15);
-    t.next('teams', 'rules');
+    t.next('teams', 'rules', 'read');
     expect(stockingLogic.host!.judging!(t.s)).toBe(false);
     t.act(`buzz:${t.s.racers[0]}`);
     expect(stockingLogic.host!.judging!(t.s)).toBe(true);

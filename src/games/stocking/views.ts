@@ -20,13 +20,14 @@ const tag = (pub: any, t: number) => inColor(t, esc(long(pub, t)));
 // ---- TV --------------------------------------------------------------------------
 
 function panel(P: Player[], pub: any, t: number): string {
-  const up = pub.phase === 'race' ? pub.racers[t] : pub.up;
+  const facing = pub.phase === 'read' || pub.phase === 'race';
+  const up = facing ? pub.racers[t] : pub.up;
   const members = (pub.teams[t] as string[])
     .map((k) => who(P, k))
     .filter((p): p is Player => !!p)
     .map((p) => `<li class="${up === p.key ? 'up' : ''} ${p.connected ? '' : 'away'}">${avatar(p.look, 28)}<span>${esc(p.name)}</span></li>`)
     .join('');
-  const racing = pub.phase === 'race' && !pub.tried.includes(t);
+  const racing = facing && !pub.tried.includes(t);
   const active = racing || (['face', 'turn', 'turnEnd', 'steal', 'stealEnd'].includes(pub.phase) && pub.turn === t);
   return `<div class="su-team ${active ? 'active' : ''}" style="--tc:${TEAM_COLORS[t]}"><h2 class="${pub.crews ? 'named' : ''}"><span>${esc(short(pub, t))}</span><b>${pub.scores[t]}</b></h2><ul>${members}</ul></div>`;
 }
@@ -65,9 +66,11 @@ function status(P: Player[], pub: any): string {
   const hit = pub.guess?.hit ?? null;
   const team = pub.teams[t]?.length > 1 ? 'Whisper together, then say' : 'Say';
   switch (pub.phase) {
+    case 'read':
+      return `${(pub.racers as string[]).map((k, i) => inColor(i, nameOf(P, k))).join(' · ')}, step up!<small>Buzzers open when the host is done reading.</small>`;
     case 'race': {
       const left = (pub.racers as string[]).map((k, i) => ({ k, i })).filter((r) => !pub.tried.includes(r.i));
-      return `${pub.guess ? '<span class="t-bad">Not in there!</span> ' : ''}🔔 ${left.map((r) => inColor(r.i, nameOf(P, r.k))).join(' · ')}<small>${left.length > 1 ? 'First to buzz answers.' : 'Buzz in for a free shot.'} Get one right and your team plays.</small>`;
+      return `${pub.guess ? '<span class="t-bad">Not in there!</span> ' : ''}🔔 Buzz! ${left.map((r) => inColor(r.i, nameOf(P, r.k))).join(' · ')}<small>${left.length > 1 ? 'First to buzz answers.' : 'Buzz in for a free shot.'} Get one right and your team plays.</small>`;
     }
     case 'face':
       return `${up} buzzed!<small>Say it out loud. No help from the team.</small>`;
@@ -182,7 +185,8 @@ const hostView: GameViews['host'] = {
     if (['race', 'raceEnd', 'turnEnd', 'stealEnd'].includes(p.phase) && p.guess) {
       if (p.guess.hit !== null) c.sfx.good();
       else c.sfx.buzzer();
-    } else if (p.phase === 'face') c.sfx.join();
+    } else if (p.phase === 'race') c.sfx.tick();
+    else if (p.phase === 'face') c.sfx.join();
     else if (p.phase === 'steal' || p.phase === 'reveal') c.sfx.reveal();
   },
 };
@@ -213,10 +217,12 @@ const pad: GameViews['pad'] = ({ pub: p, priv: h, players: P }): Pad => {
     }
     case 'rules':
       return { title: 'Go through the rules', tip: 'They say answers out loud. You have the stockings here, and nobody else does.', next: 'Start the game' };
+    case 'read':
+      return { title: 'Call them up, then read it out', tip: (p.racers as string[]).map((k, t) => `${rawName(P, k)} (${short(p, t)})`).join(', '), say, groups: [socks], next: 'Open the buzzers', undo };
     case 'race': {
       const left = (p.racers as string[]).map((k, t) => ({ k, t })).filter((r) => !p.tried.includes(r.t));
       return {
-        title: p.guess ? 'Not in there. The others can buzz' : 'Call them up, then read it out',
+        title: p.guess ? 'Not in there. The others can buzz' : 'Buzzers are open',
         say,
         groups: [{ title: 'They buzz on their phones, or tap who was first', cols: left.length, buttons: left.map((r) => ({ id: `buzz:${r.k}`, label: rawName(P, r.k), sub: short(p, r.t), color: TEAM_COLORS[r.t] })) }, socks],
         next: p.tried.length ? 'Nobody else knows' : 'Nobody knows',
@@ -266,14 +272,18 @@ const phone: GameViews['phone'] = {
         const mates = (p.teams[t] as string[]).filter((k) => k !== c.me.key).map((k) => rawName(P, k));
         return tv(`You're on ${long(p, t)}`, mates.length ? `With ${listNames(mates)}` : 'All by yourself. Good luck!');
       }
-      case 'race':
-        if (!up) return tv(p.racers.includes(c.me.key) ? "You've had your go" : `${rawName(P, p.racers[t])} is up for your team`, 'No helping in the face-off!');
-        el.innerHTML = `<div class="screen bh-buzz">${ask}<button class="bh-buzzer">BUZZ</button></div>`;
+      case 'read':
+      case 'race': {
+        if (!up) return tv("Your team's had its go", 'Now hope the others miss too.');
+        const open = p.phase === 'race';
+        const racer = p.racers[t] === c.me.key ? "You're up!" : `${rawName(P, p.racers[t])} is up. Buzz for them!`;
+        el.innerHTML = `<div class="screen bh-buzz">${ask}<p class="kicker center-t">${esc(racer)}</p><button class="bh-buzzer" ${open ? '' : 'disabled'}>${open ? 'BUZZ' : 'Wait…'}</button></div>`;
         // Stays live after a tap: if the message got lost, tapping again just works.
         el.querySelector('.bh-buzzer')!.addEventListener('pointerdown', () => c.send({ t: 'buzz', step: p.step }));
         return;
+      }
       case 'face':
-        return up ? speak('You buzzed!', 'Say your answer out loud.') : tv(`${name} buzzed`, 'If they miss, the others can buzz.');
+        return up ? speak('You buzzed!', 'Say your answer out loud.') : mine ? speak(`${name}, you're in!`, 'Say your answer out loud. No help from the team.') : tv(`${name} buzzed`, 'If they miss, the others can buzz.');
       case 'raceEnd':
         return tv(p.control === null ? 'Nobody got one' : p.control === t ? 'Your team plays!' : `${long(p, p.control)} ${verb(p, 'plays', 'play')}`, p.control === null ? 'The next players step up.' : p.control === t ? 'Get your answers ready.' : 'Start planning your steal.');
       case 'turn':
@@ -303,15 +313,19 @@ const phone: GameViews['phone'] = {
 
 const share: GameViews['share'] = ({ pub: p, priv, mine, players: P, send }) => {
   const seated = mine.filter((k) => priv(k)?.team != null);
-  const racers = p.phase === 'race' ? seated.filter((k) => priv(k).up) : [];
-  if (racers.length)
+  // One button for each team on this phone, under the name of whoever is up. They may not be on this phone themselves.
+  const facing = p.phase === 'read' || p.phase === 'race';
+  const teams = facing ? [...new Set(seated.filter((k) => priv(k).up).map((k) => priv(k).team as number))].sort() : [];
+  if (teams.length) {
+    const open = p.phase === 'race';
     return {
       do: 'own',
-      html: `<div class="screen share-buzz"><p class="su-ask">${esc(p.question)}</p><p class="kicker center-t">${racers.length > 1 ? 'Tap whoever shouts first!' : 'Know it? Tap your name!'}</p>
-        <div class="share-buzzers" style="--cols:1">${racers.map((k) => `<button data-k="${k}" style="--tc:${TEAM_COLORS[priv(k).team]}">${nameOf(P, k)}<small>${esc(short(p, priv(k).team))}</small></button>`).join('')}</div></div>`,
+      html: `<div class="screen share-buzz"><p class="su-ask">${esc(p.question)}</p><p class="kicker center-t">${!open ? 'Wait for it…' : teams.length > 1 ? 'Tap whoever shouts first!' : 'Know it? Tap your name!'}</p>
+        <div class="share-buzzers" style="--cols:1">${teams.map((t) => `<button data-k="${seated.find((k) => priv(k).team === t)}" style="--tc:${TEAM_COLORS[t]}" ${open ? '' : 'disabled'}>${nameOf(P, p.racers[t])}<small>${esc(short(p, t))}</small></button>`).join('')}</div></div>`,
       // Stays live after a tap: if the message got lost, tapping again just works.
       wire: (el) => el.querySelectorAll<HTMLButtonElement>('[data-k]').forEach((b) => b.addEventListener('pointerdown', () => send({ t: 'buzz', step: p.step }, [b.dataset.k!]))),
     };
+  }
   if (seated.every((k) => priv(k).team === priv(seated[0]).team)) return { do: 'as', key: seated.find((k) => priv(k).up) ?? seated[0] };
   return { do: 'tv', title: p.phase === 'teams' ? 'Find your team' : undefined, sub: p.phase === 'reveal' ? p.talk : p.phase === 'teams' ? 'The teams are on the TV.' : '' };
 };

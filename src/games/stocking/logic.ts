@@ -3,8 +3,9 @@
  * answers on their phone. Five stockings hang on the mantel, each hiding a
  * popular answer to a Christmas question.
  *
- * One player from each team steps up, and the first to buzz with an answer
- * that's in there wins the stockings for their team. That team takes turns
+ * One player from each team steps up, the host reads the question and opens the
+ * buzzers, and the first to buzz with an answer that's in there wins the
+ * stockings for their team. Any phone on the team can buzz for whoever is up. That team takes turns
  * guessing, out loud, until it has them all or has three lumps of coal. Then
  * the other teams get one guess each, whoever is behind first, and the first
  * right one steals the pot.
@@ -63,8 +64,8 @@ export const SCORE_SCALE = 5;
 export const WIN_BONUS = 500;
 const SEEN_KEY = 'partypack.stocking.seen';
 
-/** teams → rules → ((race → face)* → raceEnd → (turn → turnEnd)* → (steal → stealEnd)* → reveal)* → over → done */
-export type Phase = 'teams' | 'rules' | 'race' | 'face' | 'raceEnd' | 'turn' | 'turnEnd' | 'steal' | 'stealEnd' | 'reveal' | 'over' | 'done';
+/** teams → rules → (read → (race → face)* → raceEnd → (turn → turnEnd)* → (steal → stealEnd)* → reveal)* → over → done */
+export type Phase = 'teams' | 'rules' | 'read' | 'race' | 'face' | 'raceEnd' | 'turn' | 'turnEnd' | 'steal' | 'stealEnd' | 'reveal' | 'over' | 'done';
 
 export interface StockingState {
   seats: Seat[];
@@ -198,14 +199,14 @@ function enter(s: StockingState, phase: Phase, ctx: GameCtx, countdown = 0): voi
   s.timer = countdown ? inputDeadline(countdown, ctx) : null;
 }
 
-/** A new face-off: the next player from every team. */
+/** A new face-off: the next player from every team. The buzzers stay shut until the host opens them. */
 function toRace(s: StockingState, ctx: GameCtx): void {
   s.racers = allTeams(s).map((t) => takeNext(s, t, ctx.active));
   s.races++;
   s.tried = [];
   s.up = null;
   s.guess = null;
-  enter(s, 'race', ctx);
+  enter(s, 'read', ctx);
 }
 
 function buzz(s: StockingState, key: string, ctx: GameCtx): boolean {
@@ -303,6 +304,8 @@ function advance(s: StockingState, ctx: GameCtx): void {
     case 'rules':
       s.startedAt = ctx.now;
       return newRound(s, ctx);
+    case 'read':
+      return enter(s, 'race', ctx);
     case 'race':
       // None of them knows.
       return endRace(s, ctx);
@@ -395,10 +398,11 @@ export const stockingLogic: GameLogic<StockingState> = {
     return s;
   },
 
-  // Guesses are said out loud, so buzzing is all a player's phone does.
+  // Guesses are said out loud, so buzzing is all a player's phone does. Whoever is up may not
+  // have a phone, so any phone on their team buzzes for them.
   onInput(s, who, data, ctx) {
     const d = (data ?? {}) as { t?: string; step?: number };
-    return who.role === 'player' && d.step === s.step && d.t === 'buzz' && buzz(s, who.key, ctx);
+    return who.role === 'player' && d.step === s.step && d.t === 'buzz' && buzz(s, s.racers[teamOf(s, who.key)], ctx);
   },
 
   // Only the host moves the game on.
@@ -460,7 +464,7 @@ export const stockingLogic: GameLogic<StockingState> = {
       s.seats = [...s.seats.filter((p) => p.key !== seat.key), ...(team === null ? [] : [seat])];
       // Undoing would bring the old teams back.
       s.undo = null;
-      const facing = s.phase === 'race' || s.phase === 'face';
+      const facing = s.phase === 'read' || s.phase === 'race' || s.phase === 'face';
       if (s.up === seat.key || (facing && s.racers[from] === seat.key)) {
         const sub = takeNext(s, from, ctx.active);
         if (facing) s.racers[from] = sub;
@@ -513,7 +517,7 @@ export const stockingLogic: GameLogic<StockingState> = {
   privateState(s, who) {
     if (who.role !== 'host') {
       const t = teamOf(s, who.key);
-      const racing = s.phase === 'race' && s.racers[t] === who.key && !s.tried.includes(t);
+      const racing = t >= 0 && (s.phase === 'read' || s.phase === 'race') && !s.tried.includes(t);
       return { team: t < 0 ? null : t, up: racing || (judging(s) && s.up === who.key) };
     }
     return {
