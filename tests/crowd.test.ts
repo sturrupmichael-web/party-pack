@@ -7,12 +7,12 @@ import { MAX_PLAYERS, addName, applyResult, benchExtras, join, newRoom, seatAudi
 import { CREW_NAMES } from '../src/core/share';
 import { GAMES } from '../src/games';
 import { OPEN_POINTS, brainLogic, pairOf } from '../src/games/brain/logic';
-import { clueOf, hallsLogic } from '../src/games/halls/logic';
-import { majorityLogic, question as feudQuestion } from '../src/games/majority/logic';
+import { hallsLogic } from '../src/games/halls/logic';
+import { majorityLogic } from '../src/games/majority/logic';
 import { mostLogic } from '../src/games/most/logic';
 import { CROWD_POINTS, oddoneLogic, panel } from '../src/games/oddone/logic';
 import { posterLogic } from '../src/games/poster/logic';
-import { question as sockQuestion, stockingLogic } from '../src/games/stocking/logic';
+import { stockingLogic } from '../src/games/stocking/logic';
 
 /** Games that seat fifteen and have the host's buttons. */
 const CROWD_GAMES = GAMES.filter((g) => g.isNew).map((g) => g.logic.id);
@@ -80,31 +80,6 @@ describe('Christmas Jeopardy with fifteen', () => {
     expect(h.buttons()).toEqual([]);
   });
 
-  it('lets the host allow a miss, and take back a right answer', () => {
-    const h = table(hallsLogic);
-    h.skip(); // teams
-    h.skip(); // pick: takes the cheapest square, worth 100
-    h.skip(); // read
-    h.s.scores = [500, 500, 500];
-    const [a, b] = [h.s.teams[0][0], h.s.teams[1][2]];
-    h.send(a, { t: 'buzz' });
-    h.send(a, { t: 'answer', text: 'zzzz' });
-    expect(h.s.scores[0]).toBe(450);
-    expect(h.buttons()).toEqual([]); // the others can still buzz, so no ruling yet
-    h.skip();
-    h.send(b, { t: 'buzz' });
-    h.send(b, { t: 'answer', text: clueOf(h.s).a });
-    expect(h.s.phase).toBe('reveal');
-    expect(h.buttons()).toEqual(['ok0', 'no1']);
-    expect(h.press('ok0')).toBe(true);
-    expect(h.press('no1')).toBe(true);
-    expect(h.s.scores).toEqual([600, 450, 500]);
-    expect(h.press('ok1')).toBe(true);
-    expect(h.press('no0')).toBe(true);
-    expect(h.s.scores).toEqual([450, 600, 500]);
-    h.fix('2', -9999);
-    expect(h.s.scores[2]).toBe(0);
-  });
 });
 
 describe('the Family Feuds with fifteen', () => {
@@ -115,54 +90,11 @@ describe('the Family Feuds with fifteen', () => {
       const went = new Set<string>();
       for (let i = 0; i < 4000 && h.s.phase !== 'done'; i++) {
         for (const k of [h.s.up].flat()) if (k) went.add(k);
-        // Slow enough to be a real table; skipping a turn is a miss.
         h.wait(15_000);
         h.skip();
       }
       expect(went.size, L.id).toBe(15);
     }
-  });
-
-  it('Family Feud: a miss can be taken back, during the next go or after a steal', () => {
-    const h = table(majorityLogic);
-    h.skip(); // teams
-    h.send(h.s.up[0], { t: 'answer', text: feudQuestion(h.s).answers[0].text });
-    h.skip(); // raceEnd
-    const first = h.s.up[0];
-    const line = [...h.s.next];
-    h.send(first, { t: 'answer', text: 'zzzz' });
-    expect(h.s.strikes).toBe(1);
-    h.skip(); // on to the next player
-    expect(h.s.up[0]).not.toBe(first);
-    expect(h.buttons()).toEqual(['back']);
-    h.press('back');
-    expect(h.s).toMatchObject({ phase: 'turn', strikes: 0, up: [first], misses: [], next: line });
-    expect(h.buttons()).toEqual([]);
-    // Three misses, then a missed steal.
-    for (let i = 0; i < 3; i++) (h.skip(), h.skip());
-    expect(h.s.phase).toBe('steal');
-    const thief = h.s.up[0];
-    h.send(thief, { t: 'answer', text: 'qqqq' });
-    expect(h.s.phase).toBe('stealEnd');
-    h.press('back');
-    expect(h.s).toMatchObject({ phase: 'steal', strikes: 3, up: [thief] });
-    h.send(thief, { t: 'answer', text: feudQuestion(h.s).answers[1].text });
-    h.skip();
-    expect(h.s.history[0].stolen).toBe(true);
-  });
-
-  it('Christmas Family Feud: taking back a miss clears the coal and nobody loses their place', () => {
-    const h = table(stockingLogic);
-    h.skip();
-    const [first, line] = [h.s.up, [...h.s.next]];
-    h.send(first, { t: 'answer', text: 'zzzz' });
-    h.skip();
-    const rival = h.s.up;
-    h.press('back');
-    expect(h.s).toMatchObject({ phase: 'turn', up: first, coal: [0, 0], next: line, misses: [] });
-    h.send(first, { t: 'answer', text: sockQuestion(h.s).answers[0].text });
-    h.skip();
-    expect(h.s.up).toBe(rival);
   });
 
   it('the winner follows a score fixed on the last screen', () => {

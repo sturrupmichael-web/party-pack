@@ -1,32 +1,28 @@
 /**
- * Christmas Jeopardy: a Christmas quiz for two or three teams. Six categories of
- * five clues, worth 100 to 500. The team in control picks a clue, everyone
- * reads it, then the buzzers open. Whoever buzzes types their team's answer: right
+ * Christmas Jeopardy: a Christmas quiz for two or three teams, run by a host.
+ * Six categories of five clues, worth 100 to 500. The team in control picks a
+ * clue, the host reads it out and opens the buzzers. Whoever buzzes says the
+ * answer out loud and the host, who can see it, says right or wrong: right
  * scores the clue, wrong costs half and lets the other teams buzz. At the end
- * every team bets on one last clue.
+ * every team bets on one last clue and writes its answer on paper.
  *
- * Typed answers are matched generously, but people word things in ways no list
- * covers. So while the answer is up, the other teams can overrule a miss from
- * their phones ("Give it to them").
- *
- * The game runs by the clock to land between 20 and 30 minutes: a table that
- * clears the board early gets a fresh one, and a slow one goes to the last
- * clue with a few still up.
+ * Nothing moves on until the host taps. The clock only decides when the last
+ * clue comes, to land between 20 and 30 minutes: a table that clears the board
+ * early gets a fresh one, and a slow one goes to the last clue with a few still up.
  */
 import type { GameCtx, GameLogic, Seat, TimerInfo, Who } from '../../core/game';
-import { displayMs, inputDeadline } from '../../core/game';
-import { censor } from '../../core/profanity';
+import { inputDeadline } from '../../core/game';
+import { type Undo, remember, takeBack } from '../../core/hosted';
 import { MAX_PLAYERS } from '../../core/room';
 import { shuffle } from '../../core/rng';
-import { byPhone, crowdMs, dealTeams, handMs, passMs, phonesAreTeams } from '../../core/share';
-import { findAnswer } from '../majority/match';
+import { byPhone, dealTeams, phonesAreTeams } from '../../core/share';
 import { loadSeen, saveSeen } from '../oddone/seen';
 import content from './content.json';
 
 export interface Clue {
   q: string;
   a: string;
-  /** Other wordings that count. */
+  /** Other wordings that count: the host sees them too. */
   also?: string[];
   /** Something to talk about, shown with the answer. */
   note?: string;
@@ -49,25 +45,18 @@ export const LAST_CLUE_AFTER_FRESH_MS = 20 * MIN;
 export const MIN_BET_LIMIT = 1000;
 /** Shares of the most a team may bet. */
 export const BETS = [0, 0.25, 0.5, 1];
-export const ANSWER_MAX = 50;
 const SEEN = 'halls';
 
-/**
- * teams → (pick → read → buzz → [answer → (miss → buzz)] → reveal)* → bet → final → finalReveal → over → done
- */
-export type Phase = 'teams' | 'pick' | 'read' | 'buzz' | 'answer' | 'miss' | 'reveal' | 'bet' | 'final' | 'finalReveal' | 'over' | 'done';
+/** teams → rules → (pick → read → (buzz → answer)* → reveal)* → bet → final → finalReveal → over → done */
+export type Phase = 'teams' | 'rules' | 'pick' | 'read' | 'buzz' | 'answer' | 'reveal' | 'bet' | 'final' | 'finalReveal' | 'over' | 'done';
 
 interface Try {
   team: number;
-  key: string;
-  /** As typed, or null if time ran out. publicState stars out swearing when the filter is on. */
-  text: string | null;
+  /** Who said it, when they buzzed on a phone. */
+  key: string | null;
   right: boolean;
   /** What this answer did to the score. */
   change: number;
-  /** Players on other teams who say it should count. */
-  grants: string[];
-  granted: boolean;
 }
 
 export interface HallsState {
@@ -78,7 +67,7 @@ export interface HallsState {
   phase: Phase;
   /** Goes up at every new step, so a late message can't land on the next one. */
   step: number;
-  stepEnds: number;
+  /** A countdown to look at. Nothing happens when it runs out. */
   timer: TimerInfo | null;
   /** Which board this is, from 0. */
   boardNo: number;
@@ -90,13 +79,18 @@ export interface HallsState {
   lastClue: boolean;
   /** The team that picks. */
   control: number;
-  /** Position in each team's rotation of whoever picks, bets or writes next. */
+  /** Position in each team's rotation of whoever picks next. */
   next: number[];
-  /** Whoever must act now: the picker, the buzzer, or one player per team in the final. */
-  up: string[];
+  /** Whoever picks the clue. */
+  picker: string | null;
+  /** Whoever buzzed. No key when the host tapped a team instead. */
+  buzz: { team: number; key: string | null } | null;
   tries: Try[];
   final: number;
   bets: Array<number | null>;
+  /** The host's ruling on each team's last answer. */
+  marks: Array<boolean | null>;
+  undo: Undo | null;
 }
 
 const MAX_TEAMS = TEAM_NAMES.length;
@@ -106,16 +100,10 @@ export const teamLimit = (players: number) => Math.min(MAX_TEAMS, Math.floor(pla
 const teamOf = (s: HallsState, k: string) => s.teams.findIndex((t) => t.includes(k));
 export const clueOf = (s: HallsState): Clue => CLUES[s.at![0]][s.at![1]][s.board[s.at![0]][s.at![1]]];
 const cleared = (s: HallsState) => s.used.every((c) => c.every(Boolean));
-const inFinal = (s: HallsState) => s.phase === 'bet' || s.phase === 'final' || s.phase === 'finalReveal';
 export const betLimit = (s: HallsState, t: number) => Math.max(MIN_BET_LIMIT, s.scores[t]);
 /** Bets go up in tens so the scores stay tidy. */
 const betFor = (s: HallsState, t: number, share: number) => Math.round((betLimit(s, t) * share) / 10) * 10;
-
-/** People answer the way the big quiz shows do, so "What is a…" is allowed but never needed. */
-export function isRight(clue: Clue, text: string): boolean {
-  const bare = text.replace(/^\s*(what|who|where)(\s+(is|are|was|were)|['’]?s)\s+/i, '');
-  return findAnswer([{ text: clue.a, also: clue.also ?? [] }], bare) !== null;
-}
+const fixed = (s: HallsState) => phonesAreTeams(s.seats, MAX_TEAMS);
 
 /** Index of the clue this TV hasn't asked, or asked longest ago. */
 function freshest(pool: Clue[], seen: string[], rand: () => number): number {
@@ -145,45 +133,50 @@ function takeNext(s: HallsState, t: number, active: string[]): string {
   return team[at];
 }
 
-function enter(s: HallsState, phase: Phase, ctx: GameCtx, o: { input?: number; show?: number }): void {
+function enter(s: HallsState, phase: Phase, ctx: GameCtx, countdown = 0): void {
   s.phase = phase;
   s.step++;
-  s.timer = o.input ? inputDeadline(o.input, ctx) : null;
-  s.stepEnds = o.show ? ctx.now + displayMs(o.show, ctx) : 0;
+  s.timer = countdown ? inputDeadline(countdown, ctx) : null;
 }
-
-/** Time to read a clue out loud before the buzzers open. */
-export const readMs = (q: string) => 2500 + q.length * 50;
 
 function toPick(s: HallsState, ctx: GameCtx): void {
   s.at = null;
   s.tries = [];
-  s.up = [takeNext(s, s.control, ctx.active)];
+  s.undo = null;
+  s.picker = takeNext(s, s.control, ctx.active);
   const elapsed = ctx.now - s.startedAt;
   s.lastClue = elapsed >= (s.boardNo ? LAST_CLUE_AFTER_FRESH_MS : LAST_CLUE_AFTER_MS);
-  enter(s, 'pick', ctx, { input: 20_000 + handMs(s.seats, s.up[0], 5000) });
+  enter(s, 'pick', ctx);
 }
 
-function openClue(s: HallsState, c: number, r: number, ctx: GameCtx): void {
+function openClue(s: HallsState, c: number, r: number, ctx: GameCtx): boolean {
+  if (s.phase !== 'pick' || s.used[c]?.[r] !== false) return false;
   s.at = [c, r];
   s.used[c][r] = true;
-  s.up = [];
+  s.picker = null;
   markSeen(clueOf(s).q);
-  enter(s, 'read', ctx, { show: readMs(clueOf(s).q) });
+  enter(s, 'read', ctx);
+  return true;
 }
 
 /** Teams that haven't had a go at this clue. */
 const teamsLeft = (s: HallsState) => s.teams.map((_, t) => t).filter((t) => !s.tries.some((x) => x.team === t));
 
 function toBuzz(s: HallsState, ctx: GameCtx): void {
-  s.up = [];
-  enter(s, 'buzz', ctx, { input: s.tries.length ? 12_000 : 15_000 });
+  s.buzz = null;
+  enter(s, 'buzz', ctx, 15_000);
 }
 
 function toReveal(s: HallsState, ctx: GameCtx): void {
-  s.up = [];
-  const slow = clueOf(s).note || s.tries.some((t) => !t.right);
-  enter(s, 'reveal', ctx, { show: slow ? 12_000 : 8000 });
+  s.buzz = null;
+  enter(s, 'reveal', ctx);
+}
+
+function buzzIn(s: HallsState, team: number, key: string | null, ctx: GameCtx): boolean {
+  if (s.phase !== 'buzz' || !teamsLeft(s).includes(team)) return false;
+  s.buzz = { team, key };
+  enter(s, 'answer', ctx, 20_000);
+  return true;
 }
 
 function change(s: HallsState, team: number, by: number): number {
@@ -192,121 +185,86 @@ function change(s: HallsState, team: number, by: number): number {
   return s.scores[team] - before;
 }
 
-function answer(s: HallsState, text: string | null, ctx: GameCtx): void {
-  const key = s.up[0];
-  const team = teamOf(s, key);
+/** The host has heard the answer. */
+function rule(s: HallsState, right: boolean, ctx: GameCtx): boolean {
+  if (s.phase !== 'answer' || !s.buzz) return false;
+  const { team, key } = s.buzz;
   const value = VALUES[s.at![1]];
-  const right = text !== null && isRight(clueOf(s), text);
-  s.tries.push({ team, key, text, right, change: change(s, team, right ? value : -value / 2), grants: [], granted: false });
+  remember(s, `${right ? 'right' : 'wrong'} for ${TEAM_NAMES[team]}`);
+  s.tries.push({ team, key, right, change: change(s, team, right ? value : -value / 2) });
   if (right) s.control = team;
-  if (right || !teamsLeft(s).length) return toReveal(s, ctx);
-  s.up = [];
-  enter(s, 'miss', ctx, { show: 3000 });
+  if (right || !teamsLeft(s).length) toReveal(s, ctx);
+  else toBuzz(s, ctx);
+  return true;
 }
 
-/** The other teams overruled a miss: put back what it cost and pay it in full. */
-function grant(s: HallsState, t: Try): void {
-  t.granted = true;
-  const worth = s.phase === 'finalReveal' ? (s.bets[t.team] ?? 0) : VALUES[s.at![1]];
-  s.scores[t.team] += worth - t.change;
-  t.change = worth;
-  if (s.phase === 'reveal' && !s.tries.some((x) => x.right)) s.control = t.team;
-}
-
-/** The host says a counted answer was wrong after all: it costs what a miss does. */
-function deny(s: HallsState, t: Try): void {
-  const cost = s.phase === 'finalReveal' ? (s.bets[t.team] ?? 0) : VALUES[s.at![1]] / 2;
-  s.scores[t.team] = Math.max(0, s.scores[t.team] - t.change);
-  t.change = change(s, t.team, -cost);
-  t.right = t.granted = false;
-}
-
-function toBet(s: HallsState, ctx: GameCtx): void {
-  s.at = null;
-  s.tries = [];
-  s.up = s.teams.map((_, t) => takeNext(s, t, ctx.active));
-  enter(s, 'bet', ctx, { input: 30_000 + passMs(s.seats, s.up, 15_000) });
-}
-
-function toFinal(s: HallsState, ctx: GameCtx): void {
-  s.bets = s.bets.map((b) => b ?? 0);
-  s.up = s.teams.map((_, t) => takeNext(s, t, ctx.active));
-  markSeen(FINALS[s.final].q);
-  enter(s, 'final', ctx, { input: 60_000 + passMs(s.seats, s.up, 45_000) });
+function placeBet(s: HallsState, team: number, share: number): boolean {
+  if (s.phase !== 'bet' || !s.teams[team] || !BETS.includes(share)) return false;
+  s.bets[team] = betFor(s, team, share);
+  return true;
 }
 
 function toFinalReveal(s: HallsState, ctx: GameCtx): void {
-  s.teams.forEach((_, team) => {
-    let t = s.tries.find((x) => x.team === team);
-    if (!t) s.tries.push((t = { team, key: s.up[team], text: null, right: false, change: 0, grants: [], granted: false }));
-    t.change = change(s, team, t.right ? s.bets[team]! : -s.bets[team]!);
+  s.tries = s.teams.map((_, team) => {
+    const right = s.marks[team] === true;
+    return { team, key: null, right, change: change(s, team, right ? s.bets[team]! : -s.bets[team]!) };
   });
-  s.tries.sort((a, b) => a.team - b.team);
-  s.up = [];
-  enter(s, 'finalReveal', ctx, { show: 18_000 });
+  enter(s, 'finalReveal', ctx);
 }
 
-/** End the current step and go to the one after it. Skip lands here too. */
+/** The host taps Next (or presses it on the laptop). */
 function advance(s: HallsState, ctx: GameCtx): void {
   switch (s.phase) {
     case 'teams':
+      return enter(s, 'rules', ctx);
+    case 'rules':
       s.startedAt = ctx.now;
       s.control = Math.floor(ctx.rand() * s.teams.length);
       s.scores = s.teams.map(() => 0);
       s.next = s.teams.map(() => 0);
       s.bets = s.teams.map(() => null);
+      s.marks = s.teams.map(() => null);
       return toPick(s, ctx);
     case 'pick': {
       // Nobody chose: take the cheapest square left.
       const row = VALUES.findIndex((_, r) => s.used.some((col) => !col[r]));
-      return openClue(s, s.used.findIndex((col) => !col[row]), row, ctx);
+      return void openClue(s, s.used.findIndex((col) => !col[row]), row, ctx);
     }
     case 'read':
-    case 'miss':
       return toBuzz(s, ctx);
     case 'buzz':
       return toReveal(s, ctx);
     case 'answer':
-      return answer(s, null, ctx);
+      return void rule(s, false, ctx);
     case 'reveal':
-      if (s.lastClue) return toBet(s, ctx);
-      if (cleared(s)) {
-        if (ctx.now - s.startedAt >= FRESH_BOARD_BEFORE_MS) return toBet(s, ctx);
+      if (cleared(s) && !s.lastClue && ctx.now - s.startedAt < FRESH_BOARD_BEFORE_MS) {
         s.boardNo++;
         dealBoard(s, ctx);
+      } else if (s.lastClue || cleared(s)) {
+        s.at = null;
+        s.tries = [];
+        s.undo = null;
+        return enter(s, 'bet', ctx, 45_000);
       }
       return toPick(s, ctx);
     case 'bet':
-      return toFinal(s, ctx);
+      s.bets = s.bets.map((b) => b ?? 0);
+      markSeen(FINALS[s.final].q);
+      return enter(s, 'final', ctx, 60_000);
     case 'final':
       return toFinalReveal(s, ctx);
     case 'finalReveal':
-      return enter(s, 'over', ctx, { show: 14_000 });
+      return enter(s, 'over', ctx);
     case 'over':
       s.phase = 'done';
   }
 }
 
-const INPUT_PHASES: Phase[] = ['pick', 'buzz', 'answer', 'bet', 'final'];
-
-/** The final waits for every team that still has somebody here. */
-function finalDone(s: HallsState, active: string[]): boolean {
-  return s.teams.every((team, t) => {
-    const done = s.phase === 'bet' ? s.bets[t] !== null : s.tries.some((x) => x.team === t);
-    return done || !team.some((k) => active.includes(k));
-  });
-}
-
-/** Hand over from anyone who dropped out to a team mate who's here. */
-function replaceGone(s: HallsState, active: string[]): boolean {
-  let changed = false;
-  s.up = s.up.map((k) => {
-    const t = teamOf(s, k);
-    if (active.includes(k) || !s.teams[t].some((x) => active.includes(x))) return k;
-    changed = true;
-    return takeNext(s, t, active);
-  });
-  return changed;
+function deal(s: HallsState, count: number, ctx: GameCtx): boolean {
+  // One phone per team: the phones settle it.
+  if (s.phase !== 'teams' || fixed(s) || !Number.isInteger(count) || count < 2 || count > teamLimit(s.seats.length)) return false;
+  s.teams = dealTeams(s.seats, count, ctx.rand);
+  return true;
 }
 
 export const hallsLogic: GameLogic<HallsState> = {
@@ -315,6 +273,7 @@ export const hallsLogic: GameLogic<HallsState> = {
   tagline: 'Christmas quiz. Pick a clue, buzz in, beat the other teams.',
   minPlayers: 4,
   maxPlayers: MAX_PLAYERS,
+  hosted: true,
 
   setup(players, ctx) {
     const seen = loadSeen(SEEN);
@@ -325,7 +284,6 @@ export const hallsLogic: GameLogic<HallsState> = {
       scores: [],
       phase: 'teams',
       step: 0,
-      stepEnds: 0,
       timer: null,
       boardNo: 0,
       board: [],
@@ -334,126 +292,84 @@ export const hallsLogic: GameLogic<HallsState> = {
       lastClue: false,
       control: 0,
       next: [],
-      up: [],
+      picker: null,
+      buzz: null,
       tries: [],
       final: freshest(FINALS, seen, ctx.rand),
       bets: [],
+      marks: [],
+      undo: null,
     };
     dealBoard(s, ctx);
-    enter(s, 'teams', ctx, { show: 30_000 + crowdMs(players.length) });
     return s;
   },
 
   onInput(s, who: Who, data, ctx) {
-    const d = (data ?? {}) as { t?: string; step?: number; c?: number; r?: number; n?: number; text?: unknown; team?: number };
+    const d = (data ?? {}) as { t?: string; step?: number; c?: number; r?: number; n?: number };
     const team = teamOf(s, who.key);
     if (team < 0 || who.role !== 'player' || d.step !== s.step) return false;
-    const isUp = s.up.includes(who.key);
-    const text = String(d.text ?? '').replace(/\s+/g, ' ').trim().slice(0, ANSWER_MAX);
-
-    if (s.phase === 'teams') {
-      // Only the VIP's phone shows these buttons.
-      if (d.t === 'go') return advance(s, ctx), true;
-      const count = d.t === 'shuffle' ? s.teams.length : d.t === 'teams' ? Number(d.n) : 0;
-      // One phone per team: the phones settle it.
-      if (phonesAreTeams(s.seats, MAX_TEAMS)) return false;
-      if (!Number.isInteger(count) || count < 2 || count > teamLimit(s.seats.length)) return false;
-      s.teams = dealTeams(s.seats, count, ctx.rand);
-      // Give people time to find their new team.
-      s.stepEnds = Math.max(s.stepEnds, ctx.now + 15_000);
-      return true;
-    }
-    if (d.t === 'pick' && s.phase === 'pick' && isUp) {
-      const [c, r] = [Number(d.c), Number(d.r)];
-      if (s.used[c]?.[r] !== false) return false;
-      openClue(s, c, r, ctx);
-      return true;
-    }
-    if (d.t === 'buzz' && s.phase === 'buzz' && teamsLeft(s).includes(team)) {
-      s.up = [who.key];
-      enter(s, 'answer', ctx, { input: 30_000 + handMs(s.seats, who.key, 5000) });
-      return true;
-    }
-    if (d.t === 'answer' && s.phase === 'answer' && isUp && text) {
-      answer(s, text, ctx);
-      return true;
-    }
-    if (d.t === 'bet' && s.phase === 'bet' && isUp && s.bets[team] === null && BETS.includes(Number(d.n))) {
-      s.bets[team] = betFor(s, team, Number(d.n));
-      if (finalDone(s, ctx.active)) advance(s, ctx);
-      return true;
-    }
-    if (d.t === 'answer' && s.phase === 'final' && isUp && text && !s.tries.some((t) => t.team === team)) {
-      s.tries.push({ team, key: who.key, text, right: isRight(FINALS[s.final], text), change: 0, grants: [], granted: false });
-      if (finalDone(s, ctx.active)) advance(s, ctx);
-      return true;
-    }
-    if (d.t === 'grant' && (s.phase === 'reveal' || s.phase === 'finalReveal')) {
-      const t = s.tries.find((x) => x.team === d.team);
-      if (!t || t.right || t.granted || t.team === team || t.grants.includes(who.key)) return false;
-      t.grants.push(who.key);
-      const others = s.teams.flat().filter((k) => teamOf(s, k) !== t.team && ctx.active.includes(k)).length;
-      if (t.grants.length * 2 > others) grant(s, t);
-      return true;
-    }
+    if (d.t === 'pick') return s.picker === who.key && openClue(s, Number(d.c), Number(d.r), ctx);
+    if (d.t === 'buzz') return buzzIn(s, team, who.key, ctx);
+    if (d.t === 'bet') return placeBet(s, team, Number(d.n));
     return false;
   },
 
-  tick(s, ctx) {
-    if (s.phase === 'done') return false;
-    if (!INPUT_PHASES.includes(s.phase)) {
-      if (ctx.now < s.stepEnds) return false;
-      advance(s, ctx);
-      return true;
-    }
-    if (s.timer && ctx.now >= s.timer.endsAt) return advance(s, ctx), true;
-    if ((s.phase === 'bet' || s.phase === 'final') && ctx.active.length && finalDone(s, ctx.active)) return advance(s, ctx), true;
-    return replaceGone(s, ctx.active);
-  },
+  // Only the host moves the game on.
+  tick: () => false,
 
   skip: advance,
 
   host: {
     step: 50,
-    scores: (s) => (s.phase === 'teams' ? [] : s.teams.map((_, t) => ({ id: String(t), name: TEAM_NAMES[t], score: s.scores[t] }))),
+    scores: (s) => s.scores.map((score, t) => ({ id: String(t), name: TEAM_NAMES[t], score })),
     adjust(s, id, by) {
       if (s.scores[Number(id)] !== undefined) change(s, Number(id), by);
     },
     actions(s) {
-      if (s.phase === 'teams') return phonesAreTeams(s.seats, MAX_TEAMS) ? [] : [{ id: 'shuffle', label: '🔀 Shuffle teams' }];
-      if (s.phase !== 'reveal' && s.phase !== 'finalReveal') return [];
-      return s.tries
-        .filter((t) => t.text)
-        .map((t) => (t.right || t.granted ? { id: `no${t.team}`, label: `✗ ${TEAM_NAMES[t.team]} was wrong` } : { id: `ok${t.team}`, label: `✓ Allow ${TEAM_NAMES[t.team]}` }));
+      const undo = s.undo ? [{ id: 'undo', label: `↩ Undo ${s.undo.label}` }] : [];
+      if (s.phase === 'teams' && !fixed(s)) return [{ id: 'shuffle', label: '🔀 Shuffle teams' }];
+      if (s.phase === 'answer') return [{ id: 'right', label: '✓ Right' }, { id: 'wrong', label: '✗ Wrong' }, ...undo];
+      return undo;
     },
     act(s, id, ctx) {
-      if (s.phase === 'teams') {
-        if (id !== 'shuffle' || phonesAreTeams(s.seats, MAX_TEAMS)) return false;
-        s.teams = dealTeams(s.seats, s.teams.length, ctx.rand);
-        s.stepEnds = Math.max(s.stepEnds, ctx.now + 15_000);
-        return true;
+      const [what, a, b] = id.split(':');
+      switch (what) {
+        case 'shuffle':
+          return deal(s, s.teams.length, ctx);
+        case 'teams':
+          return deal(s, Number(a), ctx);
+        case 'pick':
+          return openClue(s, Number(a), Number(b), ctx);
+        case 'buzz':
+          return buzzIn(s, Number(a), null, ctx);
+        case 'right':
+        case 'wrong':
+          return rule(s, what === 'right', ctx);
+        case 'reopen':
+          // Somebody leant on the buzzer.
+          return s.phase === 'answer' && (toBuzz(s, ctx), true);
+        case 'bet':
+          return placeBet(s, Number(a), Number(b));
+        case 'mark':
+          if (s.phase !== 'final' || !s.teams[Number(a)]) return false;
+          s.marks[Number(a)] = b === '1';
+          return true;
+        case 'undo':
+          return takeBack(s);
       }
-      const t = s.phase === 'reveal' || s.phase === 'finalReveal' ? s.tries.find((x) => x.text && String(x.team) === id.slice(2)) : undefined;
-      const counted = !!t && (t.right || t.granted);
-      if (!t || counted !== id.startsWith('no')) return false;
-      if (counted) deny(s, t);
-      else grant(s, t);
-      // Leave time to read the ruling, and to change it back.
-      s.stepEnds = Math.max(s.stepEnds, ctx.now + 6000);
-      return true;
+      return false;
     },
   },
 
   isOver: (s) => s.phase === 'done',
 
   results(s) {
-    return Object.fromEntries(s.teams.flatMap((team, t) => team.map((k) => [k, s.scores[t]])));
+    return Object.fromEntries(s.teams.flatMap((team, t) => team.map((k) => [k, s.scores[t] ?? 0])));
   },
 
-  publicState(s, ctx) {
+  publicState(s) {
     const clue = s.at ? clueOf(s) : s.phase === 'final' || s.phase === 'finalReveal' ? FINALS[s.final] : null;
     const told = s.phase === 'reveal' || s.phase === 'finalReveal';
-    const clean = (t: string | null) => (t && ctx.filter ? censor(t) : t);
     return {
       phase: s.phase,
       step: s.step,
@@ -461,34 +377,44 @@ export const hallsLogic: GameLogic<HallsState> = {
       teams: s.teams,
       teamLimit: teamLimit(s.seats.length),
       /** One phone per team, so there's nothing to shuffle. */
-      fixed: phonesAreTeams(s.seats, MAX_TEAMS),
+      fixed: fixed(s),
       scores: s.scores,
       boardNo: s.boardNo,
       used: s.used,
       at: s.at,
       lastClue: s.lastClue,
       control: s.control,
-      up: s.up,
+      picker: s.picker,
+      buzz: s.buzz,
       clue: clue?.q ?? null,
       answer: told ? clue!.a : null,
       note: told ? (clue!.note ?? null) : null,
-      // Final answers stay secret until every team is in.
-      tries: s.phase === 'final' ? [] : s.tries.map((t) => ({ ...t, text: clean(t.text) })),
-      ready: s.teams.map((_, t) => (s.phase === 'bet' ? s.bets[t] !== null : s.tries.some((x) => x.team === t))),
+      tries: s.tries,
+      ready: s.bets.map((b) => b !== null),
       bets: s.phase === 'finalReveal' ? s.bets : null,
     };
   },
 
-  privateState(s, who, ctx) {
+  privateState(s, who) {
+    if (who.role === 'host') {
+      const clue = s.at ? clueOf(s) : s.phase === 'final' ? FINALS[s.final] : null;
+      return {
+        answer: clue?.a ?? null,
+        also: clue?.also ?? [],
+        note: clue?.note ?? null,
+        marks: s.marks,
+        bets: s.phase === 'bet' ? s.teams.map((_, t) => BETS.map((share) => ({ share, points: betFor(s, t, share), on: s.bets[t] === betFor(s, t, share) }))) : null,
+        /** The board is done, one way or another. */
+        ending: s.lastClue || (cleared(s) && s.phase === 'reveal'),
+        undo: s.undo?.label ?? null,
+      };
+    }
     const team = teamOf(s, who.key);
     if (team < 0) return { team: null };
-    const mine = s.phase === 'final' ? s.tries.find((t) => t.team === team)?.text : null;
     return {
       team,
-      up: s.up.includes(who.key),
-      bet: inFinal(s) ? s.bets[team] : null,
+      bet: s.bets[team] ?? null,
       options: s.phase === 'bet' ? BETS.map((share) => ({ share, points: betFor(s, team, share) })) : null,
-      sent: mine && ctx.filter ? censor(mine) : (mine ?? null),
     };
   },
 };

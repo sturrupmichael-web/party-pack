@@ -5,8 +5,6 @@ import { pidKey } from '../src/core/protocol';
 import { mulberry32 } from '../src/core/rng';
 import { AWAY_MS, MAX_PLAYERS, addName, dropName, join, kick, leave, newRoom, onPhone, seated, sweep, touch } from '../src/core/room';
 import { byPhone, dealPairs, dealTeams, phonesAreTeams } from '../src/core/share';
-import majority from '../src/games/majority/content.json';
-import stocking from '../src/games/stocking/content.json';
 import { GAMES, canShare, gameById, seatsFor } from '../src/games';
 
 /** seatsOn([3, 1]) is one phone with three names and one with its owner only. */
@@ -64,7 +62,7 @@ describe('names on a phone', () => {
   it('leaves added names out of games that need a phone each', () => {
     const { r, ann } = room();
     addName(r, ann, 'Cy', 2);
-    for (const g of GAMES) expect(seatsFor(g, seated(r)), g.logic.id).toHaveLength(canShare(g) ? 3 : 2);
+    for (const g of GAMES) expect(seatsFor(g, seated(r)), g.logic.id).toHaveLength((canShare(g) ? 3 : 2) - (g.logic.hosted ? 1 : 0));
     expect(GAMES.filter(canShare).map((g) => g.logic.id).sort()).toEqual(GAMES.filter((g) => g.isNew).map((g) => g.logic.id).sort());
   });
 });
@@ -148,22 +146,11 @@ function play(mod: GameModule, phones: number[], seed: number, rehearse = false)
       if (pub.phase === 'argue') return { t: 'vote', round: pub.round, yes: rand() < 0.5, team: pub.teams.findIndex((t: any, i: number) => t.case?.ok === null && i !== priv.team && priv.votes[i] === null) };
       return { t: 'answer', round: pub.round, text: word(), pick: any(pub.teams[priv.team].pair) };
     }
-    if (L.id === 'halls') {
-      if (pub.phase === 'pick') {
-        const c = pub.used.findIndex((col: boolean[]) => col.includes(false));
-        return { t: 'pick', step: pub.step, c, r: pub.used[c].indexOf(false) };
-      }
-      if (pub.phase === 'bet') return { t: 'bet', step: pub.step, n: 0.5 };
-      return { t: 'answer', step: pub.step, text: word() };
-    }
-    // Family Feud and Christmas Family Feud. Now and then somebody knows one.
-    const q = (gameAnswers[L.id] ?? {})[pub.question] ?? [];
-    const left = q.filter((_: string, i: number) => !pub.board[i]);
-    return { t: 'answer', step: pub.step, text: rand() < 0.55 && left.length ? left[0] : `zz${n++}q` };
+    throw new Error(`no moves for ${L.id}`);
   }
 
   /** Seconds a person needs once the phone is in front of them. */
-  const typing = (pub: any) => (['oddone', 'brain'].includes(L.id) ? pub.phase === 'answer' && pub.kind !== 'who' && !pub.duo : !['most'].includes(L.id) && pub.phase !== 'bet' && pub.phase !== 'pick');
+  const typing = (pub: any) => (['oddone', 'brain'].includes(L.id) ? pub.phase === 'answer' && pub.kind !== 'who' && !pub.duo : false);
 
   while (!L.isOver(s) && now - t0 < 90 * 60_000) {
     now += 500;
@@ -198,11 +185,6 @@ function play(mod: GameModule, phones: number[], seed: number, rehearse = false)
           if (plea && !open && seed % 2) (secs = 12), (act = () => send([plea], { t: 'plead', round: pub.round }));
           else (secs = 40), (act = () => send(groups[g], { t: 'ready', round: pub.round }));
         }
-        if (L.id === 'halls' && pub.phase === 'buzz') {
-          const free = groups[g].filter((k) => !pub.tries.some((x: any) => x.team === priv(k).team));
-          (secs = 3 + rand() * 9), (act = () => send([any(free)], { t: 'buzz', step: pub.step }));
-        }
-        if (L.id === 'halls' && pub.phase === 'teams') (secs = 10), (act = () => send([groups[g][0]], { t: 'go', step: pub.step }));
       }
       const sig = act ? `${pub.step ?? `${pub.round}:${pub.phase}`}:${step.do}:${(step as any).keys}` : '';
       if (!act) delete busy[g];
@@ -217,9 +199,6 @@ function play(mod: GameModule, phones: number[], seed: number, rehearse = false)
   return { minutes: (now - t0) / 60_000, steps, timeouts };
 }
 
-const bank = (qs: Array<{ q: string; a: string[][] }>) => Object.fromEntries(qs.map((q) => [q.q, q.a.map((a) => a[0])]));
-const gameAnswers: Record<string, Record<string, string[]>> = { majority: bank(majority.questions as any), stocking: bank(stocking.questions as any) };
-
 const LAYOUTS: Array<[string, number[]]> = [
   ['one phone for six', [6]],
   ['a phone per team of three', [3, 3]],
@@ -233,7 +212,7 @@ const LAYOUTS: Array<[string, number[]]> = [
   ['fifteen phones', Array(15).fill(1)],
 ];
 
-describe.each(GAMES.filter((g) => g.views.share).map((g) => [g.logic.title, g.logic.id]))('%s on shared phones', (_t, id) => {
+describe.each(GAMES.filter((g) => g.views.share && !g.logic.hosted).map((g) => [g.logic.title, g.logic.id]))('%s on shared phones', (_t, id) => {
   const fits = LAYOUTS.filter(([, phones]) => phones.reduce((a, b) => a + b) <= gameById(id)!.logic.maxPlayers);
   it.each(fits)('%s: plays to the end', (name, phones) => {
     const runs = [1, 2, 3].map((seed) => play(gameById(id)!, phones, seed));
@@ -244,7 +223,7 @@ describe.each(GAMES.filter((g) => g.views.share).map((g) => [g.logic.title, g.lo
   });
 });
 
-describe.each(GAMES.filter((g) => g.views.share).map((g) => [g.logic.title, g.logic.id]))('play-testing %s', (_t, id) => {
+describe.each(GAMES.filter((g) => g.views.share && !g.logic.hosted).map((g) => [g.logic.title, g.logic.id]))('play-testing %s', (_t, id) => {
   it.each([[[2, 2, 2]], [[3, 3]], [[3, 2]], [[2, 2, 1]], [[1, 1, 1, 1, 1]]])('plays to the end on phones of %j', (phones) => {
     const minutes = [1, 2, 3].map((seed) => play(gameById(id)!, phones, seed, true).minutes);
     if (process.env.SHOW_TIMES) console.log('playtest', id.padEnd(9), JSON.stringify(phones), minutes.map((m) => m.toFixed(1)).join(' '));
