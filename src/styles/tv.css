@@ -337,24 +337,25 @@ body.tv { overflow: hidden; background: radial-gradient(ellipse at 50% 0%, #2a1d
 .dr-foot { min-height: 50px; text-align: center; font-size: 34px; font-weight: 800; }
 
 /* Christmas Family Feud */
-.su-screen { height: 100%; display: grid; grid-template-columns: 276px 1fr 276px; gap: 24px; }
-.su-side { padding-top: 12px; }
-.su-team { background: var(--bg2); border: 4px solid var(--line); border-top: 14px solid var(--tc); border-radius: 24px; padding: 18px; transition: box-shadow .2s, border-color .2s; }
+.su-screen { height: 100%; display: grid; grid-template-columns: 330px 1fr; gap: 32px; }
+.su-side { display: flex; flex-direction: column; gap: 10px; }
+.su-team { background: var(--bg2); border: 4px solid var(--line); border-top: 10px solid var(--tc); border-radius: 20px; padding: 2px 16px 6px; transition: box-shadow .2s, border-color .2s; }
 .su-team.active { border-color: var(--tc); box-shadow: 0 0 40px color-mix(in srgb, var(--tc) 45%, transparent); }
-.su-team.out ul { opacity: .4; }
-.su-team h2 { margin: 0; color: var(--tc); font-size: 40px; }
-.su-score { font-size: 68px; font-weight: 900; line-height: 1.1; }
-.su-team ul { list-style: none; padding: 0; margin: 14px 0 0; font-size: 28px; font-weight: 700; }
-.su-team li { display: flex; align-items: center; gap: 8px; font-size: 26px; padding: 6px; border-radius: 99px; border: 3px solid transparent; }
-.su-team li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.su-team h2 { margin: 0; color: var(--tc); font-size: 36px; display: flex; align-items: center; justify-content: space-between; }
+.su-team h2 b { color: var(--ink); font-size: 48px; font-weight: 900; line-height: 1.1; }
+.su-team ul { list-style: none; padding: 0; margin: 2px 0 0; }
+.su-team li { display: flex; align-items: center; gap: 8px; font-size: 24px; font-weight: 700; line-height: 1; height: 32px; padding: 0 6px 0 2px; border-radius: 99px; border: 2px solid transparent; }
+.su-team li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 3px 0; }
 .su-team li.up { border-color: var(--tc); background: color-mix(in srgb, var(--tc) 22%, transparent); }
 .su-team li.away { opacity: .4; }
-.su-coal { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 16px; padding-top: 14px; border-top: 3px solid var(--line); }
+.su-tally { width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; }
+.su-coal { display: flex; align-items: center; gap: 12px; }
 .su-coal i { width: 52px; height: 46px; border-radius: 46% 54% 40% 60% / 60% 46% 54% 40%; border: 3px dashed var(--line); }
 .su-coal i.on { border: 0; background: radial-gradient(circle at 32% 28%, #7b7f86 0 8%, #33363b 30%, #0d0e10 75%); box-shadow: 0 0 0 3px #59606a; animation: pop .45s both; }
-.su-coal small { font-size: 22px; font-weight: 700; color: var(--muted); }
-.su-intro { display: flex; gap: 40px; margin: 0 0 24px; }
-.su-intro .su-team { width: 400px; text-align: left; }
+.su-pot { font-size: 34px; color: var(--muted); }
+.su-pot b { font-size: 56px; font-weight: 900; color: var(--gold); margin-left: 8px; }
+.su-intro { display: flex; gap: 32px; margin: 0 0 24px; }
+.su-intro .su-team { width: 380px; text-align: left; }
 .su-tv .small-rules { font-size: 30px; }
 .su-note { font-size: 28px; margin: 0; }
 .su-awards { display: flex; gap: 60px; margin-bottom: 20px; font-size: 36px; }
@@ -648,11 +649,11 @@ body.tv { overflow: hidden; background: radial-gradient(ellipse at 50% 0%, #2a1d
 .board.many .tot { font-size: 34px; }
 
 /* Bigger teams: two columns on the intro, smaller faces beside the board. */
-.mj-intro ul:has(> :nth-child(5)), .su-intro ul:has(> :nth-child(5)), .bh-teams ul:has(> :nth-child(5)) { display: grid; grid-template-columns: 1fr 1fr; column-gap: 12px; }
-.mj-intro .mj-team:has(li:nth-child(5)), .su-intro .su-team:has(li:nth-child(5)) { width: 520px; }
-.mj-side ul:has(> :nth-child(6)) li, .su-side ul:has(> :nth-child(6)) li { padding: 3px; }
-.mj-side ul:has(> :nth-child(6)) svg, .su-side ul:has(> :nth-child(6)) svg { width: 42px; height: 42px; }
-.mj-intro ul svg, .su-intro ul svg { flex: none; }
+.mj-intro ul:has(> :nth-child(5)), .bh-teams ul:has(> :nth-child(5)) { display: grid; grid-template-columns: 1fr 1fr; column-gap: 12px; }
+.mj-intro .mj-team:has(li:nth-child(5)) { width: 520px; }
+.mj-side ul:has(> :nth-child(6)) li { padding: 3px; }
+.mj-side ul:has(> :nth-child(6)) svg { width: 42px; height: 42px; }
+.mj-intro ul svg, .su-team ul svg { flex: none; }
 
 /* Pictionary in teams. */
 .pc-teams { display: flex; flex-direction: column; gap: 18px; }
@@ -691,7 +692,7 @@ body.tv { overflow: hidden; background: radial-gradient(ellipse at 50% 0%, #2a1d
 .sb-faces { flex-wrap: wrap; }
 
 /* Announcing the teams before a hosted game: names only, as big as they'll go. */
-.meet .mj-score, .meet .su-score { display: none; }
+.meet .mj-score, .meet .su-team h2 b { display: none; }
 .meet .mj-intro, .meet .su-intro { zoom: 1.4; margin-top: 24px; }
 
 /* Announcing the teams, or the players when there are none (src/ui/meet.ts). */
