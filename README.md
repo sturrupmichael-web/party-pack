@@ -2,7 +2,7 @@
 
 (Shown as "Christmas Family Game Night", with a Christmas main page, while "Show more games" is switched off. See `src/ui/festive.ts`.)
 
-A party pack for game night. A laptop on the TV hosts, and up to 16 players (plus an audience) join on
+A party pack for game night. A laptop on the TV hosts, and up to 18 players (plus an audience) join on
 their phones and play. The games borrow familiar tabletop *mechanics*, but every name, rule wording, word
 list, card and piece of art here is original.
 
@@ -54,7 +54,7 @@ Served at **https://michaelsturrup.com/party-pack/**:
   you buzz by tapping a name. Two or three phones with two or more names each become the teams. The older games still need a phone each and
   leave added names out.
 - **Late joiners** become the **audience**: they can play along and vote but don't score. They get a seat at
-  the menu if there's room (16 seats). The older games play the first 8 and the rest watch that one.
+  the menu if there's room (18 seats). The older games play the first 8 and the rest watch that one.
 - **Games with a host.** The seven new games are run from the VIP's phone (the first to join; Settings on the TV can hand it to
   someone else). The host doesn't play. Their phone shows the answers, they tap what people say out loud as right or wrong, and
   nothing moves on until they tap Next. A slip can be undone, and nobody types an answer. Names added on the host's own phone
@@ -64,6 +64,19 @@ Served at **https://michaelsturrup.com/party-pack/**:
 - **Play-test with 5–6** (next to "Show more games", while the pack is in its Christmas look or a Christmas game is picked): five or six people play
   by the big group's rules, as a rehearsal. Teams and turns match a game with fifteen. It changes Odd One In,
   Same Brain and Pictionary; the other four new games have the same rules at any size. With nine or more it makes no difference.
+- **A family list** (👥 on the TV). Type or paste everyone's names once, or open the TV page with `#family=Ann,Bob,Cy` on the
+  end. Everyone on it has a seat straight away; on their phones they tap their name instead of typing (or several names, to share
+  a phone), and the person running things taps **I'm the host**. The names and points are kept in that laptop's browser, through a
+  refresh or a new room code, and never go in this repo or a request to the server that serves the page. Phones in the room do get them.
+  - The host (👥 on their phone, or on the TV) can take people out and put them back, add someone, or move them to another team,
+    even in the middle of Christmas Jeopardy, Christmas Family Feud or Pictionary. If it was their turn, a teammate takes over.
+  - **One evening's points per person**, over those three games. Each is worth up to 1,000: half is what your team made while you
+    were on it, half what you made yourself, each as a share of the best in the room. Rounds you sat out count as a typical score,
+    and missing a whole game gets you its middle score (`src/core/ledger.ts`, `src/core/night.ts`).
+  - **🎁 Picking order** turns the totals into the order for a white elephant, winner first or winner last. Ties go to the best
+    single game, then a coin toss that stays put.
+  - After a rehearsal, 👥 → **Clear all points** keeps the names. A game stopped early can still be counted.
+  - A game joins in by giving its logic `night` (see `src/core/game.ts`).
 - **Settings (⚙ on the TV)**: timers (Normal / Relaxed / No timer), profanity filter, sound, kick a player,
   reset scores, new room code. With **No timer**, a step waits for everyone or for Skip.
 - **Kick** asks for a second click. A kicked phone can't rejoin that room.
@@ -95,6 +108,8 @@ The architecture follows Crokinole's party mode.
 src/core/protocol.ts   Wire messages, room codes
 src/core/room.ts       Players, VIP, audience, rejoin, kick, scores (pure, unit tested)
 src/core/game.ts       The game interface, timer presets
+src/core/night.ts      The family list, the evening's points and the picking order (unit tested)
+src/core/ledger.ts     Who scored what in a team game, and a score out of 1,000 from it (unit tested)
 src/core/share.ts       Shared phones: who's on which, dealing teams around them, extra time (unit tested)
 src/core/profanity.ts  The name/answer filter
 src/games/index.ts     The game list (picker order; `featured: true` keeps a game listed, and games without it stay hidden until "Show more games" is switched on;

@@ -4,12 +4,13 @@
  *
  *  phone → host
  *    hello  { sync }          heartbeat every few seconds; sync=true asks for a fresh state
- *    join   { name }          join or rejoin (same device or same name gets the same seat)
+ *    join   { name, host }    join or rejoin (same device or same name gets the same seat); host: run a family room
  *    leave  {}                leave the lobby
  *    input  { inst, data, as } a game input; inst is the game instance it was meant for, `as` the
  *                             players it's from when the phone is shared (left out: the phone's owner)
  *    seat   SeatAction        add or take off a name on a shared phone (lobby only)
- *    vip    VipAction         VIP controls: pick / start / skip / menu / addBot / removeBot / older / rehearse
+ *    vip    VipAction         VIP controls: pick / start / skip / menu / addBot / removeBot / older / rehearse /
+ *                             order / flip (the picking order) / people (the family list and teams)
  *
  *  host → phones
  *    state  StatePayload      public room + game state, plus each phone's private slice
@@ -33,13 +34,16 @@ export interface Wire<T extends string = string, P = unknown> {
   ts: number;
 }
 
-export type VipAction = { act: 'pick'; gameId: string } | { act: 'start' } | { act: 'skip' } | { act: 'menu' } | { act: 'addBot' } | { act: 'removeBot' } | { act: 'older'; on: boolean } | { act: 'rehearse'; on: boolean };
+export type VipAction = { act: 'pick'; gameId: string } | { act: 'start' } | { act: 'skip' } | { act: 'menu'; keep?: boolean } | { act: 'addBot' } | { act: 'removeBot' } | { act: 'older'; on: boolean } | { act: 'rehearse'; on: boolean } | { act: 'order'; on: boolean } | { act: 'flip' } | PeopleAction;
+
+/** Running the family list. `team` is an index into StatePayload.teams. */
+export type PeopleAction = { act: 'people'; op: 'out' | 'in' | 'team' | 'add' | 'remove' | 'free'; key?: string; name?: string; team?: number };
 
 export type SeatAction = { act: 'add'; name: string } | { act: 'drop'; key: string };
 
 export type PhoneMsg =
   | Wire<'hello', { sync: boolean }>
-  | Wire<'join', { name: string }>
+  | Wire<'join', { name: string; host?: boolean }>
   | Wire<'leave', Record<string, never>>
   | Wire<'input', { inst: string; data: unknown; as?: string[] }>
   | Wire<'seat', SeatAction>
@@ -51,6 +55,10 @@ export interface StatePayload {
   game: unknown;
   /** Private slices for each player key (only that phone should use its own). */
   priv: Record<string, unknown>;
+  /** Which seat each phone has, by pidKey. A phone that isn't here hasn't joined. */
+  devices: Record<string, string>;
+  /** The running game's teams, if people can be moved around in it. */
+  teams?: Array<{ name: string; keys: string[] }> | null;
   /** Host clock when sent, so phones can correct for clock skew on timers. */
   hostNow: number;
   /** The TV's build time. A phone on a different build reloads or asks for a TV refresh. */

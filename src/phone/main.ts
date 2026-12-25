@@ -19,6 +19,7 @@ import { type Transport, createTransport, hasSupabase } from '../net/transport';
 import { avatar, color } from '../ui/avatars';
 import { lookAtTv } from '../ui/common';
 import { clock } from '../ui/components';
+import { peopleHtml, wirePeople } from '../ui/people';
 import { el, esc, store } from '../ui/dom';
 import { canRehearse, dressUp, packName } from '../ui/festive';
 import { BUILD } from '../core/build';
@@ -86,6 +87,8 @@ function pidFor(room: string): string {
 interface Session {
   room: string;
   name: string;
+  /** Joined with "I'm the host". */
+  host?: boolean;
   at: number;
 }
 function loadSession(): Session | null {
@@ -97,15 +100,104 @@ function loadSession(): Session | null {
   }
   return null;
 }
-function saveSession(room: string, name: string): void {
-  idStore.set(SESSION_KEY, JSON.stringify({ room, name, at: Date.now() }));
+function saveSession(room: string, name: string, host: boolean): void {
+  idStore.set(SESSION_KEY, JSON.stringify({ room, name, host, at: Date.now() }));
 }
 function clearSession(): void {
   idStore.set(SESSION_KEY, 'null');
 }
 
 // ---- Join screen ---------------------------------------------------------------
+/** Listening in on a room before joining, to see if it has a list of names to pick from. */
+let peeking: { room: string; close(): void } | null = null;
+function stopPeeking(): void {
+  peeking?.close();
+  peeking = null;
+}
+
+function enterRoom(room: string, name: string, host = false): void {
+  stopPeeking();
+  if (!host) store.set('partypack.name', name);
+  saveSession(room, name, host);
+  history.replaceState(null, '', `?room=${room}`);
+  play(room, name, host);
+}
+
+/** If this room has a family list, swap the join form for it, and keep it up to date as names go. */
+function peek(room: string, err: string): void {
+  if (peeking?.room === room) return;
+  stopPeeking();
+  const pid = pidFor(room);
+  const transport = createTransport(room);
+  let screen: ((st: StatePayload) => void) | null = null;
+  const ask = () => transport.send(wire('hello', pid, { sync: true }) as PhoneMsg);
+  transport.on((raw) => {
+    const m = raw as HostMsg;
+    if (m.from !== 'host' || m.type !== 'state' || peeking?.room !== room) return;
+    clearInterval(timer);
+    if (versionCheck(m.payload.build) || !m.payload.room.family) return;
+    screen ??= namePicker(room, err);
+    screen(m.payload);
+  });
+  const timer = setInterval(ask, 2000);
+  peeking = {
+    room,
+    close() {
+      clearInterval(timer);
+      transport.close();
+    },
+  };
+  void transport.ready.then(ask);
+}
+
+/** "Who are you?": every name on the list, with the ones already on a phone greyed out. */
+function namePicker(room: string, err: string): (st: StatePayload) => void {
+  let typing: 'host' | 'new' | null = null;
+  let drawn = '';
+  let latest: StatePayload;
+  const draw = (st: StatePayload) => {
+    latest = st;
+    const r = st.room;
+    const list = r.players.filter((p) => p.listed);
+    const host = r.players.find((p) => p.vip);
+    const canHost = !host || (!host.listed && !host.connected);
+    if (typing === 'host' && !canHost) typing = null;
+    const sig = JSON.stringify([typing, canHost, host?.name, list.map((p) => [p.name, p.look, p.held, p.phone, p.connected])]);
+    if (sig === drawn) return;
+    drawn = sig;
+    dressUp(r);
+    // Whatever is half typed survives a redraw.
+    const typed = app.querySelector<HTMLInputElement>('.who input')?.value;
+    app.innerHTML = `<div class="screen join who"><h1>Who are <b>you?</b></h1>
+      ${err ? `<p class="warn">${esc(err)}</p>` : ''}
+      ${typing ? `<p class="muted">${typing === 'host' ? 'You run the games from this phone and don’t play. What’s your name?' : 'You’ll be added to the list.'}</p>
+        <form><input maxlength="${NAME_MAX}" placeholder="Your name" autocomplete="off" autocapitalize="words" enterkeyhint="done" /><button class="btn primary big">${typing === 'host' ? 'Host the games' : 'Join'}</button></form><button class="link" data-back>Back to the list</button>`
+        : `${canHost ? '<button class="btn big" data-type="host">🎤 I’m the host</button>' : `<p class="muted">${esc(host!.name)} is the host</p>`}
+        <div class="who-list">${list
+          .map((p) => {
+            const taken = !!p.phone || (p.held && p.connected);
+            return `<button data-name="${esc(p.name)}" style="--pc:${color(p.look)}" ${taken ? 'disabled' : ''}>${avatar(p.look, 34)}<b>${esc(p.name)}</b>${taken ? '<small>taken</small>' : ''}</button>`;
+          })
+          .join('')}</div>
+        <button class="link" data-type="new">I’m not on the list</button>`}</div>`;
+    app.querySelectorAll<HTMLElement>('[data-name]').forEach((b) => b.addEventListener('click', () => enterRoom(room, b.dataset.name!)));
+    app.querySelectorAll<HTMLElement>('[data-type]').forEach((b) => b.addEventListener('click', () => ((typing = b.dataset.type as 'host' | 'new'), draw(latest))));
+    app.querySelector('[data-back]')?.addEventListener('click', () => ((typing = null), draw(latest)));
+    const input = app.querySelector<HTMLInputElement>('.who input');
+    if (!input) return;
+    input.value = typed ?? '';
+    input.focus();
+    app.querySelector('form')!.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const n = cleanName(input.value);
+      if (n) enterRoom(room, n, typing === 'host');
+    });
+  };
+  return draw;
+}
+
 function showJoin(err = '', room = ''): void {
+  stopPeeking();
   dressUp();
   app.innerHTML = '';
   const form = el('form', 'screen join');
@@ -119,7 +211,14 @@ function showJoin(err = '', room = ''): void {
   code.autocomplete = 'off';
   code.spellcheck = false;
   code.value = normalizeRoomCode(room || params.get('room') || '');
-  code.addEventListener('input', () => (code.value = normalizeRoomCode(code.value)));
+  const look = () => {
+    if (isRoomCode(code.value)) peek(code.value, err);
+    else stopPeeking();
+  };
+  code.addEventListener('input', () => {
+    code.value = normalizeRoomCode(code.value);
+    look();
+  });
   const name = el('input') as HTMLInputElement;
   name.placeholder = 'Your name';
   name.maxLength = NAME_MAX;
@@ -135,12 +234,10 @@ function showJoin(err = '', room = ''): void {
     const n = cleanName(name.value);
     if (!isRoomCode(c)) return code.focus();
     if (!n) return name.focus();
-    store.set('partypack.name', n);
-    saveSession(c, n);
-    history.replaceState(null, '', `?room=${c}`);
-    play(c, n);
+    enterRoom(c, n);
   });
   app.append(form);
+  look();
   if (!code.value) code.focus();
   else if (!name.value) name.focus();
 }
@@ -148,7 +245,7 @@ function showJoin(err = '', room = ''): void {
 // ---- In a room -----------------------------------------------------------------
 let active: { close(): void } | null = null;
 
-function play(room: string, myName: string): void {
+function play(room: string, myName: string, asHost = false): void {
   active?.close();
   const pid = pidFor(room);
   const myPidKey = pidKey(pid);
@@ -162,22 +259,30 @@ function play(room: string, myName: string): void {
   const bar = el('div', 'tbar hidden', '<i></i><span></span>');
   const body = el('div', 'body');
   const vipBar = el('div', 'vipbar hidden');
+  const peopleBox = el('div', 'people-over hidden');
   const toast = el('div', 'ptoast hidden');
   const cover = el('div', 'cover hidden');
-  root.append(top, bar, body, vipBar, toast, cover);
+  root.append(top, bar, body, vipBar, peopleBox, toast, cover);
+  const showPeople = (on: boolean) => {
+    peopleOpen = on;
+    personOpen = null;
+    render();
+  };
   app.append(root);
 
   let st: StatePayload | null = null;
   let me: Player | undefined;
   let skew = 0;
   let lastStateAt = 0;
-  let joinedOnce = false;
   let current: { key: string; view: View<PhoneViewCtx> | null } | null = null;
   let closed = false;
   const shared = sharedPhone(body);
   const pad = hostPad(body);
   /** The screen for adding names to this phone is open. */
   let naming = false;
+  /** The host's list of people and teams is open, on top of whatever else is going on. */
+  let peopleOpen = false;
+  let personOpen: string | null = null;
 
   const showToast = (t: string) => {
     toast.textContent = t;
@@ -208,7 +313,39 @@ function play(room: string, myName: string): void {
     current = { key, view: null };
   }
 
+  /** Who's in, who's out and who's on which team. */
+  function renderPeople(): void {
+    const on = peopleOpen && !!st?.room.family && !!me?.vip;
+    peopleBox.classList.toggle('hidden', !on);
+    if (!on) return void (peopleBox.innerHTML = '');
+    const html = peopleHtml({ players: st!.room.players, teams: st!.teams, open: personOpen });
+    if (!peopleBox.firstElementChild) {
+      peopleBox.innerHTML = `<div class="screen"><h1>People${st!.teams ? ' and teams' : ''}</h1><p class="muted">Tap a name to move them, or take them out for a bit. They keep their points.</p>
+        <div class="pp-list"></div><form class="names-add"><input class="tin" maxlength="${NAME_MAX}" placeholder="Add somebody" autocomplete="off" autocapitalize="words" enterkeyhint="done" /><button class="btn">Add</button></form><button class="btn primary huge" data-done>Done</button></div>`;
+      peopleBox.querySelector('[data-done]')!.addEventListener('click', () => showPeople(false));
+      peopleBox.querySelector('form')!.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const input = peopleBox.querySelector('input')!;
+        if (cleanName(input.value)) vip({ act: 'people', op: 'add', name: input.value });
+        input.value = '';
+      });
+    }
+    const list = peopleBox.querySelector<HTMLElement>('.pp-list')!;
+    if (list.dataset.html === html) return;
+    list.dataset.html = html;
+    list.innerHTML = html;
+    wirePeople(list, vip, (key) => {
+      personOpen = personOpen === key ? null : key;
+      renderPeople();
+    });
+  }
+
   function render(): void {
+    renderScreen();
+    renderPeople();
+  }
+
+  function renderScreen(): void {
     if (!st) {
       top.innerHTML = `<span class="muted">Room ${room}</span><span class="muted">Connecting…</span>`;
       mountScreen('connecting', lookAtTv('Connecting…', `Looking for room ${room}`));
@@ -216,7 +353,7 @@ function play(room: string, myName: string): void {
     }
     const r = st.room;
     dressUp(r);
-    me = r.players.find((p) => p.key === myKeyGuess());
+    me = r.players.find((p) => p.key === seat());
     if (!me) {
       top.innerHTML = `<span class="muted">Room ${room}</span>`;
       vipBar.classList.add('hidden');
@@ -224,7 +361,6 @@ function play(room: string, myName: string): void {
       mountScreen('joining', lookAtTv('Joining…', `Room ${room}`));
       return;
     }
-    joinedOnce = true;
     const rank = standings(r.players).find((x) => x.p.key === me!.key);
     /** Everyone playing on this phone. */
     const crew = onPhone(r.players, me.key);
@@ -232,7 +368,7 @@ function play(room: string, myName: string): void {
     const hosting = r.phase === 'game' ? r.mc === me.key : me.vip && !!gameById(r.picked)?.logic.hosted;
     const crown = hosting ? '<span class="vip">🎤 Host</span>' : me.vip ? '<span class="vip">👑 VIP</span>' : '';
     if (crew.length > 1) top.innerHTML = `<span class="crew">${crew.map((p) => avatar(p.look, 30, p.name)).join('')}</span>${crown}<span class="score">${crew.length} on this phone</span>`;
-    else top.innerHTML = `${avatar(me.look, 36)}<b class="nm" style="color:${color(me.look)}">${esc(me.name)}</b>${crown}${me.role === 'audience' ? '<span class="aud">Audience</span>' : ''}<span class="score">${me.role === 'player' && !hosting ? `${me.score} pts${rank ? ` · #${rank.place}` : ''}` : ''}</span>`;
+    else top.innerHTML = `${avatar(me.look, 36)}<b class="nm" style="color:${color(me.look)}">${esc(me.name)}</b>${crown}${me.role === 'audience' ? '<span class="aud">Audience</span>' : me.role === 'out' ? '<span class="aud">Sitting out</span>' : ''}<span class="score">${me.role === 'player' && !hosting ? `${me.score} pts${rank ? ` · #${rank.place}` : ''}` : ''}</span>`;
     root.style.setProperty('--me', color(me.look));
 
     // VIP controls during a game.
@@ -240,7 +376,11 @@ function play(room: string, myName: string): void {
       vipBar.classList.remove('hidden');
       if (!vipBar.dataset.ready) {
         vipBar.dataset.ready = '1';
-        vipBar.innerHTML = `${r.mc ? '' : '<button class="btn small" data-v="skip">Skip ⏭</button>'}<button class="btn small" data-v="menu">Menu</button>`;
+        vipBar.innerHTML = `${r.family && st.teams ? '<button class="btn small" data-v="people">👥 People</button>' : ''}<button class="btn small hidden" data-v="keep">End, keep points</button>${r.mc ? '' : '<button class="btn small" data-v="skip">Skip ⏭</button>'}<button class="btn small" data-v="menu">Menu</button>`;
+        vipBar.querySelector('[data-v=people]')?.addEventListener('click', () => showPeople(true));
+        const keep = vipBar.querySelector<HTMLButtonElement>('[data-v=keep]')!;
+        keep.addEventListener('click', () => vip({ act: 'menu', keep: true }));
+        const canKeep = !!r.family && !!st.teams;
         vipBar.querySelector('[data-v=skip]')?.addEventListener('click', () => vip({ act: 'skip' }));
         const menu = vipBar.querySelector<HTMLButtonElement>('[data-v=menu]')!;
         menu.addEventListener('click', () => {
@@ -250,11 +390,13 @@ function play(room: string, myName: string): void {
             return vip({ act: 'menu' });
           }
           menu.dataset.armed = '1';
-          menu.textContent = 'Quit game?';
+          menu.textContent = canKeep ? 'End, no points' : 'Quit game?';
+          keep.classList.toggle('hidden', !canKeep);
           setTimeout(() => {
             menu.dataset.armed = '';
             menu.textContent = 'Menu';
-          }, 3000);
+            keep.classList.add('hidden');
+          }, canKeep ? 5000 : 3000);
         });
       }
     } else {
@@ -270,15 +412,17 @@ function play(room: string, myName: string): void {
       timer(g.timer ?? null);
       if (me.key === r.mc && mod.views.pad) {
         current = null;
-        return pad.render({ mod, inst: r.inst!, pub: g, priv: st.priv[me.key], players: r.players, send: (data) => say('input', { inst: r.inst!, data }) });
+        return pad.render({ mod, inst: `${r.inst}:${r.rev ?? 0}`, pub: g, priv: st.priv[me.key], players: r.players, send: (data) => say('input', { inst: r.inst!, data }) });
       }
+      const inIt = crew.filter((p) => p.role === 'player');
+      if (r.family && !inIt.length && me.role === 'out') return mountScreen('out', lookAtTv('You’re sitting out', 'Tell the host when you’re ready to jump back in. Your points are safe.'));
       if (crew.length > 1 && mod.views.share) {
         current = null;
         const send = (data: unknown, as: string[]) => say('input', { inst: r.inst!, data, as });
-        return shared.render({ mod, inst: r.inst!, pub: g, priv: st.priv, mine: crew, players: r.players, send, draft });
+        return shared.render({ mod, inst: `${r.inst}:${r.rev ?? 0}`, pub: g, priv: st.priv, mine: inIt, players: r.players, send, draft });
       }
       const c: PhoneViewCtx = { pub: g, priv: st.priv[me.key] ?? null, me, players: r.players, send: (data) => say('input', { inst: r.inst!, data }), draft };
-      const key = `game:${r.inst}:${mod.views.phone.key(c)}`;
+      const key = `game:${r.inst}:${r.rev ?? 0}:${mod.views.phone.key(c)}`;
       if (current?.key !== key) {
         body.innerHTML = '';
         const box = el('div', 'game-box fade-in');
@@ -293,8 +437,8 @@ function play(room: string, myName: string): void {
     pad.reset();
     if (r.phase === 'results') {
       const got = Math.round(r.result?.points[me.key] ?? 0);
-      const key = `results:${r.played.length}:${me.vip}:${me.role}`;
-      const sub = crew.length > 1 ? '' : me.role === 'player' ? `${got ? `+${got} this game · ` : ''}${me.score} total${rank ? ` · #${rank.place}` : ''}` : '';
+      const key = `results:${r.played.length}:${me.vip}:${me.role}:${me.score}`;
+      const sub = crew.length > 1 || (r.family && !me.listed) ? '' : me.role === 'player' ? `${got ? `+${got} this game · ` : ''}${me.score} total${rank ? ` · #${rank.place}` : ''}` : '';
       return mountScreen(
         key,
         me.vip
@@ -304,10 +448,22 @@ function play(room: string, myName: string): void {
       );
     }
     // Lobby / menu.
+    if (r.order) {
+      const places = crew.filter((p) => r.order!.includes(p.key)).map((p) => ({ p, n: r.order!.indexOf(p.key) + 1 })).sort((a, b) => a.n - b.n);
+      const mine = places.length > 1 ? `<ul class="picks-at">${places.map(({ p, n }) => `<li><b>#${n}</b> ${esc(p.name)}</li>`).join('')}</ul>` : places.length ? `<p class="kicker">You pick</p><div class="pick-n">#${places[0].n}</div>` : '';
+      return mountScreen(
+        `order:${r.order.join()}:${me.vip}:${crew.map((p) => p.key)}`,
+        `<div class="screen center"><div class="result-face">🎁</div>${mine || '<h1 class="big">The picking order is on the TV</h1>'}${me.vip ? '<button class="btn" data-flip>Flip the order</button><button class="btn primary huge" data-games>Back to the games</button>' : '<p class="muted">White elephant picking order</p>'}</div>`,
+        (b) => {
+          b.querySelector('[data-flip]')?.addEventListener('click', () => vip({ act: 'flip' }));
+          b.querySelector('[data-games]')?.addEventListener('click', () => vip({ act: 'order', on: false }));
+        },
+      );
+    }
     if (me.role === 'audience') {
       return mountScreen('lobby-aud', lookAtTv("You're in the audience", "You'll get a seat at the next game if there's room."));
     }
-    if (naming) return namesScreen(r.players);
+    if (naming) return namesScreen(r.players, !!r.family);
     const addBtn = `<button class="btn ${crew.length > 1 ? '' : 'ghost'}" data-names>👥 ${crew.length > 6 ? `${crew.length} players on this phone` : crew.length > 1 ? crew.map((p) => esc(p.name)).join(', ') : 'Add players on this phone'}</button>`;
     const wireNames = (b: HTMLElement) =>
       b.querySelector('[data-names]')?.addEventListener('click', () => {
@@ -319,8 +475,8 @@ function play(room: string, myName: string): void {
       const vipP = r.players.find((p) => p.vip);
       const picked = gameById(r.picked);
       return mountScreen(
-        `lobby:${!!r.settings.older}:${r.picked}:${vipP?.key}:${me.look}:${crewKey}`,
-        `<div class="screen center">${avatar(me.look, 140)}<h1 class="big">You're in!</h1><p class="muted">${vipP ? `Waiting for ${esc(vipP.name)} to start${picked ? ` <b>${esc(picked.logic.title)}</b>` : ''}.` : 'Waiting for the game to start.'}</p>${addBtn}<button class="link" data-leave>Leave room</button></div>`,
+        `lobby:${!!r.settings.older}:${r.picked}:${vipP?.key}:${me.look}:${me.role}:${me.name}:${crewKey}`,
+        `<div class="screen center">${avatar(me.look, 140)}<h1 class="big">${me.role === 'out' ? 'You’re sitting out' : r.family ? `You're in, ${esc(me.name)}!` : "You're in!"}</h1><p class="muted">${me.role === 'out' ? 'Tell the host when you’re ready to jump back in.' : vipP ? `Waiting for ${esc(vipP.name)} to start${picked ? ` <b>${esc(picked.logic.title)}</b>` : ''}.` : 'Waiting for the game to start.'}</p>${addBtn}<button class="link" data-leave>${r.family ? `Not ${esc(me.name)}? Pick again` : 'Leave room'}</button></div>`,
         (b) => {
           wireNames(b);
           b.querySelector('[data-leave]')?.addEventListener('click', () => {
@@ -333,6 +489,7 @@ function play(room: string, myName: string): void {
       );
     }
     const seatedP = r.players.filter((p) => p.role === 'player');
+    const listed = seatedP.filter((p) => p.listed && !p.vip).length;
     const seatedN = seatedP.length;
     const nBots = seatedP.filter((p) => p.bot).length;
     const picked = gameById(r.picked) ?? GAMES[0];
@@ -341,10 +498,10 @@ function play(room: string, myName: string): void {
     const older = !!r.settings.older;
     const rehearse = !!r.settings.rehearse;
     mountScreen(
-      `vip:${older}:${rehearse}:${r.picked}:${seatedN}:${nBots}:${crewKey}`,
+      `vip:${older}:${rehearse}:${r.picked}:${seatedN}:${nBots}:${crewKey}:${listed}:${r.played.length > 0}`,
       `<div class="screen vip-menu">
-        <div class="vip-head"><button class="btn small" data-names>👥 ${crew.length > 1 ? `${crew.length} on this phone` : 'Add players'}</button>
-        <span class="bot-ctl"><button class="btn small" data-bot="-" ${nBots ? '' : 'disabled'}>−</button><b>🤖 ${nBots}</b><button class="btn small" data-bot="+" ${seatedN >= BOT_SEATS ? 'disabled' : ''}>+</button></span></div>
+        ${r.family ? `<div class="vip-head"><button class="btn" data-people>👥 People (${listed})</button><button class="btn" data-order ${r.played.length ? '' : 'disabled'}>🎁 Picking order</button></div>` : `<div class="vip-head"><button class="btn small" data-names>👥 ${crew.length > 1 ? `${crew.length} on this phone` : 'Add players'}</button>
+        <span class="bot-ctl"><button class="btn small" data-bot="-" ${nBots ? '' : 'disabled'}>−</button><b>🤖 ${nBots}</b><button class="btn small" data-bot="+" ${seatedN >= BOT_SEATS ? 'disabled' : ''}>+</button></span></div>`}
         <button class="switch" role="switch" aria-checked="${older}" data-older>Show more games<i></i></button>${canRehearse(older, picked.logic.id) ? `
         <button class="switch" role="switch" aria-checked="${rehearse}" data-rehearse>Play-test with 5–6<i></i></button>` : ''}
         <div class="glist">${pickerGames(older).filter((g) => g.available).map(
@@ -355,6 +512,8 @@ function play(room: string, myName: string): void {
       (b) => {
         wireNames(b);
         b.querySelectorAll<HTMLButtonElement>('[data-g]').forEach((x) => x.addEventListener('click', () => vip({ act: 'pick', gameId: x.dataset.g! })));
+        b.querySelector('[data-people]')?.addEventListener('click', () => showPeople(true));
+        b.querySelector('[data-order]')?.addEventListener('click', () => vip({ act: 'order', on: true }));
         b.querySelector('[data-older]')?.addEventListener('click', () => vip({ act: 'older', on: !older }));
         b.querySelector('[data-rehearse]')?.addEventListener('click', () => vip({ act: 'rehearse', on: !rehearse }));
         b.querySelector('[data-start]')?.addEventListener('click', () => vip({ act: 'start' }));
@@ -364,14 +523,14 @@ function play(room: string, myName: string): void {
   }
 
   /** Add or take off the names of people sharing this phone. */
-  function namesScreen(players: Player[]): void {
+  function namesScreen(players: Player[], family: boolean): void {
     mountScreen(
       'names',
       `<div class="screen names">
         <p class="kicker center-t">Who's playing on this phone?</p>
         <form class="names-add"><input class="tin" maxlength="${NAME_MAX}" placeholder="Name" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" /><button class="btn primary">Add</button></form>
         <div class="names-list"></div>
-        <p class="muted center-t names-tip">Add everyone and play the whole game on this phone, or add just your team and let the others use theirs.</p>
+        <p class="muted center-t names-tip">${family ? 'Tap everyone who’ll play on this phone.' : `Add everyone and play the whole game on this phone, or add just your team and let the others use theirs.`}</p>
         <button class="btn primary huge" data-done>Done</button>
       </div>`,
       (b) => {
@@ -392,28 +551,29 @@ function play(room: string, myName: string): void {
     );
     const list = body.querySelector<HTMLElement>('.names-list')!;
     const crew = onPhone(players, me!.key);
+    // With a family list, everyone who could go on this phone is one tap away.
+    const free = family ? players.filter((p) => p.listed && !p.vip && !crew.includes(p)) : [];
     const html = crew
       .map((p) => `<button type="button" ${p.phone ? `data-drop="${p.key}" aria-label="Take ${esc(p.name)} off"` : 'disabled'} style="--pc:${color(p.look)}">${avatar(p.look, 34)}<span>${esc(p.name)}</span>${p.phone ? '<i>✕</i>' : ''}</button>`)
+      .concat(free.map((p) => `<button type="button" class="free" data-add="${esc(p.name)}" ${p.phone || (p.held && p.connected) ? 'disabled' : ''} style="--pc:${color(p.look)}">${avatar(p.look, 34)}<span>${esc(p.name)}</span><i>+</i></button>`))
       .join('');
     if (list.dataset.html === html) return;
     list.dataset.html = html;
     list.innerHTML = html;
     list.querySelectorAll<HTMLButtonElement>('[data-drop]').forEach((x) => x.addEventListener('click', () => say('seat', { act: 'drop', key: x.dataset.drop! })));
+    list.querySelectorAll<HTMLButtonElement>('[data-add]').forEach((x) => x.addEventListener('click', () => say('seat', { act: 'add', name: x.dataset.add! })));
     const full = players.filter((p) => p.role === 'player').length >= MAX_PLAYERS;
     const input = body.querySelector<HTMLInputElement>('.tin')!;
     input.disabled = full;
     input.placeholder = full ? `All ${MAX_PLAYERS} seats are taken` : 'Name';
   }
 
-  // Our key is pidKey(pid) unless we took over a seat by name; then find it by name.
+  /** The seat the TV says this phone has, if it does. */
   let myKey = myPidKey;
-  function myKeyGuess(): string {
-    if (!st) return myKey;
-    if (st.room.players.some((p) => p.key === myKey)) return myKey;
-    const byName = st.room.players.find((p) => p.name.toLowerCase() === myName.toLowerCase());
-    if (byName && joinedOnce) myKey = byName.key;
-    else if (byName && st.room.players.every((p) => p.key !== myPidKey)) myKey = byName.key;
-    return myKey;
+  function seat(): string | undefined {
+    const key = st?.devices[myPidKey];
+    if (key) myKey = key;
+    return key;
   }
 
   // Shell countdown bar.
@@ -444,7 +604,7 @@ function play(room: string, myName: string): void {
       lastStateAt = Date.now();
       cover.classList.add('hidden');
       // Not in the room (e.g. the host restarted without us): join again.
-      const inRoom = st.room.players.some((p) => p.key === myKeyGuess());
+      const inRoom = !!seat();
       if (!inRoom && Date.now() - lastJoin > 3000) doJoin();
       render();
     } else if (m.type === 'err' && (m.payload.to === myPidKey || m.payload.to === myKey)) {
@@ -472,7 +632,7 @@ function play(room: string, myName: string): void {
   let lastJoin = 0;
   function doJoin(): void {
     lastJoin = Date.now();
-    say('join', { name: myName });
+    say('join', asHost ? { name: myName, host: true } : { name: myName });
   }
 
   const hello = (sync: boolean) => say('hello', { sync });
@@ -523,5 +683,5 @@ const want = normalizeRoomCode(params.get('room') ?? '');
 const session = loadSession();
 if (session && (!want || want === session.room)) {
   history.replaceState(null, '', `?room=${session.room}`);
-  play(session.room, session.name);
+  play(session.room, session.name, session.host);
 } else showJoin();

@@ -17,6 +17,7 @@
 import type { GameCtx, GameLogic, Seat, TimerInfo } from '../../core/game';
 import { inputDeadline } from '../../core/game';
 import { type Undo, remember, takeBack } from '../../core/hosted';
+import { type Ledger, credit, movePlayer, newLedger, roundDone, share as shareOut } from '../../core/ledger';
 import { shuffle } from '../../core/rng';
 import { MAX_PLAYERS } from '../../core/room';
 import { CREW_NAMES, CROWD, dealCrews } from '../../core/share';
@@ -57,6 +58,8 @@ export interface Round {
   topic: Topic;
   /** Who got it (a team in a team game, or else an index into seats), or null for nobody. */
   winner: number | null;
+  /** In a team game, who on that team got it, if the host said. */
+  by?: number | null;
 }
 
 export interface PosterState {
@@ -67,6 +70,12 @@ export interface PosterState {
   rehearse: boolean;
   /** Indexes into seats, in drawing order. Null when it's everyone for themselves. */
   teams: number[][] | null;
+  /** Indexes into seats of whoever is in the game right now. Seats themselves are never taken out. */
+  here: number[];
+  /** Whose turn it is to draw. */
+  drawer: number;
+  /** Where each team (or the whole table) is in its drawing order. */
+  next: number[];
   /** Any team can guess, not just the artist's. */
   open: boolean;
   /** Points the host added or took off, per scorer. */
@@ -85,20 +94,30 @@ export interface PosterState {
   choices: Topic[];
   topic: Topic | null;
   rounds: Round[];
+  ledger: Ledger;
 }
 
-export function drawerOf(s: PosterState): number {
-  if (!s.teams) return s.turn % s.seats.length;
-  const team = s.teams[s.turn % s.teams.length];
-  return team[Math.floor(s.turn / s.teams.length) % team.length];
+export const drawerOf = (s: PosterState): number => s.drawer;
+/** Everyone who takes turns to draw: a queue per team, or just the one. */
+const queues = (s: PosterState): number[][] => s.teams ?? [s.here];
+/** Who draws on this turn, going by the queues. */
+function upOn(s: PosterState, turn: number): number {
+  const q = turn % queues(s).length;
+  return queues(s)[q][(s.next[q] ?? 0) % queues(s)[q].length];
 }
+function takeDrawer(s: PosterState): void {
+  const q = s.turn % queues(s).length;
+  s.drawer = upOn(s, s.turn);
+  s.next[q] = ((s.next[q] ?? 0) + 1) % queues(s)[q].length;
+}
+const keysOf = (s: PosterState, seats: number[]): string[] => seats.map((i) => s.seats[i].key);
 /** The team whose artist is up. */
 const drawTeam = (s: PosterState): number | null => (s.teams ? s.turn % s.teams.length : null);
 /** Whoever takes turns: the teams, or everyone. */
-const lapOf = (s: PosterState): number => s.teams?.length ?? s.seats.length;
+const lapOf = (s: PosterState): number => s.teams?.length ?? s.here.length;
 /** Few enough to play either way, and enough for teams. */
-const canChoose = (s: PosterState): boolean => s.seats.length <= MAX_SOLO && s.seats.length >= MIN_TEAM_PLAYERS;
-const byTeams = (s: PosterState): boolean => s.seats.length > MAX_SOLO || (canChoose(s) && (s.wantTeams ?? (s.rehearse || s.seats.length >= CROWD)));
+const canChoose = (s: PosterState): boolean => s.here.length <= MAX_SOLO && s.here.length >= MIN_TEAM_PLAYERS;
+const byTeams = (s: PosterState): boolean => s.here.length > MAX_SOLO || (canChoose(s) && (s.wantTeams ?? (s.rehearse || s.here.length >= CROWD)));
 
 /** Each scorer's points, worked out from the rounds so a wrong tap can be undone. */
 function scores(s: PosterState): number[] {
@@ -113,7 +132,8 @@ function scores(s: PosterState): number[] {
 
 /** Teams that follow the phones people joined on, as far as they can. Or none, when it's everyone for themselves. */
 function deal(s: PosterState, rand: () => number): void {
-  s.teams = byTeams(s) ? dealCrews(s.seats, rand).map((t) => t.map((k) => s.seats.findIndex((p) => p.key === k))) : null;
+  s.teams = byTeams(s) ? dealCrews(s.here.map((i) => s.seats[i]), rand).map((t) => t.map((k) => s.seats.findIndex((p) => p.key === k))) : null;
+  s.next = queues(s).map(() => 0);
 }
 
 /** Topics this TV hasn't used come first, then the ones used longest ago. */
@@ -133,6 +153,7 @@ function toShow(s: PosterState, phase: Phase, timer: TimerInfo | null = null): v
 
 function toPick(s: PosterState): void {
   toShow(s, 'pick');
+  takeDrawer(s);
   s.topic = null;
   s.undo = null;
   // Dealt topics go to the back, so a very long game wraps around instead of running out.
@@ -158,6 +179,8 @@ function endsAt(s: PosterState, turns: number, spent: number, lap: number): bool
 }
 
 function nextTurn(s: PosterState, ctx: GameCtx): void {
+  // A turn that was skipped wasn't a round for anybody.
+  if (s.phase === 'result') roundDone(s.ledger, keysOf(s, s.here));
   s.turn++;
   const size = lapOf(s);
   if (s.turn % size === 0) {
@@ -172,10 +195,19 @@ function nextTurn(s: PosterState, ctx: GameCtx): void {
 }
 
 /** Null when nobody got it. */
-function finishRound(s: PosterState, winner: number | null): boolean {
+function finishRound(s: PosterState, winner: number | null, by: number | null = null): boolean {
   if (s.phase !== 'draw' || (winner !== null && !canWin(s, winner))) return false;
+  if (s.teams && by !== null && (by === s.drawer || !s.teams[winner!]?.includes(by))) return false;
   remember(s, winner === null ? '“nobody got it”' : `“${s.teams ? CREW_NAMES[winner] : s.seats[winner].name}”`);
-  s.rounds.push({ drawer: drawerOf(s), topic: s.topic!, winner });
+  s.rounds.push({ drawer: drawerOf(s), topic: s.topic!, winner, by });
+  if (winner !== null) {
+    const { pts } = s.topic!;
+    const l = s.ledger;
+    if (s.teams) shareOut(l, keysOf(s, s.teams[winner]), pts);
+    credit(l, s.seats[s.teams ? (by ?? -1) : winner]?.key, pts);
+    // An artist whose drawing was stolen didn't get it across to their own team.
+    if (!s.teams || winner === drawTeam(s)) credit(l, s.seats[s.drawer].key, pts);
+  }
   toShow(s, 'result');
   return true;
 }
@@ -183,6 +215,16 @@ function finishRound(s: PosterState, winner: number | null): boolean {
 function toDraw(s: PosterState, ctx: GameCtx): void {
   s.open = !s.teams;
   toShow(s, 'draw', inputDeadline(s.teams ? TEAM_DRAW_MS : DRAW_MS, ctx));
+}
+
+/** After a round, say who on the winning team got it. */
+function nameGuesser(s: PosterState, by: number): boolean {
+  const r = s.rounds[s.rounds.length - 1];
+  if (s.phase !== 'result' || !s.teams || !r || r.winner === null || r.by === by || by === r.drawer || !s.teams[r.winner].includes(by)) return false;
+  if (r.by != null) credit(s.ledger, s.seats[r.by].key, -r.topic.pts);
+  credit(s.ledger, s.seats[by].key, r.topic.pts);
+  r.by = by;
+  return true;
 }
 
 function choose(s: PosterState, i: number): boolean {
@@ -195,7 +237,7 @@ function choose(s: PosterState, i: number): boolean {
 /** Can this team (or player) be the one who got it? */
 function canWin(s: PosterState, i: number): boolean {
   if (s.teams) return !!s.teams[i] && (s.open || i === drawTeam(s));
-  return !!s.seats[i] && i !== drawerOf(s);
+  return s.here.includes(i) && i !== drawerOf(s);
 }
 
 function advance(s: PosterState, ctx: GameCtx): void {
@@ -234,6 +276,9 @@ export const posterLogic: GameLogic<PosterState> = {
       wantTeams: null,
       rehearse: !!ctx.rehearse,
       teams: null,
+      here: players.map((_, i) => i),
+      drawer: 0,
+      next: [],
       open: true,
       fixes: [],
       startedAt: ctx.now,
@@ -247,6 +292,7 @@ export const posterLogic: GameLogic<PosterState> = {
       choices: [],
       topic: null,
       rounds: [],
+      ledger: newLedger(),
     };
     deal(s, ctx.rand);
     return s;
@@ -267,7 +313,11 @@ export const posterLogic: GameLogic<PosterState> = {
     adjust(s, id, by) {
       const i = Number(id);
       const now = scores(s)[i];
-      if (now !== undefined) s.fixes[i] = (s.fixes[i] ?? 0) + Math.max(-now, by);
+      if (now === undefined) return;
+      const change = Math.max(-now, by);
+      s.fixes[i] = (s.fixes[i] ?? 0) + change;
+      if (s.teams) shareOut(s.ledger, keysOf(s, s.teams[i]), change);
+      else credit(s.ledger, s.seats[i].key, change);
     },
     actions(s) {
       if (s.phase === 'teams') return s.teams ? [{ id: 'shuffle', label: '🔀 Shuffle teams' }] : [];
@@ -277,8 +327,9 @@ export const posterLogic: GameLogic<PosterState> = {
       return s.teams.map((_, i) => ({ id: `won:${i}`, label: `✓ ${CREW_NAMES[i]} got it` })).filter((_, i) => canWin(s, i));
     },
     act(s, id, ctx) {
-      const [what, i] = id.split(':');
-      if (what === 'won') return finishRound(s, Number(i));
+      const [what, i, by] = id.split(':');
+      if (what === 'won') return finishRound(s, Number(i), by === undefined ? null : Number(by));
+      if (what === 'who') return nameGuesser(s, Number(i));
       if (what === 'pick') return choose(s, Number(i));
       if (what === 'undo') return takeBack(s);
       if (what === 'back' && s.phase === 'ready') {
@@ -294,11 +345,33 @@ export const posterLogic: GameLogic<PosterState> = {
     },
   },
 
+  night: {
+    teams: (s) => (s.teams ? s.teams.map((t, i) => ({ name: CREW_NAMES[i], keys: keysOf(s, t) })) : [{ name: 'Players', keys: keysOf(s, s.here) }]),
+    ledger: (s) => s.ledger,
+    place(s, seat, team) {
+      if (s.phase === 'over' || s.phase === 'done') return 'This game is over.';
+      let i = s.seats.findIndex((p) => p.key === seat.key);
+      const from = queues(s).findIndex((q) => q.includes(i));
+      if (team !== null && !queues(s)[team]) return 'That team isn’t in this game.';
+      if (from === (team ?? -1)) return null;
+      if (i < 0) i = s.seats.push(seat) - 1;
+      const wrong = movePlayer(queues(s), s.next, i, team);
+      if (wrong) return wrong;
+      if (team === null) s.ledger.was[seat.key] = from;
+      if (s.teams) s.here = s.teams.flat().sort((a, b) => a - b);
+      // Undoing would bring the old teams back.
+      s.undo = null;
+      // The artist has gone: the next one on their team steps up, with topics of their own.
+      if (i === s.drawer && ['pick', 'ready', 'draw'].includes(s.phase)) toPick(s);
+      return null;
+    },
+  },
+
   isOver: (s) => s.phase === 'done',
 
   results(s) {
     const pts = scores(s);
-    return Object.fromEntries(s.seats.map((p, i) => [p.key, pts[s.teams ? s.teams.findIndex((t) => t.includes(i)) : i]]));
+    return Object.fromEntries(s.seats.map((p, i) => [p.key, pts[s.teams ? s.teams.findIndex((t) => t.includes(i)) : i] ?? 0]));
   },
 
   publicState(s) {
@@ -313,7 +386,8 @@ export const posterLogic: GameLogic<PosterState> = {
       teams: s.teams,
       drawTeam: drawTeam(s),
       open: s.open,
-      nextDrawer: drawerOf({ ...s, turn: s.turn + 1 }),
+      nextDrawer: upOn(s, s.turn + 1),
+      here: s.here,
       lapEnds: (s.turn + 1) % lapOf(s) === 0,
       lastLap: s.lastLap,
       drawer: drawerOf(s),

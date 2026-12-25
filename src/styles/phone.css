@@ -394,3 +394,37 @@ h2 { margin: .2em 0; }
   .glist:not(:has(> :nth-child(5))) .gbtn b { font-size: 15px; }
   .glist:not(:has(> :nth-child(5))) .gbtn small { display: none; }
 }
+
+/* Picking your name off the family list. */
+.join.who { justify-content: flex-start; overflow-y: auto; gap: 12px; }
+.who > * { flex: none; }
+.who form { display: grid; gap: 12px; }
+.who p { margin: 0; }
+.who-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.who-list button { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 50px; padding: 4px 10px; border: 0; border-left: 8px solid var(--pc); border-radius: 12px; background: var(--panel); color: var(--ink); text-align: left; }
+.who-list b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.who-list small { color: var(--muted); }
+.who-list button:disabled { opacity: .45; }
+.names-list:has(.free) { overflow-y: auto; grid-auto-rows: 48px; }
+.names-list .free { background: none; border: 2px solid var(--line); border-left: 8px solid var(--pc); color: var(--muted); }
+.names-list .free:disabled { opacity: .4; }
+
+/* The host's list of people and teams, over whatever's on. */
+.phone-root { position: relative; }
+.people-over { position: absolute; inset: 0; z-index: 6; background: var(--bg); overflow-y: auto; }
+.people-over .screen { justify-content: flex-start; min-height: 100%; height: auto; gap: 10px; }
+.people-over h1 { margin: 0; font-size: 1.5em; }
+.people-over p { margin: 0; font-size: .9em; }
+.pp-group h3 { margin: 8px 0 6px; font-size: 1em; }
+.pp { margin-bottom: 6px; border-left: 8px solid var(--pc); border-radius: 12px; background: var(--panel); }
+.pp-name { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 46px; padding: 4px 12px; border: 0; background: none; color: var(--ink); text-align: left; }
+.pp-name b { flex: 1; }
+.pp-name small { color: var(--muted); }
+.pp-do { display: flex; flex-wrap: wrap; gap: 8px; padding: 2px 12px 12px; }
+.pp-do .btn { background: var(--bg2); color: var(--ink); min-height: 44px; }
+.people-over .huge { position: sticky; bottom: 10px; font-size: 1.2em; margin-top: auto; }
+.vip-head .btn { flex: 1; white-space: nowrap; }
+.pick-n { font-size: 7em; font-weight: 900; line-height: 1; color: var(--gold); }
+.picks-at { list-style: none; margin: 0; padding: 0; font-size: 1.4em; text-align: left; }
+.picks-at b { display: inline-block; min-width: 2.2em; color: var(--gold); }
+.vip-head > [data-people], .vip-head > [data-order] { min-width: 0; padding: .7em .4em; font-size: .92em; }

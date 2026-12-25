@@ -13,6 +13,7 @@
 import type { GameCtx, GameLogic, Seat, TimerInfo, Who } from '../../core/game';
 import { inputDeadline } from '../../core/game';
 import { type Undo, remember, takeBack } from '../../core/hosted';
+import { type Ledger, credit, movePlayer, newLedger, roundDone, share as shareOut } from '../../core/ledger';
 import { MAX_PLAYERS } from '../../core/room';
 import { shuffle } from '../../core/rng';
 import { byPhone, dealTeams, phonesAreTeams } from '../../core/share';
@@ -91,6 +92,7 @@ export interface HallsState {
   /** The host's ruling on each team's last answer. */
   marks: Array<boolean | null>;
   undo: Undo | null;
+  ledger: Ledger;
 }
 
 const MAX_TEAMS = TEAM_NAMES.length;
@@ -182,6 +184,7 @@ function buzzIn(s: HallsState, team: number, key: string | null, ctx: GameCtx): 
 function change(s: HallsState, team: number, by: number): number {
   const before = s.scores[team];
   s.scores[team] = Math.max(0, before + by);
+  shareOut(s.ledger, s.teams[team], s.scores[team] - before);
   return s.scores[team] - before;
 }
 
@@ -191,7 +194,9 @@ function rule(s: HallsState, right: boolean, ctx: GameCtx): boolean {
   const { team, key } = s.buzz;
   const value = VALUES[s.at![1]];
   remember(s, `${right ? 'right' : 'wrong'} for ${TEAM_NAMES[team]}`);
-  s.tries.push({ team, key, right, change: change(s, team, right ? value : -value / 2) });
+  const by = change(s, team, right ? value : -value / 2);
+  credit(s.ledger, key, by);
+  s.tries.push({ team, key, right, change: by });
   if (right) s.control = team;
   if (right || !teamsLeft(s).length) toReveal(s, ctx);
   else toBuzz(s, ctx);
@@ -237,6 +242,7 @@ function advance(s: HallsState, ctx: GameCtx): void {
     case 'answer':
       return void rule(s, false, ctx);
     case 'reveal':
+      roundDone(s.ledger, s.teams.flat());
       if (cleared(s) && !s.lastClue && ctx.now - s.startedAt < FRESH_BOARD_BEFORE_MS) {
         s.boardNo++;
         dealBoard(s, ctx);
@@ -254,6 +260,7 @@ function advance(s: HallsState, ctx: GameCtx): void {
     case 'final':
       return toFinalReveal(s, ctx);
     case 'finalReveal':
+      roundDone(s.ledger, s.teams.flat());
       return enter(s, 'over', ctx);
     case 'over':
       s.phase = 'done';
@@ -299,6 +306,7 @@ export const hallsLogic: GameLogic<HallsState> = {
       bets: [],
       marks: [],
       undo: null,
+      ledger: newLedger(),
     };
     dealBoard(s, ctx);
     return s;
@@ -342,6 +350,11 @@ export const hallsLogic: GameLogic<HallsState> = {
           return openClue(s, Number(a), Number(b), ctx);
         case 'buzz':
           return buzzIn(s, Number(a), null, ctx);
+        case 'who':
+          // The host tapped a team, and now says who's answering (or the wrong name buzzed).
+          if (s.phase !== 'answer' || !s.teams[s.buzz!.team].includes(a)) return false;
+          s.buzz!.key = a;
+          return true;
         case 'right':
         case 'wrong':
           return rule(s, what === 'right', ctx);
@@ -358,6 +371,24 @@ export const hallsLogic: GameLogic<HallsState> = {
           return takeBack(s);
       }
       return false;
+    },
+  },
+
+  night: {
+    teams: (s) => s.teams.map((keys, t) => ({ name: TEAM_NAMES[t], keys })),
+    ledger: (s) => s.ledger,
+    place(s, seat, team, ctx) {
+      if (s.phase === 'over' || s.phase === 'done') return 'This game is over.';
+      const from = teamOf(s, seat.key);
+      const wrong = movePlayer(s.teams, s.next, seat.key, team);
+      if (wrong || from === (team ?? -1)) return wrong;
+      if (team === null) s.ledger.was[seat.key] = from;
+      s.seats = [...s.seats.filter((p) => p.key !== seat.key), ...(team === null ? [] : [seat])];
+      // Undoing would bring the old teams back.
+      s.undo = null;
+      if (s.picker === seat.key) s.picker = takeNext(s, s.control, ctx.active);
+      if (s.buzz?.key === seat.key) s.buzz.key = null;
+      return null;
     },
   },
 
