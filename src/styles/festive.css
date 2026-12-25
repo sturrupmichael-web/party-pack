@@ -37,18 +37,8 @@ body.tv[data-festive] { background: radial-gradient(ellipse at 50% 0%, var(--glo
 .tv[data-festive] .ml-card.top::before { content: ''; position: absolute; left: calc(50% - 52px); top: -22px; width: 104px; height: 73px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 70'%3E%3Cpath d='M14 56C18 20 48 2 84 22L90 40L70 34Q80 44 82 56Z' fill='%23e0303c'/%3E%3Crect x='6' y='50' width='82' height='17' rx='8.5' fill='%23fff'/%3E%3Ccircle cx='90' cy='42' r='9' fill='%23fff'/%3E%3C/svg%3E") center / contain no-repeat; transform: rotate(-8deg); }
 
 /* Odd One In: answers on gift tags. */
-.tv[data-festive] .oo-card { position: relative; background: #fffaf0; }
-.tv[data-festive] .oo-card::after { content: ''; position: absolute; right: 18px; top: 16px; width: 34px; height: 34px; border-radius: 50%; background: var(--bg); border: 6px solid #e0a526; }
-.tv[data-festive] .oo-name { color: #7a4a50; padding-right: 48px; }
-.tv[data-festive] .oo-card i { color: #94686d; }
 
 /* Same Brain: each pair is an ornament hanging from the tree. */
-.tv[data-festive] .sb-card { position: relative; }
-.tv[data-festive] .sb-card::before { content: ''; position: absolute; left: calc(50% - 34px); top: -36px; width: 68px; height: 24px; border-radius: 8px 8px 0 0; background: repeating-linear-gradient(90deg, #e0a526 0 9px, #ffd877 9px 17px); }
-.tv[data-festive] .sb-card::after { content: ''; position: absolute; left: calc(50% - 14px); top: -58px; width: 28px; height: 28px; border: 5px solid #e0a526; border-bottom: 0; border-radius: 14px 14px 0 0; }
-.tv[data-festive] .sb-ans { background: #fffaf0; }
-.tv[data-festive] .sb-card.shut .sb-ans { background: var(--panel); }
-.tv[data-festive] .sb-ans i, .tv[data-festive] .sb-ans small { color: #4f6b5e; }
 
 /* Family Feud: unopened answers are wrapped presents. */
 .tv[data-festive] .mj-tile:not(.open) { --wrap: #b3263a; border-color: transparent; background: linear-gradient(90deg, transparent calc(50% - 13px), #ffd877 0 calc(50% + 13px), transparent 0), linear-gradient(transparent calc(50% - 13px), #ffd877 0 calc(50% + 13px), transparent 0), var(--wrap); }
@@ -60,7 +50,7 @@ body.tv[data-festive] { background: radial-gradient(ellipse at 50% 0%, var(--glo
 /* Pictionary: candy-cane tape, and ink that suits the page. */
 .tv[data-festive] .pc-sheet { color: #35101a; }
 .tv[data-festive] .pc-sheet::before, .tv[data-festive] .pc-sheet::after { background: var(--candy); }
-.tv[data-festive] .pc-sheet .kicker, .tv[data-festive] .pc-was, .tv[data-festive] .pc-kit, .tv[data-festive] .pc-awards small { color: #1f6b4a; }
+.tv[data-festive] .pc-sheet .kicker, .tv[data-festive] .pc-was, .tv[data-festive] .pc-awards small { color: #1f6b4a; }
 .tv[data-festive] .pc-hint span { border-color: #1f6b4a; }
 .tv[data-festive] .pc-clock:not(.urgent) { color: #17573c; }
 

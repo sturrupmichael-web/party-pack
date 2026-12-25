@@ -78,7 +78,7 @@ export function gameById(id: string | null | undefined): GameModule | undefined 
 }
 
 /** Several players can share a phone in this game. (Pictionary has just the one phone anyway.) */
-export const canShare = (mod: GameModule): boolean => !!mod.views.share || mod.logic.id === 'poster';
+export const canShare = (mod: GameModule): boolean => !!mod.views.share;
 
 /** Who plays this game: everyone seated, minus the host, and minus bots and names on a shared phone where the game can't have them. */
 export function seatsFor<P extends { bot?: boolean; phone?: string; vip?: boolean }>(mod: GameModule, seatedPlayers: P[]): P[] {

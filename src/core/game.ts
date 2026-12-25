@@ -70,8 +70,6 @@ export interface GameLogic<S = any> {
   tagline: string;
   minPlayers: number;
   maxPlayers: number;
-  /** Replaces "3–8 players" in the picker, for games not played one phone each. */
-  needs?: string;
   /** Run from the VIP's phone: they see the answers, judge them and move the game on, and don't play. */
   hosted?: boolean;
   /** The game ends on its own scoreboard, so the shell's results screen is skipped. */
@@ -177,6 +175,16 @@ export interface PadButton {
   disabled?: boolean;
 }
 
+/** Something for one player to look at, and pick from, on the host's phone. */
+export interface PadPeek {
+  key: string;
+  name: string;
+  kicker: string;
+  text?: string;
+  /** A choice with an empty id only closes the screen. */
+  choices: PadButton[];
+}
+
 /** What the host's phone shows. Plain text throughout: the shell escapes it. */
 export interface Pad {
   title: string;
@@ -187,6 +195,12 @@ export interface Pad {
   /** What to do now. */
   tip?: string;
   groups?: Array<{ title?: string; cols: number; small?: boolean; buttons: PadButton[] }>;
+  /**
+   * Private things for players whose names are on the host's own phone. Each is a
+   * button that covers the screen until the phone has changed hands, then again
+   * until the host has it back, so neither sees what's meant for the other.
+   */
+  peeks?: PadPeek[];
   /** Label for the button that moves on. Left out when a ruling has to come first. */
   next?: string;
   nextOff?: boolean;
