@@ -37,7 +37,6 @@
         "500": [
           {"q":"Danny Kaye and Rosemary Clooney put on a show at a Vermont inn in this 1954 musical.","a":"White Christmas"},
           {"q":"Emma Thompson hopes for a necklace and gets a CD by this \"Big Yellow Taxi\" singer instead.","a":"Joni Mitchell","note":"Worst present you've ever had from a partner?"},
-          {"q":"Tom Cruise leaves a Christmas party and ends up at a masked orgy in this 1999 film.","a":"Eyes Wide Shut","note":"Christmas movie, yes or no?"},
           {"q":"Paul Giamatti plays a grumpy teacher stuck at school over Christmas in this 2023 film.","a":"The Holdovers","also":["Holdovers"]},
           {"q":"He directed Elf and Iron Man, and plays Tony Stark's driver, Happy.","a":"Jon Favreau","also":["Favreau"]}
         ]
@@ -188,7 +187,6 @@
         "200": [
           {"q":"Christmas Eve in Japan is mostly for couples, much like this other holiday.","a":"Valentine's Day"},
           {"q":"A Swedish town builds a giant straw one of these farm animals. People keep burning it down.","a":"Goat"},
-          {"q":"The caganer, a little man in Spanish nativity scenes, has his trousers down to do this.","a":"Poop","also":["Any word for it"],"note":"What would your family add to a nativity scene?"},
           {"q":"People in the Philippines start playing Christmas songs in this month, the first ending in \"-ber\".","a":"September","note":"When is it legally acceptable to start?"},
           {"q":"Mexican families hang up a star-shaped one of these at Christmas and hit it with a stick.","a":"Piñata"}
         ],
