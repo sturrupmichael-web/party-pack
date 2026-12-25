@@ -1,15 +1,16 @@
 /**
- * Christmas Family Feud: Team Naughty against Team Nice, with a host who has the
+ * Christmas Family Feud: Naughty, Nice and Jolly, with a host who has the
  * answers on their phone. Five stockings hang on the mantel, each hiding a
- * popular answer to a Christmas question. The teams take turns: one player says
- * a guess out loud, team mates whisper ideas, and the host taps the answer it
- * matches or a miss. A right answer scores its points on the spot. A wrong one
- * earns a lump of coal, and a team with two lumps sits out the rest of the
- * question while the other team keeps guessing.
+ * popular answer to a Christmas question.
+ *
+ * One player from each team steps up, and the first to buzz with an answer
+ * that's in there wins the stockings for their team. That team takes turns
+ * guessing, out loud, until it has them all or has three lumps of coal. Then
+ * the other teams get one guess each, whoever is behind first, and the first
+ * right one steals the pot.
  *
  * Nothing moves on until the host taps. The clock only decides which question is
- * the last: the first to start after LAST_CALL_MS. It's worth double, and the
- * team that's behind guesses first.
+ * the last: the first to start after LAST_CALL_MS. It's worth double.
  *
  * Every question was really asked on Family Feud, and scores the show's own
  * points for its top five answers (content.json).
@@ -20,7 +21,7 @@ import { type Undo, remember, takeBack } from '../../core/hosted';
 import { type Ledger, credit, movePlayer, newLedger, roundDone, share as shareOut } from '../../core/ledger';
 import { MAX_PLAYERS } from '../../core/room';
 import { shuffle } from '../../core/rng';
-import { dealTeams, phonesAreTeams } from '../../core/share';
+import { byPhone, dealTeams, phonesAreTeams } from '../../core/share';
 import { store } from '../../ui/dom';
 import type { Answer } from '../majority/logic';
 import content from './content.json';
@@ -44,23 +45,29 @@ export const QUESTIONS: Question[] = (content.questions as Array<{ id: string; a
   answers: x.a.map(([text, ...also]) => ({ text, also })),
 }));
 
-export const TEAM_NAMES = ['Naughty', 'Nice'] as const;
-/** Lumps of coal that put a team out of the question. */
-export const COAL_MAX = 2;
+export const TEAM_NAMES = ['Naughty', 'Nice', 'Jolly'] as const;
+const MAX_TEAMS = TEAM_NAMES.length;
+/** Lumps of coal that end a team's go at the stockings. */
+export const COAL_MAX = 3;
+/** Face-offs nobody gets right before the stockings go to the team that's behind. */
+export const MAX_RACES = 2;
 /** With this, a game lasts 20 to 30 minutes however fast the table plays. */
-export const LAST_CALL_MS = 21 * 60_000;
+export const LAST_CALL_MS = 19 * 60_000;
 /** The board shows small numbers; the pack's scoreboard counts in hundreds. */
 export const SCORE_SCALE = 5;
 export const WIN_BONUS = 500;
 const SEEN_KEY = 'partypack.stocking.seen';
 
-type Team = 0 | 1;
-/** teams → rules → ((turn → turnEnd)* → reveal)* → over → done */
-export type Phase = 'teams' | 'rules' | 'turn' | 'turnEnd' | 'reveal' | 'over' | 'done';
+/** teams → rules → ((race → face)* → raceEnd → (turn → turnEnd)* → (steal → stealEnd)* → reveal)* → over → done */
+export type Phase = 'teams' | 'rules' | 'race' | 'face' | 'raceEnd' | 'turn' | 'turnEnd' | 'steal' | 'stealEnd' | 'reveal' | 'over' | 'done';
 
 export interface StockingState {
   seats: Seat[];
-  teams: [string[], string[]];
+  teams: string[][];
+  /** Most teams there can be with this many players. */
+  teamLimit: number;
+  /** The teams are the ones from Christmas Jeopardy. */
+  carried: boolean;
   /** Every question, in the order they'll be asked. */
   questions: string[];
   round: number;
@@ -71,32 +78,64 @@ export interface StockingState {
   step: number;
   /** A countdown to look at. Nothing happens when it runs out. */
   timer: TimerInfo | null;
-  /** Position in each team's rotation of whoever guesses next. */
-  next: [number, number];
+  /** Position in each team's rotation of whoever goes next. */
+  next: number[];
   shown: boolean[];
-  /** Who found each answer. */
-  by: Array<string | null>;
-  coal: [number, number];
-  /** Points each team has made on this question. */
-  gained: [number, number];
+  /** The team that found each answer. */
+  by: Array<number | null>;
+  /** What the found stockings are worth. */
+  pot: number;
+  /** Who's facing off, one for each team. */
+  racers: string[];
+  races: number;
+  /** Teams that have had their guess, in this face-off or at stealing. */
+  tried: number[];
+  /** The team playing the stockings, once the face-off is won. */
+  control: number | null;
+  /** Nobody won a face-off, so the stockings went to the team that's behind. */
+  gifted: boolean;
+  /** The playing team's lumps on this question. */
+  coal: number;
   /** Whose go it is. */
-  turn: Team;
+  turn: number;
   up: string | null;
   /** The guess just made: the answer it matched, or null for a miss. */
-  guess: { key: string; hit: number | null } | null;
+  guess: { hit: number | null } | null;
+  /** Who got the pot, and whether they stole it. */
+  won: { team: number; pot: number; stolen: boolean } | null;
   undo: Undo | null;
-  scores: [number, number];
-  winner: Team | null;
+  scores: number[];
+  /** Null for a tie at the top. */
+  winner: number | null;
   /** For the final screen: answers found and coal earned by each player. */
   found: Record<string, number>;
   lumps: Record<string, number>;
   ledger: Ledger;
 }
 
-const other = (t: Team): Team => (1 - t) as Team;
 export const question = (s: StockingState): Question => QUESTIONS.find((q) => q.id === s.questions[s.round])!;
-const teamOf = (s: StockingState, k: string): Team | null => (s.teams[0].includes(k) ? 0 : s.teams[1].includes(k) ? 1 : null);
+const teamOf = (s: StockingState, k: string): number => s.teams.findIndex((t) => t.includes(k));
 const valueOf = (s: StockingState, i: number) => question(s).points[i] * (s.last ? 2 : 1);
+const fixed = (s: StockingState) => phonesAreTeams(s.seats, MAX_TEAMS);
+const inRound = (s: StockingState) => !['teams', 'rules', 'over', 'done'].includes(s.phase);
+const judging = (s: StockingState) => s.phase === 'face' || s.phase === 'turn' || s.phase === 'steal';
+/** Three teams from six players up. A play-test makes three as soon as it can, to rehearse the real thing. */
+const limitFor = (players: number, ctx: GameCtx) => Math.min(MAX_TEAMS, Math.max(2, ctx.rehearse ? players : Math.floor(players / 2)));
+
+/** Last game's teams with whoever is playing now, and newcomers on the smallest. Null if that leaves a team empty. */
+function carryOver(players: Seat[], before: string[][] | undefined, limit: number): string[][] | null {
+  if (!before || before.length < 2 || before.length > limit) return null;
+  const teams = before.map((t) => t.filter((k) => players.some((p) => p.key === k)));
+  if (teams.some((t) => !t.length)) return null;
+  for (const p of players) if (!teams.some((t) => t.includes(p.key))) teams.reduce((a, b) => (b.length < a.length ? b : a)).push(p.key);
+  return teams;
+}
+
+function seatTeams(s: StockingState, teams: string[][]): void {
+  s.teams = teams;
+  s.next = teams.map(() => 0);
+  s.scores = teams.map(() => 0);
+}
 
 function loadSeen(): string[] {
   try {
@@ -119,7 +158,7 @@ function markSeen(id: string): void {
 }
 
 /** Next player in a team's rotation, passing over phones that have dropped out. */
-function takeNext(s: StockingState, t: Team, active: string[]): string {
+function takeNext(s: StockingState, t: number, active: string[]): string {
   const team = s.teams[t];
   const start = s.next[t];
   const here = team.findIndex((_, i) => active.includes(team[(start + i) % team.length]));
@@ -128,21 +167,70 @@ function takeNext(s: StockingState, t: Team, active: string[]): string {
   return team[at];
 }
 
-const leader = (s: StockingState): Team | null => (s.scores[0] === s.scores[1] ? null : s.scores[0] > s.scores[1] ? 0 : 1);
+function leader(s: StockingState): number | null {
+  const best = Math.max(...s.scores);
+  const top = s.scores.flatMap((x, t) => (x === best ? [t] : []));
+  return top.length === 1 ? top[0] : null;
+}
 
-function toTurn(s: StockingState, team: Team, ctx: GameCtx): void {
-  s.phase = 'turn';
+/** These teams, whoever is furthest behind first. A tie goes to the next one round from the team in play. */
+function trailing(s: StockingState, teams: number[]): number[] {
+  const n = s.teams.length;
+  const from = (t: number) => (t - (s.control ?? s.round % n) + n) % n;
+  return [...teams].sort((a, b) => s.scores[a] - s.scores[b] || from(a) - from(b));
+}
+const allTeams = (s: StockingState) => s.teams.map((_, t) => t);
+/** Who may steal, in order. */
+const stealers = (s: StockingState) => trailing(s, allTeams(s).filter((t) => t !== s.control && !s.tried.includes(t)));
+
+function enter(s: StockingState, phase: Phase, ctx: GameCtx, countdown = 0): void {
+  s.phase = phase;
   s.step++;
+  s.timer = countdown ? inputDeadline(countdown, ctx) : null;
+}
+
+/** A new face-off: the next player from every team. */
+function toRace(s: StockingState, ctx: GameCtx): void {
+  s.racers = allTeams(s).map((t) => takeNext(s, t, ctx.active));
+  s.races++;
+  s.tried = [];
+  s.up = null;
+  s.guess = null;
+  enter(s, 'race', ctx);
+}
+
+function buzz(s: StockingState, key: string, ctx: GameCtx): boolean {
+  const t = s.racers.indexOf(key);
+  if (s.phase !== 'race' || t < 0 || s.tried.includes(t)) return false;
+  s.turn = t;
+  s.up = key;
+  s.guess = null;
+  enter(s, 'face', ctx, 10_000);
+  return true;
+}
+
+function endRace(s: StockingState, ctx: GameCtx): void {
+  if (s.control === null && s.races >= MAX_RACES) {
+    s.control = trailing(s, allTeams(s))[0];
+    s.gifted = true;
+  }
+  enter(s, 'raceEnd', ctx);
+}
+
+/** The next guess, by the team in control or one that's stealing. */
+function toGuess(s: StockingState, phase: 'turn' | 'steal', team: number, ctx: GameCtx): void {
   s.turn = team;
   s.up = takeNext(s, team, ctx.active);
   s.guess = null;
-  s.timer = inputDeadline(30_000, ctx);
+  enter(s, phase, ctx, 30_000);
 }
 
-function toShow(s: StockingState, phase: 'rules' | 'turnEnd' | 'reveal' | 'over'): void {
-  s.phase = phase;
-  s.step++;
-  s.timer = null;
+function endRound(s: StockingState, team: number, stolen: boolean, ctx: GameCtx): void {
+  s.scores[team] += s.pot;
+  shareOut(s.ledger, s.teams[team], s.pot);
+  s.won = { team, pot: s.pot, stolen };
+  s.up = null;
+  enter(s, 'reveal', ctx);
 }
 
 function newRound(s: StockingState, ctx: GameCtx): void {
@@ -150,36 +238,51 @@ function newRound(s: StockingState, ctx: GameCtx): void {
   s.last = ctx.now - s.startedAt >= LAST_CALL_MS || s.round + 1 >= s.questions.length;
   s.shown = Array(n).fill(false);
   s.by = Array(n).fill(null);
-  s.coal = [0, 0];
-  s.gained = [0, 0];
+  s.pot = 0;
+  s.coal = 0;
+  s.races = 0;
+  s.control = null;
+  s.gifted = false;
+  s.won = null;
   s.undo = null;
   markSeen(question(s).id);
-  const [a, b] = s.scores;
-  // The first guess is the easiest, so it alternates; the last one goes to whoever's behind.
-  const first = s.last && a !== b ? (a < b ? 0 : 1) : ((s.round % 2) as Team);
-  toTurn(s, first, ctx);
+  toRace(s, ctx);
 }
 
 /** The host heard a guess: the answer it matches, or null for a miss. */
 function rule(s: StockingState, hit: number | null, ctx: GameCtx): boolean {
-  if (s.phase !== 'turn' || (hit !== null && s.shown[hit] !== false)) return false;
+  if (!judging(s) || (hit !== null && s.shown[hit] !== false)) return false;
   const key = s.up!;
   remember(s, hit === null ? 'that miss' : `“${question(s).answers[hit].text}”`);
-  s.guess = { key, hit };
+  s.guess = { hit };
   if (hit !== null) {
     const pts = valueOf(s, hit);
     s.shown[hit] = true;
-    s.by[hit] = key;
-    s.scores[s.turn] += pts;
-    s.gained[s.turn] += pts;
+    s.by[hit] = s.turn;
+    s.pot += pts;
+    // Whoever finds it keeps the credit, even if the pot is stolen.
     credit(s.ledger, key, pts);
-    shareOut(s.ledger, s.teams[s.turn], pts);
     s.found[key] = (s.found[key] ?? 0) + 1;
-  } else {
-    s.coal[s.turn]++;
-    s.lumps[key] = (s.lumps[key] ?? 0) + 1;
   }
-  toShow(s, 'turnEnd');
+  if (s.phase === 'face') {
+    s.tried.push(s.turn);
+    if (hit !== null) s.control = s.turn;
+    if (hit !== null || s.tried.length === s.teams.length) endRace(s, ctx);
+    else {
+      // The rest can still buzz.
+      s.up = null;
+      enter(s, 'race', ctx);
+    }
+  } else if (s.phase === 'turn') {
+    if (hit === null) {
+      s.coal++;
+      s.lumps[key] = (s.lumps[key] ?? 0) + 1;
+    }
+    enter(s, 'turnEnd', ctx);
+  } else {
+    s.tried.push(s.turn);
+    enter(s, 'stealEnd', ctx);
+  }
   return true;
 }
 
@@ -187,22 +290,35 @@ function rule(s: StockingState, hit: number | null, ctx: GameCtx): boolean {
 function advance(s: StockingState, ctx: GameCtx): void {
   switch (s.phase) {
     case 'teams':
-      return toShow(s, 'rules');
+      return enter(s, 'rules', ctx);
     case 'rules':
       s.startedAt = ctx.now;
       return newRound(s, ctx);
+    case 'race':
+      // None of them knows.
+      return endRace(s, ctx);
+    case 'face':
     case 'turn':
+    case 'steal':
       return void rule(s, null, ctx);
-    case 'turnEnd': {
-      if (s.shown.every(Boolean) || s.coal.every((c) => c >= COAL_MAX)) return toShow(s, 'reveal');
-      const rival = other(s.turn);
-      return toTurn(s, s.coal[rival] < COAL_MAX ? rival : s.turn, ctx);
+    case 'raceEnd':
+      return s.control === null ? toRace(s, ctx) : toGuess(s, 'turn', s.control, ctx);
+    case 'turnEnd':
+      if (s.shown.every(Boolean)) return endRound(s, s.control!, false, ctx);
+      if (s.coal < COAL_MAX) return toGuess(s, 'turn', s.control!, ctx);
+      s.tried = [];
+      // With nothing found there's no pot to steal, but a right guess still earns its points.
+      return toGuess(s, 'steal', stealers(s)[0], ctx);
+    case 'stealEnd': {
+      if (s.guess!.hit !== null) return endRound(s, s.turn, true, ctx);
+      const [thief] = stealers(s);
+      return thief === undefined ? endRound(s, s.control!, false, ctx) : toGuess(s, 'steal', thief, ctx);
     }
     case 'reveal':
       roundDone(s.ledger, s.teams.flat());
       if (s.last) {
         s.winner = leader(s);
-        return toShow(s, 'over');
+        return enter(s, 'over', ctx);
       }
       s.round++;
       return newRound(s, ctx);
@@ -211,19 +327,31 @@ function advance(s: StockingState, ctx: GameCtx): void {
   }
 }
 
+function deal(s: StockingState, count: number, ctx: GameCtx): boolean {
+  // One phone per team: the phones settle it.
+  if (s.phase !== 'teams' || fixed(s) || !Number.isInteger(count) || count < 2 || count > s.teamLimit) return false;
+  seatTeams(s, dealTeams(s.seats, count, ctx.rand));
+  s.carried = false;
+  return true;
+}
+
 export const stockingLogic: GameLogic<StockingState> = {
   id: 'stocking',
   title: 'Christmas Family Feud',
-  tagline: 'Naughty vs Nice. Guess the top Christmas answers.',
+  tagline: 'Three teams. Guess the top Christmas answers, or steal them.',
   minPlayers: 2,
   maxPlayers: MAX_PLAYERS,
   hosted: true,
 
   setup(players, ctx) {
-    const teams = dealTeams(players, 2, ctx.rand) as [string[], string[]];
-    return {
+    const teamLimit = limitFor(players.length, ctx);
+    const byPhones = phonesAreTeams(players, MAX_TEAMS);
+    const kept = byPhones ? null : carryOver(players, ctx.lastTeams, teamLimit);
+    const s: StockingState = {
       seats: players,
-      teams,
+      teams: [],
+      teamLimit,
+      carried: !!kept,
       questions: orderQuestions(ctx.rand),
       round: 0,
       startedAt: ctx.now,
@@ -231,52 +359,80 @@ export const stockingLogic: GameLogic<StockingState> = {
       phase: 'teams',
       step: 0,
       timer: null,
-      next: [0, 0],
+      next: [],
       shown: [],
       by: [],
-      coal: [0, 0],
-      gained: [0, 0],
+      pot: 0,
+      racers: [],
+      races: 0,
+      tried: [],
+      control: null,
+      gifted: false,
+      coal: 0,
       turn: 0,
       up: null,
       guess: null,
+      won: null,
       undo: null,
-      scores: [0, 0],
+      scores: [],
       winner: null,
       found: {},
       lumps: {},
       ledger: newLedger(),
     };
+    seatTeams(s, kept ?? dealTeams(players, byPhones ? byPhone(players).length : teamLimit, ctx.rand));
+    return s;
   },
 
-  // Guesses are said out loud, so only the host's phone plays.
-  onInput: () => false,
+  // Guesses are said out loud, so buzzing is all a player's phone does.
+  onInput(s, who, data, ctx) {
+    const d = (data ?? {}) as { t?: string; step?: number };
+    return who.role === 'player' && d.step === s.step && d.t === 'buzz' && buzz(s, who.key, ctx);
+  },
+
+  // Only the host moves the game on.
   tick: () => false,
 
   skip: advance,
 
   host: {
     step: 5,
-    scores: (s) => TEAM_NAMES.map((name, t) => ({ id: String(t), name: `Team ${name}`, score: s.scores[t] })),
+    scores: (s) => s.scores.map((score, t) => ({ id: String(t), name: `Team ${TEAM_NAMES[t]}`, score })),
     adjust(s, id, by) {
       const t = Number(id);
-      if (t !== 0 && t !== 1) return;
       const before = s.scores[t];
+      if (before === undefined) return;
       s.scores[t] = Math.max(0, before + by);
       shareOut(s.ledger, s.teams[t], s.scores[t] - before);
       if (s.phase === 'over') s.winner = leader(s);
     },
     actions(s) {
-      if (s.phase === 'teams') return phonesAreTeams(s.seats, 2) ? [] : [{ id: 'shuffle', label: '🔀 Shuffle teams' }];
+      if (s.phase === 'teams') return fixed(s) ? [] : [{ id: 'shuffle', label: '🔀 Shuffle teams' }];
       return s.undo ? [{ id: 'undo', label: '↩ Undo the last ruling' }] : [];
     },
     act(s, id, ctx) {
       const [what, a] = id.split(':');
-      if (what === 'hit') return rule(s, Number(a), ctx);
-      if (what === 'miss') return rule(s, null, ctx);
-      if (what === 'undo') return takeBack(s);
-      if (what !== 'shuffle' || s.phase !== 'teams' || phonesAreTeams(s.seats, 2)) return false;
-      s.teams = dealTeams(s.seats, 2, ctx.rand) as [string[], string[]];
-      return true;
+      switch (what) {
+        case 'hit':
+          return rule(s, Number(a), ctx);
+        case 'miss':
+          return rule(s, null, ctx);
+        case 'buzz':
+          return buzz(s, a, ctx);
+        case 'reopen':
+          // Somebody leant on the buzzer, or the wrong name was tapped.
+          if (s.phase !== 'face') return false;
+          s.up = null;
+          enter(s, 'race', ctx);
+          return true;
+        case 'undo':
+          return takeBack(s);
+        case 'shuffle':
+          return deal(s, s.teams.length, ctx);
+        case 'teams':
+          return deal(s, Number(a), ctx);
+      }
+      return false;
     },
   },
 
@@ -287,12 +443,17 @@ export const stockingLogic: GameLogic<StockingState> = {
       if (s.phase === 'over' || s.phase === 'done') return 'This game is over.';
       const from = teamOf(s, seat.key);
       const wrong = movePlayer(s.teams, s.next, seat.key, team);
-      if (wrong || from === team) return wrong;
-      if (team === null) s.ledger.was[seat.key] = from!;
+      if (wrong || from === (team ?? -1)) return wrong;
+      if (team === null) s.ledger.was[seat.key] = from;
       s.seats = [...s.seats.filter((p) => p.key !== seat.key), ...(team === null ? [] : [seat])];
       // Undoing would bring the old teams back.
       s.undo = null;
-      if (s.phase === 'turn' && s.up === seat.key) s.up = takeNext(s, s.turn, ctx.active);
+      const facing = s.phase === 'race' || s.phase === 'face';
+      if (s.up === seat.key || (facing && s.racers[from] === seat.key)) {
+        const sub = takeNext(s, from, ctx.active);
+        if (facing) s.racers[from] = sub;
+        if (s.up === seat.key) s.up = sub;
+      }
       return null;
     },
   },
@@ -300,14 +461,11 @@ export const stockingLogic: GameLogic<StockingState> = {
   isOver: (s) => s.phase === 'done',
 
   results(s) {
-    const out: Record<string, number> = {};
-    for (const t of [0, 1] as const) for (const k of s.teams[t]) out[k] = s.scores[t] * SCORE_SCALE + (s.winner === t ? WIN_BONUS : 0);
-    return out;
+    return Object.fromEntries(s.teams.flatMap((team, t) => team.map((k) => [k, s.scores[t] * SCORE_SCALE + (s.winner === t ? WIN_BONUS : 0)])));
   },
 
   publicState(s) {
-    const inRound = s.phase === 'turn' || s.phase === 'turnEnd' || s.phase === 'reveal';
-    const q = inRound ? question(s) : null;
+    const q = inRound(s) ? question(s) : null;
     const all = s.phase === 'reveal';
     return {
       phase: s.phase,
@@ -321,11 +479,18 @@ export const stockingLogic: GameLogic<StockingState> = {
       aired: q?.aired ?? null,
       talk: all ? q!.talk : null,
       board: q ? q.answers.map((a, i) => (s.shown[i] || all ? { text: a.text, value: valueOf(s, i), by: s.by[i] } : null)) : [],
+      pot: s.pot,
+      racers: s.racers,
+      tried: s.tried,
+      control: s.control,
+      gifted: s.gifted,
       coal: s.coal,
-      gained: s.gained,
       turn: s.turn,
-      up: s.phase === 'turn' ? s.up : null,
+      up: s.up,
       guess: s.guess,
+      /** Teams still to try stealing, after this one. */
+      thieves: s.phase === 'steal' || s.phase === 'stealEnd' ? stealers(s).filter((t) => t !== s.turn) : [],
+      won: s.won,
       winner: s.winner,
       found: s.phase === 'over' ? s.found : null,
       lumps: s.phase === 'over' ? s.lumps : null,
@@ -333,12 +498,17 @@ export const stockingLogic: GameLogic<StockingState> = {
   },
 
   privateState(s, who) {
-    if (who.role !== 'host') return { team: teamOf(s, who.key), up: s.phase === 'turn' && s.up === who.key };
-    const inRound = s.phase === 'turn' || s.phase === 'turnEnd' || s.phase === 'reveal';
+    if (who.role !== 'host') {
+      const t = teamOf(s, who.key);
+      const racing = s.phase === 'race' && s.racers[t] === who.key && !s.tried.includes(t);
+      return { team: t < 0 ? null : t, up: racing || (judging(s) && s.up === who.key) };
+    }
     return {
-      answers: inRound ? question(s).answers.map((a, i) => ({ text: a.text, also: a.also, value: valueOf(s, i), shown: s.shown[i] })) : [],
-      judging: s.phase === 'turn',
-      fixed: phonesAreTeams(s.seats, 2),
+      answers: inRound(s) ? question(s).answers.map((a, i) => ({ text: a.text, also: a.also, value: valueOf(s, i), shown: s.shown[i] })) : [],
+      judging: judging(s),
+      fixed: fixed(s),
+      carried: s.carried,
+      teamLimit: s.teamLimit,
       undo: s.undo?.label ?? null,
     };
   },

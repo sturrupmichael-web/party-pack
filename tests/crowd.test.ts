@@ -81,10 +81,10 @@ describe('Christmas Jeopardy with fifteen', () => {
 });
 
 describe('the Family Feuds with fifteen', () => {
-  it('deals teams of eight and seven, and everyone gets a go', () => {
+  it('deals even teams, and everyone gets a go', () => {
     for (const L of [majorityLogic, stockingLogic] as GameLogic<any>[]) {
       const h = table(L);
-      expect(h.s.teams.map((t: string[]) => t.length).sort()).toEqual([7, 8]);
+      expect(h.s.teams.map((t: string[]) => t.length).sort(), L.id).toEqual(L.id === 'majority' ? [7, 8] : [5, 5, 5]);
       const went = new Set<string>();
       for (let i = 0; i < 4000 && h.s.phase !== 'done'; i++) {
         for (const k of [h.s.up].flat()) if (k) went.add(k);
@@ -111,7 +111,7 @@ describe('play-testing the big group with six', () => {
   const teamSizes = (t: unknown[][]) => t.map((x) => x.length);
 
   it('three phones are three teams, as they will be with fifteen', () => {
-    for (const L of [oddoneLogic, brainLogic, posterLogic, hallsLogic]) expect(teamSizes(table(L as GameLogic<any>, SIX, 4, true).s.teams), L.id).toEqual([2, 2, 2]);
+    for (const L of [oddoneLogic, brainLogic, posterLogic, hallsLogic, stockingLogic]) expect(teamSizes(table(L as GameLogic<any>, SIX, 4, true).s.teams), L.id).toEqual([2, 2, 2]);
     expect(table(brainLogic, SIX, 4, true).s.crews).toBe(true);
   });
 

@@ -87,6 +87,8 @@ export interface HostRoom {
   /** Kicked devices (pids) and seats (keys). */
   banned: string[];
   lastSeen: Record<string, number>;
+  /** Who was on which team in the last Christmas Jeopardy, so Christmas Family Feud can keep them. */
+  lastTeams?: string[][];
 }
 
 export function newRoom(code: string, picked: string): HostRoom {

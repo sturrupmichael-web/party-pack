@@ -31,6 +31,8 @@ export interface GameCtx {
   active: string[];
   /** Play-test: use the big group's rules and teams, however few are playing. */
   rehearse?: boolean;
+  /** The teams from the last Christmas Jeopardy in this room, for a game that keeps them. */
+  lastTeams?: string[][];
 }
 
 export interface Who {

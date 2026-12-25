@@ -215,6 +215,7 @@ function ctx(): GameCtx {
       .filter((p) => p.connected || p.listed)
       .map((p) => p.key),
     rehearse: rehearsing(),
+    lastTeams: room.lastTeams,
   };
 }
 
@@ -603,8 +604,13 @@ function leftOut(mod: GameModule): string {
   return !mod.logic.bot && bots(room).length ? ' (no bots)' : '';
 }
 
+function keepTeams(): void {
+  if (game?.mod.logic.id === 'halls') room.lastTeams = game.mod.logic.night!.teams(game.state).map((t) => [...t.keys]);
+}
+
 function finishGame(): void {
   if (!game) return;
+  keepTeams();
   const { id, title, night: tools, ownScoreboard, results } = game.mod.logic;
   if (room.pub.family) {
     // Only the games that keep a ledger count toward the evening.
@@ -629,6 +635,7 @@ function finishGame(): void {
 }
 
 function toLobby(): void {
+  keepTeams();
   game = null;
   room.pub.mc = null;
   room.pub.phase = 'lobby';
