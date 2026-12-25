@@ -26,15 +26,15 @@ function html(p: Pad): string {
 
 const passTo = (name: string) =>
   `<div class="screen center pad-cover"><p class="kicker">Pass the phone to</p><h1 class="big">${esc(name)}</h1><button class="btn primary huge" data-open>I'm ${esc(name)}, show me</button><button class="link" data-back>Back to the host</button></div>`;
-const opened = (k: PadPeek) =>
-  `<div class="screen pad pad-cover"><p class="kicker">${esc(k.kicker)}</p>${k.text ? `<p class="pad-ask">${esc(k.text)}</p>` : ''}<div class="pad-group" style="--cols:${k.choices.length > 4 ? 2 : 1}">${k.choices.map(button).join('')}</div></div>`;
+const opened = (k: PadPeek, extra: boolean) =>
+  `<div class="screen pad pad-cover"><p class="kicker">${esc(k.kicker)}</p>${k.text ? `<p class="pad-ask">${esc(k.text)}</p>` : ''}${k.extra ? `<button class="bet-toggle ${extra ? 'on' : ''}" data-extra aria-pressed="${extra}">${esc(extra ? k.extra.on : k.extra.label)}</button>` : ''}<div class="pad-group" style="--cols:${k.choices.length > 4 ? 2 : 1}">${k.choices.map(button).join('')}</div></div>`;
 const giveBack = '<div class="screen center pad-cover"><div class="result-face">🎤</div><h1 class="big">Give the phone back to the host</h1><button class="btn primary huge" data-home>I\'m the host</button></div>';
 
 export function hostPad(body: HTMLElement): PadHost {
   let shown = '';
   let box: HTMLElement | null = null;
   /** What covers the pad while the phone is out of the host's hands. */
-  let away: { mode: 'pass' | 'open' | 'back'; key: string } | null = null;
+  let away: { mode: 'pass' | 'open' | 'back'; key: string; extra?: boolean } | null = null;
   /** Names that have had their turn on this screen. */
   let served: string[] = [];
   let now: { peeks: PadPeek[]; tap(data: object): void } = { peeks: [], tap: () => {} };
@@ -46,22 +46,24 @@ export function hostPad(body: HTMLElement): PadHost {
     const peek = now.peeks.find((k) => k.key === away!.key);
     // The game moved on while a player was looking: they mustn't see the host's screen.
     if (!peek) away.mode = 'back';
-    box!.insertAdjacentHTML('beforeend', away.mode === 'back' ? giveBack : away.mode === 'pass' ? passTo(peek!.name) : opened(peek!));
+    box!.insertAdjacentHTML('beforeend', away.mode === 'back' ? giveBack : away.mode === 'pass' ? passTo(peek!.name) : opened(peek!, !!away.extra));
     const el = box!.querySelector('.pad-cover')!;
     const go = (sel: string, to: typeof away) => el.querySelector(sel)?.addEventListener('click', () => ((away = to), cover()));
     go('[data-open]', { mode: 'open', key: away.key });
     go('[data-back]', { mode: 'back', key: '' });
     go('[data-home]', null);
+    go('[data-extra]', { ...away, extra: !away.extra });
     el.querySelectorAll<HTMLElement>('[data-id]').forEach((b) =>
       b.addEventListener('click', () => {
         const one = !b.dataset.id;
+        const id = `${b.dataset.id}${away!.extra ? peek!.extra!.id : ''}`;
         served.push(away!.key);
         // Straight on to the next name, unless this was only one person having another look.
         const next = one ? undefined : now.peeks.find((k) => !served.includes(k.key));
         const { tap } = now;
         away = next ? { mode: 'pass', key: next.key } : { mode: 'back', key: '' };
         cover();
-        if (!one) tap({ t: 'act', id: b.dataset.id });
+        if (!one) tap({ t: 'act', id });
       }),
     );
   };
