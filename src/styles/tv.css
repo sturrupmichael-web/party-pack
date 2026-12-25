@@ -764,3 +764,16 @@ body.tv { overflow: hidden; background: radial-gradient(ellipse at 50% 0%, #2a1d
 .ml-bets .ml-card strong { margin-top: 10px; font-size: 44px; font-weight: 900; color: var(--good); line-height: 1.1; }
 .ml-bets .ml-card.miss strong { color: var(--bad); }
 .ml-bets.many .ml-card strong { font-size: 28px; margin-top: 4px; }
+
+/* Meeting the host, before the family's first game (src/ui/intro.ts). */
+.introducing .corner { visibility: hidden; }
+.host-intro { height: 100%; display: flex; flex-direction: column; justify-content: center; text-align: center; }
+.host-intro .kicker { font-size: 40px; color: var(--gold); }
+.host-intro h1 { margin: 10px 0 60px; font-size: 170px; line-height: 1.05; font-weight: 900; letter-spacing: -4px; overflow-wrap: anywhere; animation: pop .6s .2s both; }
+.host-intro.has-pic { text-align: left; }
+.host-intro.has-pic .hi-words { width: 780px; }
+/* A cut-out standing on the bottom edge of the screen, in front of a warm spotlight. */
+.hi-pic { position: absolute; right: 0; bottom: -90px; height: 960px; opacity: 0; }
+.has-pic .hi-pic { opacity: 1; animation: hi-rise .8s cubic-bezier(.2, .9, .3, 1.15) both; }
+.has-pic::before { content: ''; position: absolute; right: -60px; bottom: -190px; width: 1300px; height: 1160px; background: radial-gradient(closest-side, #ffd87766, transparent); }
+@keyframes hi-rise { from { opacity: 0; transform: translateY(160px); } }

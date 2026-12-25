@@ -30,7 +30,14 @@ export interface Night {
   fixes: Record<string, number>;
   /** The winner picks last instead of first. */
   winnerLast?: boolean;
+  /** When the host was last introduced on the TV. */
+  introduced?: number;
 }
+
+/** Longer than any one evening, so the next one starts with the introduction again. */
+const EVENING_MS = 12 * 3600 * 1000;
+/** The host hasn't been introduced yet this evening. */
+export const introDue = (n: Night, now: number): boolean => !n.introduced || now - n.introduced > EVENING_MS;
 
 export const newNight = (): Night => ({ people: [], games: [], fixes: {} });
 
@@ -65,6 +72,7 @@ export function addPeople(n: Night, names: string[], rand: () => number): Relati
 export function clearPoints(n: Night, rand: () => number): void {
   n.games = [];
   n.fixes = {};
+  delete n.introduced;
   for (const p of n.people) p.luck = rand();
 }
 
