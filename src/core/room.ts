@@ -36,9 +36,9 @@ export interface Player {
 export interface Settings {
   timer: TimerMode;
   filter: boolean;
-  /** Show the older games in the picker. Off (or missing, in rooms saved before this) hides them. */
+  /** "Show more games": list every game, not just the featured ones. Off (or missing) hides the rest. */
   older?: boolean;
-  /** Play-test: a handful of people play by the big group's rules. Only counts while the pack is in its Christmas clothes. */
+  /** Play-test: a handful of people play by the big group's rules. Only counts when canRehearse() (ui/festive.ts) says so. */
   rehearse?: boolean;
 }
 
