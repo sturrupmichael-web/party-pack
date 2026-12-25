@@ -55,6 +55,13 @@ export interface GameResult {
   points: Record<string, number>;
 }
 
+export interface Opening {
+  slide: 'host' | 'rules';
+  then: 'draft' | 'game';
+  /** What the button that moves on says. */
+  next: string;
+}
+
 export interface RoomPublic {
   room: string;
   phase: RoomPhase;
@@ -80,8 +87,8 @@ export interface RoomPublic {
   draft?: Draft | null;
   /** The draft is on the TV. */
   drafting?: boolean;
-  /** The host is being introduced on the TV before the first game (ui/intro.ts). */
-  intro?: boolean;
+  /** An opening slide on the TV: meeting the host (ui/intro.ts), or the gift exchange explained (ui/elephant.ts). */
+  intro?: Opening | null;
   /** Goes up when somebody joins, leaves or changes team mid-game, so phones redraw. */
   rev?: number;
 }

@@ -84,7 +84,11 @@ Served at **https://michaelsturrup.com/party-pack/**:
     were on it, half what you made yourself, each as a share of the best in the room. Rounds you sat out count as a typical score,
     and missing a whole game gets you its middle score (`src/core/ledger.ts`, `src/core/night.ts`).
   - **🎁 Picking order** turns the totals into the order for a white elephant, winner first or winner last. Ties go to the best
-    single game, then a coin toss that stays put.
+    single game, then a coin toss that stays put. The host is
+    added at the end, outside the scoring.
+  - The evening opens with the host's introduction, then the draft, then the gift exchange explained, then the first game.
+    Each slide comes once an evening. The gift exchange is explained again with the picking order. The house rules are at
+    the top of `src/ui/elephant.ts`.
   - After a rehearsal, 👥 → **Clear all points** keeps the names. A game stopped early can still be counted.
   - A game joins in by giving its logic `night` (see `src/core/game.ts`).
 - **Settings (⚙ on the TV)**: timers (Normal / Relaxed / No timer), profanity filter, sound, kick a player,

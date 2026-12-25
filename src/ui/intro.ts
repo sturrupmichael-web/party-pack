@@ -1,5 +1,5 @@
 /**
- * "Please welcome your host": on the TV once an evening, before the family's first game.
+ * "Please welcome your host": on the TV once an evening, before the family picks teams or plays.
  * The words don't wait for the picture, so if it won't load they carry the introduction alone.
  */
 import photo from '../images/host.webp';
@@ -10,13 +10,13 @@ export function preloadIntro(): void {
   new Image().src = photo;
 }
 
-export function introScreen(host: string, game: string, onStart: () => void): HTMLElement {
+export function introScreen(host: string, next: string, onNext: () => void): HTMLElement {
   const box = el(
     'div',
     'host-intro',
-    `<div class="hi-words"><div class="kicker">Please welcome your host</div><h1>${esc(host)}</h1><button class="btn primary big">Start ${esc(game)}</button></div>`,
+    `<div class="hi-words"><div class="kicker">Please welcome your host</div><h1>${esc(host)}</h1><button class="btn primary big">${esc(next)}</button></div>`,
   );
-  box.querySelector('button')!.addEventListener('click', onStart);
+  box.querySelector('button')!.addEventListener('click', onNext);
   const pic = el('img', 'hi-pic');
   pic.alt = '';
   pic.addEventListener('load', () => box.classList.add('has-pic'));

@@ -11,6 +11,7 @@ import QRCode from 'qrcode';
 import type { GameCtx, GameModule, View, HostViewCtx, Who } from '../core/game';
 import { type HostMsg, type PeopleAction, type PhoneMsg, type StatePayload, type VipAction, isRoomCode, makeRoomCode, normalizeRoomCode, pidKey, wire } from '../core/protocol';
 import {
+  type Opening,
   BOT_SEATS,
   type HostRoom,
   MAX_PLAYERS,
@@ -44,7 +45,7 @@ import {
 import { MAX_CAPTAINS, MIN_CAPTAINS, TEAM_NAME_MAX, cleanTeam, crewOf, follow, forget, move, parseCaptains, pick, pool, restart, setCaptains, settle, undoPick, upNow } from '../core/draft';
 import { hostInput } from '../core/hosted';
 import { grade } from '../core/ledger';
-import { type Night, addPeople, clearPoints, findPerson, introDue, newNight, parseNames, pickingOrder, tally } from '../core/night';
+import { type Night, addPeople, clearPoints, findPerson, introDue, newNight, parseNames, pickingOrder, rulesDue, tally } from '../core/night';
 import { phoneOf } from '../core/share';
 import { BUILD } from '../core/build';
 import { censor } from '../core/profanity';
@@ -57,6 +58,7 @@ import { keepAwake } from '../ui/awake';
 import { draftScreen } from '../ui/draft';
 import { el, esc, fitStage, store } from '../ui/dom';
 import { canRehearse, dressUp, packName } from '../ui/festive';
+import { elephantRecap, elephantScreen } from '../ui/elephant';
 import { introScreen, preloadIntro } from '../ui/intro';
 import { peopleHtml, wirePeople } from '../ui/people';
 import { Sfx } from '../ui/sfx';
@@ -576,10 +578,11 @@ function afterChange(): void {
 function doAction(a: VipAction, fromKey?: string): void {
   const say = (t: string) => (fromKey ? sendTo('err', fromKey, t) : showToast(t));
   if (room.pub.intro) {
-    // Only its own button moves on, so a double tap on Start can't skip it.
-    if (a?.act === 'intro') endIntro(say);
-    else if (a?.act === 'menu') {
-      room.pub.intro = false;
+    // Only its own button moves on, so a double tap can't skip a slide.
+    if (a?.act === 'intro') {
+      if (!a.step || a.step === room.pub.intro.slide) endOpening(say);
+    } else if (a?.act === 'menu') {
+      room.pub.intro = null;
       broadcast();
     }
     return;
@@ -666,6 +669,8 @@ function doDraft(op: string, say: (t: string) => void): void {
       return openCaptains();
     }
     setOrder(false);
+    // The host comes first, then the teams.
+    if (!d.done && !rehearsing() && introDue(night, Date.now())) return showOpening('host', 'draft');
     settle(d, room.pub.players);
     room.pub.drafting = true;
   } else if (op === 'close') room.pub.drafting = false;
@@ -703,10 +708,20 @@ function openCaptains(): void {
   });
 }
 
-/** The host has taken a bow: on to the game. */
-function endIntro(say: (t: string) => void): void {
-  room.pub.intro = false;
-  night.introduced = Date.now();
+/** The slides that open the evening, once each: meet the host, pick the teams, explain the gifts, play. */
+function showOpening(slide: Opening['slide'], then: Opening['then']): void {
+  const start = `Start ${gameById(room.pub.picked)?.logic.title ?? 'the game'}`;
+  const next = then === 'draft' ? 'Next: pick the teams' : slide === 'host' && rulesDue(night, Date.now()) ? 'Next: the gift exchange' : start;
+  room.pub.intro = { slide, then, next };
+  sfx.fanfare();
+  broadcast();
+}
+
+function endOpening(say: (t: string) => void): void {
+  const { slide, then } = room.pub.intro!;
+  room.pub.intro = null;
+  night[slide === 'rules' ? 'explained' : 'introduced'] = Date.now();
+  if (then === 'draft') return doDraft('open', say);
   startGame(say);
   // Somebody may have left meanwhile, and then it's back to the lobby.
   broadcast();
@@ -722,11 +737,10 @@ function startGame(say: (t: string) => void): void {
   const { minPlayers, maxPlayers, title } = mod.logic;
   if (!players.some((p) => !p.bot)) return say('Someone needs to join on a phone first.');
   if (players.length < minPlayers) return say(`${title} needs at least ${minPlayers} players${mod.logic.hosted ? ' and a host' : leftOut(mod)}.`);
-  // The family's first game of the evening opens with whoever is hosting.
-  if (room.pub.family && mod.logic.hosted && !rehearsing() && introDue(night, Date.now())) {
-    room.pub.intro = true;
-    sfx.fanfare();
-    return broadcast();
+  // Before the family's first game of the evening: whoever is hosting, unless the draft opened with them, and the gifts.
+  if (room.pub.family && mod.logic.hosted && !rehearsing()) {
+    if (introDue(night, Date.now())) return showOpening('host', 'game');
+    if (rulesDue(night, Date.now())) return showOpening('rules', 'game');
   }
   benchExtras(room, players.slice(maxPlayers));
   const seats = players.slice(0, maxPlayers).map((p) => ({ key: p.key, name: p.name, ...(p.phone ? { phone: p.phone } : {}) }));
@@ -874,10 +888,12 @@ function render(p: StatePayload): void {
   stage.classList.toggle('introducing', !!room.pub.intro);
   if (room.pub.intro) {
     const host = room.pub.players.find((p) => p.vip)?.name ?? 'Michael';
-    const now = `intro:${host}`;
+    const { slide, next } = room.pub.intro;
+    const now = `intro:${host}:${slide}:${next}`;
     if (now === lastPlayers) return;
     lastPlayers = now;
-    main.replaceChildren(introScreen(host, gameById(room.pub.picked)?.logic.title ?? 'the game', () => doAction({ act: 'intro' })));
+    const go = () => doAction({ act: 'intro', step: slide });
+    main.replaceChildren(slide === 'rules' ? elephantScreen(hostName(), !!night.winnerLast, next, go) : introScreen(host, next, go));
     footer.innerHTML = '';
     return;
   }
@@ -1052,6 +1068,10 @@ function renderDraft(): void {
   footer.innerHTML = '';
 }
 
+/** The host picks last. If somebody on the list is only standing in, it's still Mike. */
+const hostRow = () => room.pub.players.find((p) => p.vip && !night.people.some((q) => q.id === p.key));
+const hostName = () => hostRow()?.name ?? 'Mike';
+
 /** White elephant: who picks when, and the points behind it. */
 function renderOrder(): void {
   const rows = pickingOrder(night);
@@ -1059,14 +1079,15 @@ function renderOrder(): void {
   main.innerHTML = `<div class="order">
     <div class="kicker">🎁 White elephant</div>
     <h1 class="title-l">${rows[0] ? `${esc(rows[0].person.name)} picks first!` : 'Nobody on the list'}</h1>
-    <ol style="--rows:${Math.ceil(rows.length / 2)}">${rows
+    ${elephantRecap(hostName(), !!night.winnerLast)}
+    <ol style="--rows:${Math.ceil((rows.length + 1) / 2)}">${rows
       .map((t, i) => {
         const p = playerByKey(room, t.person.id);
         return `<li style="--pc:${color(p?.look ?? 0)};animation-delay:${0.07 * i}s"><b class="pl">${i + 1}</b>${avatar(p?.look ?? 0, 56)}<span class="nm">${esc(t.person.name)}</span><span class="gs">${t.games
           .map((g, j) => `<i class="${g.sat ? 'sat' : ''}">${icon(night.games[j].id)} ${g.points}${g.sat ? '*' : ''}</i>`)
           .join('')}</span><b class="tot">${t.total}</b></li>`;
       })
-      .join('')}</ol>
+      .join('')}<li style="--pc:var(--gold);animation-delay:${0.07 * rows.length}s"><b class="pl">${rows.length + 1}</b>${avatar(hostRow()?.look ?? 0, 56)}<span class="nm">${esc(hostName())}</span><span class="gs"><i>Your host picks last</i></span></li></ol>
     <div class="order-foot"><p class="muted">Every game is worth up to 1,000: half for your team, half for what you scored yourself.${rows.some((t) => t.games.some((g) => g.sat)) ? ' * Missed it, so they get the middle score.' : ''}</p>
       <button class="btn" data-act="flip">${night.winnerLast ? 'Highest score picks first instead' : 'Highest score picks last instead'}</button><button class="btn primary" data-act="back">Back to the games</button></div>
   </div>`;
