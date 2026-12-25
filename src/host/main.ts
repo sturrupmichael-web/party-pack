@@ -47,10 +47,11 @@ import { phoneOf } from '../core/share';
 import { BUILD } from '../core/build';
 import { censor } from '../core/profanity';
 import { mulberry32 } from '../core/rng';
-import { GAMES, canShare, gameById, pickerGames, seatsFor, shownPick } from '../games';
+import { GAMES, canShare, countedAll, gameById, nextUp, pickerGames, seatsFor, shownPick } from '../games';
 import { trackPresence } from '../net/presence';
 import { type Transport, createTransport, hasSupabase } from '../net/transport';
 import { avatar, color } from '../ui/avatars';
+import { keepAwake } from '../ui/awake';
 import { el, esc, fitStage, store } from '../ui/dom';
 import { canRehearse, dressUp, packName } from '../ui/festive';
 import { peopleHtml, wirePeople } from '../ui/people';
@@ -401,6 +402,16 @@ const seatOf = (p: Player) => ({ key: p.key, name: p.name, ...(p.phone ? { phone
 /** The running game, if people can come and go in it. */
 const openGame = () => (room.pub.phase === 'game' && game?.mod.logic.night ? { tools: game.mod.logic.night, s: game.state } : null);
 
+/** Back to the team they left, or whoever shares their phone, or else the smallest. */
+function homeTeam(g: NonNullable<ReturnType<typeof openGame>>, p: Player): number {
+  const teams = g.tools.teams(g.s);
+  const was = g.tools.ledger(g.s).was[p.key];
+  if (teams[was]) return was;
+  const mates = room.pub.players.filter((q) => q !== p && (q.phone ?? q.key) === (p.phone ?? p.key)).map((q) => q.key);
+  const beside = teams.findIndex((t) => t.keys.some((k) => mates.includes(k)));
+  return beside >= 0 ? beside : teams.reduce((best, t, i) => (t.keys.length < teams[best].keys.length ? i : best), 0);
+}
+
 function doPeople(a: PeopleAction, say: (t: string) => void): void {
   if (!room.pub.family) return;
   const g = openGame();
@@ -409,15 +420,6 @@ function doPeople(a: PeopleAction, say: (t: string) => void): void {
     const wrong = g.tools.place(g.s, seatOf(p), team, ctx());
     if (wrong) say(wrong);
     return !wrong;
-  };
-  /** Back to the team they left, or whoever shares their phone, or else the smallest. */
-  const homeTeam = (p: Player): number => {
-    const teams = g!.tools.teams(g!.s);
-    const was = g!.tools.ledger(g!.s).was[p.key];
-    if (teams[was]) return was;
-    const mates = room.pub.players.filter((q) => q !== p && (q.phone ?? q.key) === (p.phone ?? p.key)).map((q) => q.key);
-    const beside = teams.findIndex((t) => t.keys.some((k) => mates.includes(k)));
-    return beside >= 0 ? beside : teams.reduce((best, t, i) => (t.keys.length < teams[best].keys.length ? i : best), 0);
   };
   if (a.op === 'add') {
     const name = tidy(String(a.name ?? ''));
@@ -447,7 +449,7 @@ function doPeople(a: PeopleAction, say: (t: string) => void): void {
       }
       break;
     case 'in':
-      if (g && !playing && !place(p, homeTeam(p))) return;
+      if (g && !playing && !place(p, homeTeam(g, p))) return;
       p.role = 'player';
       delete person.out;
       break;
@@ -622,8 +624,10 @@ function finishGame(): void {
     night.games.push({ id, title, ...g });
     room.pub.result = { gameId: id, title, points: Object.fromEntries(night.people.map((p) => [p.id, g.points[p.id] ?? g.typical])) };
     showTotals();
+    room.pub.picked = nextUp(id, room.pub.played, room.pub.settings.older) ?? id;
   } else {
     applyResult(room, { gameId: id, title, points: results(game.state) });
+    room.pub.picked = nextUp(id, room.pub.played, room.pub.settings.older) ?? id;
     if (ownScoreboard) return toLobby();
   }
   room.pub.phase = 'results';
@@ -666,6 +670,8 @@ document.addEventListener('keydown', (e) => {
     doAction({ act: 'pick', gameId: list[j].logic.id });
   } else if (e.key === 'Enter' || e.key === ' ') {
     e.preventDefault();
+    // Moving on here would mark somebody wrong, so that takes a button.
+    if (ph === 'game' && game?.mod.logic.host?.judging?.(game.state)) return showToast('Waiting for the host to judge. Use their phone, or the buttons below.');
     doAction({ act: 'start' });
   } else if (e.key === 'Escape' && ph !== 'lobby') {
     if (ph === 'game') return askEnd();
@@ -725,8 +731,9 @@ function renderHostBar(pub: any): void {
   const tools = logic.host;
   const actions = tools?.actions?.(game!.state, ctx()) ?? [];
   const strip = logic.ownScoreboard || seated(room).length > 8 || actions.length > 1 ? '' : scoreStrip();
+  const mc = playerByKey(room, room.pub.mc ?? '');
   const html = tools
-    ? `<span class="hostbar"><b>🎤 ${esc(playerByKey(room, room.pub.mc ?? '')?.name ?? 'Host')}</b><button class="btn small primary" data-host="next" title="Or press Enter">${pub?.timer ? "Time's up" : 'Next'} ⏭</button>${actions
+    ? `<span class="hostbar"><b>🎤 ${esc(mc?.name ?? 'Host')}</b>${!mc?.connected && canHandOver() ? '<button class="btn small" data-host="swap">📱 Host’s phone is away. Pick another</button>' : ''}<button class="btn small primary" data-host="next" title="Or press Enter">${pub?.timer ? "Time's up" : 'Next'} ⏭</button>${actions
         .map((a) => `<button class="btn small" data-host="act" data-id="${esc(a.id)}">${esc(a.label)}</button>`)
         .join('')}${tools.scores(game!.state).length ? '<button class="btn small" data-host="scores">± Scores</button>' : ''}</span>${strip}`
     : `<span class="hint">${vipHint()} <kbd>Enter</kbd> skip · <kbd>Esc</kbd> end game</span>${strip}`;
@@ -739,6 +746,7 @@ function renderHostBar(pub: any): void {
       b.blur();
       if (b.dataset.host === 'next') return doAction({ act: 'skip' });
       if (b.dataset.host === 'scores') return openScores();
+      if (b.dataset.host === 'swap') return openSettings();
       if (game?.mod.logic.host?.act?.(game.state, b.dataset.id!, ctx())) afterChange();
     });
   });
@@ -833,7 +841,7 @@ function renderLobby(): void {
     </section>
     <section class="lobby-right">
       <h2>Players <span class="muted">${family ? players.filter((p) => p.listed).length : `${players.length}/${MAX_PLAYERS}`}</span>${resting.length ? ` <span class="aud">Sitting out: ${esc(resting.map((p) => p.name).join(', '))}</span>` : ''}${aud.length ? ` <span class="aud">+ ${aud.length} in the audience</span>` : ''}
-        ${family ? `<span class="bot-ctl"><button class="btn small" data-act="people">👥 People</button><button class="btn small ${countedAll() ? 'primary' : ''}" data-act="order" ${night.games.length ? '' : 'disabled title="Play a game first"'}>🎁 Picking order</button></span>` : `<span class="bot-ctl"><button class="btn small" data-act="addBot" ${players.length >= BOT_SEATS ? 'disabled' : ''}>🤖 Add bot</button>${nBots ? '<button class="btn small" data-act="removeBot">Remove bot</button>' : ''}</span>`}</h2>
+        ${family ? `<span class="bot-ctl"><button class="btn small" data-act="people">👥 People</button><button class="btn small ${countedAll(night.games.map((g) => g.id)) ? 'primary' : ''}" data-act="order" ${night.games.length ? '' : 'disabled title="Play a game first"'}>🎁 Picking order</button></span>` : `<span class="bot-ctl"><button class="btn small" data-act="addBot" ${players.length >= BOT_SEATS ? 'disabled' : ''}>🤖 Add bot</button>${nBots ? '<button class="btn small" data-act="removeBot">Remove bot</button>' : ''}</span>`}</h2>
       <div class="slots ${players.length > 8 ? 'many' : ''}" style="--wide:${wide}">${slots}</div>
       <h2>Pick a game ${canRehearse(older, picked.logic.id) ? `<button class="switch" role="switch" aria-checked="${rehearsing()}" data-act="rehearse">Play-test with 5–6<i></i></button>` : ''}<button class="switch" role="switch" aria-checked="${older}" data-act="older">Show more games<i></i></button></h2>
       <div class="gcards">${cards}</div>
@@ -853,9 +861,6 @@ function renderLobby(): void {
   main.querySelector('[data-act=removeBot]')?.addEventListener('click', () => doAction({ act: 'removeBot' }));
   footer.innerHTML = '';
 }
-
-/** Every game that counts has been played. */
-const countedAll = (): boolean => pickerGames(false).filter((g) => g.logic.night).every((g) => night.games.some((x) => x.id === g.logic.id));
 
 /** White elephant: who picks when, and the points behind it. */
 function renderOrder(): void {
@@ -972,7 +977,7 @@ function renderResults(): void {
           <span class="got">${got ? `+${got}` : ''}</span><b class="tot">${p.score}</b></li>`;
       })
       .join('')}</ol>
-    ${room.pub.family ? `<p class="muted">Every game is worth up to 1,000: half for your team, half for what you scored yourself.${countedAll() ? ' <b>That’s all three. Next up: the picking order!</b>' : ''}</p>` : ''}
+    ${room.pub.family ? `<p class="muted">Every game is worth up to 1,000: half for your team, half for what you scored yourself.${countedAll(night.games.map((g) => g.id)) ? ' <b>That’s all three. Next up: the picking order!</b>' : ''}</p>` : ''}
     <p class="muted">${vipHint()} Continue on your phone, or press <kbd>Enter</kbd> for the menu.</p>
   </div>`;
   footer.innerHTML = '';
@@ -1015,8 +1020,32 @@ function closeModal(): void {
   modal.innerHTML = '';
 }
 
+/** The host can change during a game that people can step out of, since the new one has to stop playing. */
+const canHandOver = (): boolean => !!openGame() && !!game!.mod.logic.hosted;
+
+function handOver(key: string): void {
+  const p = playerByKey(room, key);
+  if (!p || !canHost(p)) return;
+  const g = canHandOver() ? openGame() : null;
+  if (g) {
+    const playing = g.tools.teams(g.s).some((t) => t.keys.includes(key));
+    const wrong = playing ? g.tools.place(g.s, seatOf(p), null, ctx()) : null;
+    if (wrong) return showToast(wrong, 5000);
+  }
+  const old = room.pub.players.find((q) => q.vip);
+  if (!makeVip(room, key, !!g)) return;
+  if (g) {
+    room.pub.mc = key;
+    // Someone who was only filling in goes back to their team.
+    if (old?.listed && old.role === 'player') g.tools.place(g.s, seatOf(old), homeTeam(g, old), ctx());
+    room.pub.rev = (room.pub.rev ?? 0) + 1;
+    showToast(`${p.name} is the host now.`);
+  }
+  broadcast();
+}
+
 /** The first phone to join hosts the Christmas games; this hands that to somebody else's phone. */
-const canHost = (p: Player): boolean => room.pub.phase === 'lobby' && p.role === 'player' && !p.vip && !p.bot && !p.phone && (!p.listed || !!p.held);
+const canHost = (p: Player): boolean => (room.pub.phase === 'lobby' || (canHandOver() && p.connected)) && p.role === 'player' && !p.vip && !p.bot && !p.phone && (!p.listed || !!p.held);
 
 function openSettings(): void {
   const s = room.pub.settings;
@@ -1066,8 +1095,7 @@ function openSettings(): void {
   );
   modal.querySelectorAll<HTMLButtonElement>('[data-mc]').forEach((b) =>
     b.addEventListener('click', () => {
-      if (!makeVip(room, b.dataset.mc!)) return;
-      broadcast();
+      handOver(b.dataset.mc!);
       openSettings();
     }),
   );
@@ -1158,6 +1186,7 @@ async function boot(): Promise<void> {
   }
   history.replaceState(null, '', `${location.pathname}?room=${room.pub.room}`);
   trackPresence('host');
+  keepAwake(() => true);
 
   joinShort = `${location.host}${base}join`;
   const joinUrl = `${location.origin}${base}join/?room=${room.pub.room}`;

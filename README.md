@@ -59,7 +59,9 @@ Served at **https://michaelsturrup.com/party-pack/**:
   someone else). The host doesn't play. Their phone shows the answers, they tap what people say out loud as right or wrong, and
   nothing moves on until they tap Next. A slip can be undone, and nobody types an answer. Names added on the host's own phone
   work too: for anything secret it says who to pass the phone to, and covers the screen in between. The TV has the same Next
-  button along the bottom, with ± Scores, and never shows an answer early. Fifteen people work best as three phones with five
+  button along the bottom, with ± Scores, and never shows an answer early. <kbd>Enter</kbd> does nothing there while somebody is being
+  judged. If the host's phone dies, ⚙ → *Make host* hands the game to another phone in Christmas Jeopardy, Christmas Family Feud and
+  Pictionary; whoever takes over stops playing, and goes back to their team when the host is handed back. Fifteen people work best as three phones with five
   names each, plus the host's. To write one: `hosted: true` in the logic, and `pad` in the views (`src/core/hosted.ts`).
 - **Play-test with 5–6** (next to "Show more games", while the pack is in its Christmas look or a Christmas game is picked): five or six people play
   by the big group's rules, as a rehearsal. Teams and turns match a game with fifteen. It changes Odd One In,
@@ -79,6 +81,7 @@ Served at **https://michaelsturrup.com/party-pack/**:
   - A game joins in by giving its logic `night` (see `src/core/game.ts`).
 - **Settings (⚙ on the TV)**: timers (Normal / Relaxed / No timer), profanity filter, sound, kick a player,
   reset scores, new room code. With **No timer**, a step waits for everyone or for Skip.
+- **Screens stay on.** The TV page keeps the laptop awake, and phones stay awake during a game (not in low power mode).
 - **Kick** asks for a second click. A kicked phone can't rejoin that room.
 
 ## How it works

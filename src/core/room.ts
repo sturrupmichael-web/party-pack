@@ -222,10 +222,10 @@ export function ensureVip(r: HostRoom): void {
   if (first) first.vip = true;
 }
 
-/** Hand the crown, and with it the host's phone, to someone else with their own phone. */
-export function makeVip(r: HostRoom, key: string): boolean {
+/** Hand the crown, and with it the host's phone, to someone else with their own phone. During a game, only when the shell has taken them out of it. */
+export function makeVip(r: HostRoom, key: string, midGame = false): boolean {
   const p = playerByKey(r, key);
-  if (!p || p.role !== 'player' || p.bot || p.phone || (p.listed && !p.held) || r.pub.phase !== 'lobby') return false;
+  if (!p || p.role !== 'player' || p.bot || p.phone || (p.listed && !p.held) || (r.pub.phase !== 'lobby' && !midGame)) return false;
   for (const q of r.pub.players) q.vip = q === p;
   return true;
 }

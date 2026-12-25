@@ -64,6 +64,8 @@ export interface HostTools<S> {
   actions?(s: S, ctx: GameCtx): HostAction[];
   /** Make one of them, or any other from the host's phone. Return true if the state changed. */
   act?(s: S, id: string, ctx: GameCtx): boolean;
+  /** Moving on now would count as a ruling, so a stray key on the laptop mustn't do it. */
+  judging?(s: S): boolean;
 }
 
 export interface GameLogic<S = any> {
@@ -183,7 +185,8 @@ export interface PadButton {
   label: string;
   /** A second, quieter line. */
   sub?: string;
-  tone?: 'good' | 'bad' | 'on';
+  /** 'head' is a column's heading, and 'gap' an empty place in the grid. */
+  tone?: 'good' | 'bad' | 'on' | 'head' | 'gap';
   /** A team's colour. */
   color?: string;
   disabled?: boolean;

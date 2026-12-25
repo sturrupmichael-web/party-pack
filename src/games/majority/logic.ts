@@ -327,6 +327,7 @@ export const majorityLogic: GameLogic<MajorityState> = {
 
   host: {
     step: 50,
+    judging: answering,
     scores: (s) => TEAM_NAMES.map((name, t) => ({ id: String(t), name: `Team ${name}`, score: s.scores[t] })),
     adjust(s, id, by) {
       const t = Number(id);

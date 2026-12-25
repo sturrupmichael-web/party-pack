@@ -13,10 +13,11 @@ import '../styles/festive.css';
 import type { PhoneViewCtx, View } from '../core/game';
 import { type HostMsg, type PhoneMsg, type StatePayload, type VipAction, isRoomCode, normalizeRoomCode, pidKey, wire } from '../core/protocol';
 import { BOT_SEATS, MAX_PLAYERS, NAME_MAX, type Player, cleanName, onPhone, standings } from '../core/room';
-import { GAMES, canShare, gameById, pickerGames, seatsFor } from '../games';
+import { GAMES, canShare, countedAll, gameById, pickerGames, seatsFor } from '../games';
 import { trackPresence } from '../net/presence';
 import { type Transport, createTransport, hasSupabase } from '../net/transport';
 import { avatar, color } from '../ui/avatars';
+import { keepAwake } from '../ui/awake';
 import { lookAtTv } from '../ui/common';
 import { clock } from '../ui/components';
 import { peopleHtml, wirePeople } from '../ui/people';
@@ -244,6 +245,8 @@ function showJoin(err = '', room = ''): void {
 
 // ---- In a room -----------------------------------------------------------------
 let active: { close(): void } | null = null;
+/** A game is on, so the screen shouldn't lock itself. */
+let playing = false;
 
 function play(room: string, myName: string, asHost = false): void {
   active?.close();
@@ -353,6 +356,7 @@ function play(room: string, myName: string, asHost = false): void {
     }
     const r = st.room;
     dressUp(r);
+    playing = r.phase === 'game';
     me = r.players.find((p) => p.key === seat());
     if (!me) {
       top.innerHTML = `<span class="muted">Room ${room}</span>`;
@@ -435,6 +439,8 @@ function play(room: string, myName: string, asHost = false): void {
     timer(null);
     shared.reset();
     pad.reset();
+    /** Every game that counts is done, so the picking order is what's left. */
+    const allDone = !!r.family && countedAll(r.played);
     if (r.phase === 'results') {
       const got = Math.round(r.result?.points[me.key] ?? 0);
       const key = `results:${r.played.length}:${me.vip}:${me.role}:${me.score}`;
@@ -442,9 +448,12 @@ function play(room: string, myName: string, asHost = false): void {
       return mountScreen(
         key,
         me.vip
-          ? `<div class="screen center"><h1 class="big">Scores are up!</h1><p class="muted">${esc(sub)}</p><button class="btn primary huge" data-go>Continue</button></div>`
+          ? `<div class="screen center"><h1 class="big">Scores are up!</h1><p class="muted">${esc(sub)}</p>${allDone ? '<button class="btn primary huge" data-order>🎁 Picking order</button><button class="btn" data-go>Back to the games</button>' : '<button class="btn primary huge" data-go>Continue</button>'}</div>`
           : lookAtTv('Scores are up!', sub),
-        (b) => b.querySelector('[data-go]')?.addEventListener('click', () => vip({ act: 'start' })),
+        (b) => {
+          b.querySelector('[data-go]')?.addEventListener('click', () => vip({ act: 'start' }));
+          b.querySelector('[data-order]')?.addEventListener('click', () => vip({ act: 'order', on: true }));
+        },
       );
     }
     // Lobby / menu.
@@ -493,21 +502,22 @@ function play(room: string, myName: string, asHost = false): void {
     const seatedN = seatedP.length;
     const nBots = seatedP.filter((p) => p.bot).length;
     const picked = gameById(r.picked) ?? GAMES[0];
-    const playing = seatsFor(picked, seatedP).length;
-    const need = picked.available && playing < picked.logic.minPlayers ? `Needs ${picked.logic.minPlayers}+ players${picked.logic.hosted ? ' and you' : !canShare(picked) && seatedP.some((p) => p.phone) ? ', one phone each' : nBots && !picked.logic.bot ? ' (no bots)' : ''}` : '';
+    const nPlaying = seatsFor(picked, seatedP).length;
+    const need = picked.available && nPlaying < picked.logic.minPlayers ? `Needs ${picked.logic.minPlayers}+ players${picked.logic.hosted ? ' and you' : !canShare(picked) && seatedP.some((p) => p.phone) ? ', one phone each' : nBots && !picked.logic.bot ? ' (no bots)' : ''}` : '';
     const older = !!r.settings.older;
     const rehearse = !!r.settings.rehearse;
     mountScreen(
-      `vip:${older}:${rehearse}:${r.picked}:${seatedN}:${nBots}:${crewKey}:${listed}:${r.played.length > 0}`,
+      `vip:${older}:${rehearse}:${r.picked}:${seatedN}:${nBots}:${crewKey}:${listed}:${r.played.join()}`,
       `<div class="screen vip-menu">
-        ${r.family ? `<div class="vip-head"><button class="btn" data-people>👥 People (${listed})</button><button class="btn" data-order ${r.played.length ? '' : 'disabled'}>🎁 Picking order</button></div>` : `<div class="vip-head"><button class="btn small" data-names>👥 ${crew.length > 1 ? `${crew.length} on this phone` : 'Add players'}</button>
+        ${r.family ? `<div class="vip-head"><button class="btn" data-people>👥 People (${listed})</button>${allDone ? '' : `<button class="btn" data-order ${r.played.length ? '' : 'disabled'}>🎁 Picking order</button>`}</div>` : `<div class="vip-head"><button class="btn small" data-names>👥 ${crew.length > 1 ? `${crew.length} on this phone` : 'Add players'}</button>
         <span class="bot-ctl"><button class="btn small" data-bot="-" ${nBots ? '' : 'disabled'}>−</button><b>🤖 ${nBots}</b><button class="btn small" data-bot="+" ${seatedN >= BOT_SEATS ? 'disabled' : ''}>+</button></span></div>`}
         <button class="switch" role="switch" aria-checked="${older}" data-older>Show more games<i></i></button>${canRehearse(older, picked.logic.id) ? `
         <button class="switch" role="switch" aria-checked="${rehearse}" data-rehearse>Play-test with 5–6<i></i></button>` : ''}
         <div class="glist">${pickerGames(older).filter((g) => g.available).map(
-          (g) => `<button class="gbtn ${g.logic.id === r.picked ? 'on' : ''}" data-g="${g.logic.id}" ${g.available ? '' : 'disabled'} style="--ac:${g.accent}"><span>${g.icon}</span>${g.isNew ? '<i class="new">NEW</i>' : ''}<b>${esc(g.logic.title)}${g.logic.bot ? ' <i class="botok">🤖</i>' : ''}</b><small>${g.available ? esc(g.logic.tagline) : 'Coming soon'}</small></button>`,
+          (g) => `<button class="gbtn ${g.logic.id === r.picked ? 'on' : ''}" data-g="${g.logic.id}" ${g.available ? '' : 'disabled'} style="--ac:${g.accent}"><span>${g.icon}</span>${g.isNew && !r.played.includes(g.logic.id) ? '<i class="new">NEW</i>' : ''}<b>${esc(g.logic.title)}${g.logic.bot ? ' <i class="botok">🤖</i>' : ''}${r.played.includes(g.logic.id) ? ' <i class="done">✓</i>' : ''}</b><small>${r.played.includes(g.logic.id) ? 'Played' : g.available ? esc(g.logic.tagline) : 'Coming soon'}</small></button>`,
         ).join('')}</div>
-        <button class="btn primary huge" data-start ${need || !picked.available ? 'disabled' : ''}>${need || `${picked.logic.hosted ? 'Host' : 'Start'} ${esc(picked.logic.title)}`}</button>
+        ${allDone ? '<button class="btn primary huge" data-order>🎁 Picking order</button>' : ''}
+        <button class="btn ${allDone ? '' : 'primary huge'}" data-start ${need || !picked.available ? 'disabled' : ''}>${need || `${picked.logic.hosted ? 'Host' : 'Start'} ${esc(picked.logic.title)}`}</button>
       </div>`,
       (b) => {
         wireNames(b);
@@ -665,6 +675,7 @@ function play(room: string, myName: string, asHost = false): void {
 
   active = {
     close() {
+      playing = false;
       clearInterval(hb);
       clearInterval(watchdog);
       cancelAnimationFrame(raf);
@@ -679,6 +690,7 @@ function play(room: string, myName: string, asHost = false): void {
 
 // ---- Boot ------------------------------------------------------------------------------
 trackPresence('phone');
+keepAwake(() => playing);
 const want = normalizeRoomCode(params.get('room') ?? '');
 const session = loadSession();
 if (session && (!want || want === session.room)) {
