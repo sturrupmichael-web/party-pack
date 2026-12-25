@@ -10,7 +10,7 @@
     { "id": "aired-4", "aired": 21, "q": "Name something Mrs. Claus helps Santa do but she gets no credit.", "talk": "What do you do at home that nobody notices?", "p": [45, 15, 10, 8, 5],
       "a": [["Wrap gifts", "load gifts", "wrapping", "pack the sleigh"], ["Bake", "cook", "cookies", "feed him"], ["Laundry", "get dressed", "clean his suit"], ["Feed reindeer", "reindeer"], ["Naughty list", "make the list", "check the list"]] },
     { "id": "aired-5", "aired": 21, "q": "Name something kids do to Santa that made him decide long ago to never have children.", "talk": "What did a kid do that put you off having any?", "p": [21, 21, 19, 11, 7],
-      "a": [["Pull beard", "beard"], ["Pee", "poop", "pee on him", "wet his lap"], ["Cry", "tantrum", "scream"], ["Get greedy", "ask for too much", "long lists", "beg"], ["Hit him", "kick", "punch", "bite"]] },
+      "a": [["Pull beard", "beard"], ["Dirty diaper", "pee", "poop", "pee on him", "wet his lap"], ["Cry", "tantrum", "scream"], ["Get greedy", "ask for too much", "long lists", "beg"], ["Hit him", "kick", "punch", "bite"]] },
     { "id": "aired-6", "aired": 21, "q": "Name something Santa Claus might say he wants for Christmas.", "talk": "What would you ask for if you were Santa?", "p": [24, 22, 20, 7, 6],
       "a": [["Time off", "vacation", "a break"], ["Fancy sleigh", "new sleigh", "car"], ["Peace", "sleep", "quiet", "rest"], ["More help", "more elves", "helpers"], ["His wife", "mrs claus", "sex", "love"]] },
     { "id": "aired-7", "aired": 21, "q": "After Santa had too much eggnog on Christmas Eve, name something he tried to stuff in his sack.", "talk": "What is the silliest thing you did after too much eggnog?", "p": [22, 14, 11, 10, 10],
