@@ -39,6 +39,12 @@ export function listNames(names: string[]): string {
   return names.length < 2 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 }
 
+/** For the host, under "Announce the teams": what's settled about them, and which have no phone. */
+export function teamsTip(about: string | undefined, noPhone: string[]): string | undefined {
+  const missing = noPhone.length ? `No phone yet: ${listNames(noPhone)}. One person on a team is enough, or you tap for them here.` : '';
+  return [about, missing].filter(Boolean).join(' ') || undefined;
+}
+
 export function plural(n: number, one: string, many = `${one}s`): string {
   return `${n} ${n === 1 ? one : many}`;
 }

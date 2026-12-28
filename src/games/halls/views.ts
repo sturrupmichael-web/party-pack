@@ -1,7 +1,7 @@
 import type { GameViews, HostViewCtx, Pad, PhoneViewCtx } from '../../core/game';
 import type { Player } from '../../core/room';
 import { avatar } from '../../ui/avatars';
-import { listNames, lookAtTv } from '../../ui/common';
+import { listNames, lookAtTv, teamsTip } from '../../ui/common';
 import { esc } from '../../ui/dom';
 import type { Slide } from '../../ui/slides';
 import { themed } from '../../core/theme';
@@ -211,7 +211,7 @@ const pad: GameViews['pad'] = ({ pub: p, priv: h, players: P }): Pad => {
     case 'teams':
       return {
         title: 'Announce the teams',
-        tip: p.crews ? 'The teams the captains drafted.' : p.fixed ? 'One phone per team.' : undefined,
+        tip: teamsTip(p.crews ? 'The teams the captains drafted.' : p.fixed ? 'One phone per team.' : undefined, (h.noPhone as number[]).map((t) => nameT(p, t))),
         groups: p.fixed
           ? []
           : [{ cols: 1, buttons: [{ id: 'shuffle', label: '🔀 Shuffle teams' }, ...(p.teamLimit > 2 ? [{ id: `teams:${p.teams.length === 2 ? 3 : 2}`, label: `Make it ${p.teams.length === 2 ? 3 : 2} teams` }] : [])] }],
@@ -222,13 +222,13 @@ const pad: GameViews['pad'] = ({ pub: p, priv: h, players: P }): Pad => {
     case 'pick':
       return {
         title: `${nameT(p, p.control)} ${verb(p, 'picks', 'pick')}`,
-        tip: `${who(P, p.picker)?.name ?? 'Somebody'} can tap a clue on ${p.standIn ? `${who(P, p.standIn)?.name}'s` : 'their'} phone, or call it out and you tap it here.`,
+        tip: `${who(P, p.picker)?.name ?? 'Somebody'} can tap a clue on any phone on the team, or call it out and you tap it here.`,
         groups: [{ cols: p.columns.length, small: true, buttons: [...(p.columns as any[]).map((c) => ({ id: '', label: c.icon, sub: c.short, disabled: true })), ...(p.values as number[]).flatMap((v, r) => (p.columns as any[]).map((_, c) => ({ id: `pick:${c}:${r}`, label: p.used[c][r] ? '' : String(v), disabled: p.used[c][r] })))] }],
       };
     case 'daily':
       return {
         title: 'Daily Double!',
-        tip: `${who(P, p.picker)?.name ?? nameT(p, p.control)} bets for ${nameT(p, p.control)}, on ${p.standIn ? `${who(P, p.standIn)?.name}'s` : 'their'} phone or out loud. You tap it here.`,
+        tip: `${who(P, p.picker)?.name ?? nameT(p, p.control)} bets for ${nameT(p, p.control)}, on any phone on the team or out loud. You tap it here.`,
         groups: [{ title: `${nameT(p, p.control)} ${verb(p, 'has', 'have')} ${p.scores[p.control]}`, cols: 2, buttons: (h.daily as any[]).map((o, i) => ({ id: `daily:${o.share}`, label: String(o.points), sub: DAILY_LABELS[i] })) }],
       };
     case 'read':
@@ -317,16 +317,16 @@ const phone: GameViews['phone'] = {
         return void (el.innerHTML = `<div class="screen center"><p class="kicker">You're on${p.crews ? '' : ' team'}</p><h1 class="big bh-mine">${html(p, t)}</h1>
           <div class="bh-faces">${mates.map((k) => face(P, k, mates.length > 3 ? 52 : 80)).join('')}</div><p>with ${listNames(mates.map((k) => nameOf(P, k)))}</p></div>`);
       case 'pick': {
-        if (p.picker !== c.me.key) return void (el.innerHTML = lookAtTv(p.control === t ? `Help ${who(P, p.picker)?.name ?? 'your team'} pick` : `${nameT(p, p.control)} ${verb(p, 'is', 'are')} picking`, 'Thumbs ready.'));
-        el.innerHTML = `<div class="screen bh-pick"><p class="kicker">Pick a clue for ${html(p, t)}</p><div class="bh-pgrid">${(p.columns as any[]).map(
+        if (p.control !== t) return void (el.innerHTML = lookAtTv(`${nameT(p, p.control)} ${verb(p, 'is', 'are')} picking`, 'Thumbs ready.'));
+        el.innerHTML = `<div class="screen bh-pick"><p class="kicker">${p.picker === c.me.key ? 'Pick a clue' : `${nameOf(P, p.picker)} picks`} for ${html(p, t)}</p><div class="bh-pgrid">${(p.columns as any[]).map(
           (cat, i) => `<div><b>${cat.icon}<small>${esc(cat.short)}</small></b>${(p.values as number[]).map((v, r) => `<button data-c="${i}" data-r="${r}" aria-label="${esc(cat.name)} ${v}" ${p.used[i][r] ? 'disabled' : ''}>${p.used[i][r] ? '' : v}</button>`).join('')}</div>`,
         ).join('')}</div></div>`;
         el.querySelectorAll<HTMLButtonElement>('[data-c]').forEach((b) => b.addEventListener('click', () => send({ t: 'pick', c: Number(b.dataset.c), r: Number(b.dataset.r) })));
         return;
       }
       case 'daily': {
-        if (p.picker !== c.me.key) return void (el.innerHTML = lookAtTv('Daily Double!', p.control === t ? `Help ${who(P, p.picker)?.name ?? 'your team'} decide how much to bet.` : `Only ${nameT(p, p.control)} can answer this one.`));
-        el.innerHTML = `<div class="screen bh-bet"><p class="kicker">Daily Double for ${html(p, t)}!</p><p class="center-t">You have <b>${p.scores[t]}</b>. Ask your team, then tap your bet.</p>${(me.daily as any[]).map((o, i) => `<button class="btn big" data-n="${o.share}">${DAILY_LABELS[i]} <b>${o.points}</b></button>`).join('')}</div>`;
+        if (p.control !== t) return void (el.innerHTML = lookAtTv('Daily Double!', `Only ${nameT(p, p.control)} can answer this one.`));
+        el.innerHTML = `<div class="screen bh-bet"><p class="kicker">Daily Double for ${html(p, t)}!</p><p class="center-t">You have <b>${p.scores[t]}</b>. ${p.picker === c.me.key ? 'Ask your team, then tap your bet.' : `${nameOf(P, p.picker)} decides. Tap the bet.`}</p>${(me.daily as any[]).map((o, i) => `<button class="btn big" data-n="${o.share}">${DAILY_LABELS[i]} <b>${o.points}</b></button>`).join('')}</div>`;
         el.querySelectorAll<HTMLButtonElement>('[data-n]').forEach((b) => b.addEventListener('click', () => send({ t: 'daily', n: Number(b.dataset.n) })));
         return;
       }
@@ -395,7 +395,7 @@ const share: GameViews['share'] = ({ pub: p, priv, mine, players: P, send }) => 
       };
     }
   }
-  if ((p.phase === 'pick' || p.phase === 'daily') && seated.includes(p.picker)) return { do: 'each', keys: [p.picker] };
+  if ((p.phase === 'pick' || p.phase === 'daily') && teams.includes(p.control)) return seated.includes(p.picker) ? { do: 'each', keys: [p.picker] } : { do: 'as', key: seated.find((k) => priv(k).team === p.control)! };
   if (p.phase === 'answer' && seated.includes(p.buzz.key)) return { do: 'as', key: p.buzz.key };
   if (oneTeam) return { do: 'as', key: seated[0] };
   // Bets are secret from the other teams, so with several on one phone they need a cover.
@@ -404,7 +404,4 @@ const share: GameViews['share'] = ({ pub: p, priv, mine, players: P, send }) => 
   return p.phase === 'teams' ? { do: 'tv', title: 'Find your team', sub: 'The teams are on the TV.' } : { do: 'tv' };
 };
 
-/** Picking a clue, or betting on a Daily Double, when it's a teammate's turn. Nothing secret about it. */
-const lend: GameViews['lend'] = ({ pub: p, mine }) => ((p.phase === 'pick' || p.phase === 'daily') && mine.includes(p.standIn) && !mine.includes(p.picker) ? { to: p.picker, from: p.standIn, secret: false } : null);
-
-export const hallsViews: GameViews = { host, pad, phone, share, lend };
+export const hallsViews: GameViews = { host, pad, phone, share };

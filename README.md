@@ -70,7 +70,7 @@ The theme itself is `src/core/theme.ts`; the looks are `src/styles/themes.css` (
 - **Sharing phones.** Join on one phone, tap **👥 Add players** and type everyone's names (or just your team's).
   Each name gets its own seat, score and turn. The new games (marked `1+ 📱`) play from one phone for the whole
   table, one phone per team, or any mix. Secret answers get a "Pass the phone to…" cover screen; in Jeopardy
-  you buzz by tapping a name. When it's someone's turn to pick a clue or a topic, **their captain's phone always offers it to them** (a teammate's if the captain has none), so nobody needs their own. Two or three phones with two or more names each become the teams. The older games still need a phone each and
+  you buzz by tapping a name. **One phone per team is enough**, and nobody has to be added to it: any phone on a team can buzz, pick, bet, spin and solve for whoever is up, and more phones on the team all work together. Dealt teams each get a phone when there are enough to go round, and the host sees which have none. Only Pictionary's topics stay secret: they go to **the captain's phone** (a teammate's if the captain has none), to pass to the artist. Two or three phones with two or more names each become the teams. The older games still need a phone each and
   leave added names out.
 - **Late joiners** become the **audience**: they can play along and vote but don't score. They get a seat at
   the menu if there's room (18 seats). The older games play the first 8 and the rest watch that one.

@@ -27,9 +27,11 @@ export function phonesAreTeams(seats: Seat[], maxTeams: number): boolean {
 /**
  * Random teams as even as they can be, keeping people who share a phone on the
  * same team wherever that fits. When it's one phone per team, the phones are
- * the teams, even if one has more names on it.
+ * the teams, even if one has more names on it. Otherwise, with fewer phones than
+ * people (`on` says who's on which, GameCtx.phones), the phones are spread out so
+ * every team has one, as long as there are enough to go round.
  */
-export function dealTeams(seats: Seat[], count: number, rand: () => number): string[][] {
+export function dealTeams(seats: Seat[], count: number, rand: () => number, on?: Record<string, string>): string[][] {
   const phones = shuffle(byPhone(seats), rand).map((g) => shuffle(g, rand));
   if (phones.length === count && phonesAreTeams(seats, count)) return phones;
   const cap = Math.ceil(seats.length / count);
@@ -40,12 +42,30 @@ export function dealTeams(seats: Seat[], count: number, rand: () => number): str
     if (g.length > 1 && smallest().length + g.length <= cap) smallest().push(...g);
     else loose.push(...g);
   }
-  for (const k of shuffle(loose, rand)) smallest().push(k);
+  const order = shuffle(loose, rand);
+  // The first name on each phone, then others on one, then people without.
+  const first = new Set(order.filter((k, i) => on?.[k] && order.findIndex((x) => on[x] === on[k]) === i));
+  const rank = (k: string) => (first.has(k) ? 0 : on?.[k] ? 1 : 2);
+  for (const k of order.sort((a, b) => rank(a) - rank(b))) smallest().push(k);
   return teams;
 }
 
 /**
- * Whose phone gets passed to `up`, whose turn it is to pick something. With captains, it's always
+ * Who to say buzzed. A phone with only its owner on it may be buzzing for a teammate who has none,
+ * so then it's nobody in particular, and the host taps whoever answers.
+ */
+export function buzzer(team: string[], key: string, ctx: GameCtx): string | null {
+  const phones = ctx.phones;
+  if (!phones) return key;
+  const shared = Object.keys(phones).some((k) => k !== key && phones[k] === phones[key]);
+  return !shared && team.some((k) => k !== key && !phones[k]) ? null : key;
+}
+
+/** Teams with no phone between them. The host taps for them. */
+export const withoutPhone = (teams: string[][], ctx: GameCtx): number[] => (ctx.phones ? teams.flatMap((team, t) => (team.some((k) => ctx.phones![k]) ? [] : [t])) : []);
+
+/**
+ * Whose phone gets passed to `up`, whose turn it is to pick something secret. With captains, it's always
  * the captain's, even when `up` has a phone too. Without one, it's the first teammate's with a
  * phone, but only if `up` hasn't got one. Null when `up` is already on that phone, or nobody on the
  * team has one: then they use the host's.
@@ -72,9 +92,9 @@ const CREW_NAMES = {
 export const crewName = (t: number): string => themed(CREW_NAMES)[t];
 
 /** Two or three teams of about five, or one for each phone when every team has its own. */
-export function dealCrews(seats: Seat[], rand: () => number): string[][] {
+export function dealCrews(seats: Seat[], rand: () => number, on?: Record<string, string>): string[][] {
   const count = phonesAreTeams(seats, MAX_CREWS) ? byPhone(seats).length : Math.min(MAX_CREWS, Math.max(2, Math.round(seats.length / 5)));
-  return dealTeams(seats, count, rand);
+  return dealTeams(seats, count, rand, on);
 }
 
 /**

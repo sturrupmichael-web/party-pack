@@ -25,7 +25,7 @@ import { type Ledger, credit, movePlayer, newLedger, roundDone, share as shareOu
 import { MAX_PLAYERS } from '../../core/room';
 import { shuffle } from '../../core/rng';
 import { draftedTeams } from '../../core/draft';
-import { byPhone, dealTeams, phonesAreTeams } from '../../core/share';
+import { byPhone, dealTeams, phonesAreTeams, withoutPhone } from '../../core/share';
 import { type Theme, THEMES, theme, themed } from '../../core/theme';
 import { store } from '../../ui/dom';
 import type { Answer } from '../majority/logic';
@@ -360,7 +360,7 @@ function advance(s: StockingState, ctx: GameCtx): void {
 function deal(s: StockingState, count: number, ctx: GameCtx): boolean {
   // The captains' draft or one phone per team has settled it.
   if (s.phase !== 'teams' || fixed(s) || !Number.isInteger(count) || count < 2 || count > s.teamLimit) return false;
-  seatTeams(s, dealTeams(s.seats, count, ctx.rand));
+  seatTeams(s, dealTeams(s.seats, count, ctx.rand, ctx.phones));
   s.carried = false;
   return true;
 }
@@ -416,7 +416,7 @@ export const stockingLogic: GameLogic<StockingState> = {
       lumps: {},
       ledger: newLedger(),
     };
-    seatTeams(s, drafted?.teams ?? kept ?? dealTeams(players, byPhones ? byPhone(players).length : teamLimit, ctx.rand));
+    seatTeams(s, drafted?.teams ?? kept ?? dealTeams(players, byPhones ? byPhone(players).length : teamLimit, ctx.rand, ctx.phones));
     return s;
   },
 
@@ -536,7 +536,7 @@ export const stockingLogic: GameLogic<StockingState> = {
     };
   },
 
-  privateState(s, who) {
+  privateState(s, who, ctx) {
     if (who.role !== 'host') {
       const t = teamOf(s, who.key);
       const racing = t >= 0 && (s.phase === 'read' || s.phase === 'race') && !s.tried.includes(t);
@@ -546,6 +546,7 @@ export const stockingLogic: GameLogic<StockingState> = {
       answers: inRound(s) ? question(s).answers.map((a, i) => ({ text: a.text, also: a.also, value: valueOf(s, i), shown: s.shown[i] })) : [],
       judging: judging(s),
       fixed: fixed(s),
+      noPhone: withoutPhone(s.teams, ctx),
       carried: s.carried,
       teamLimit: s.teamLimit,
       undo: s.undo?.label ?? null,

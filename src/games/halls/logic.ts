@@ -20,7 +20,7 @@ import { type Ledger, credit, movePlayer, newLedger, roundDone, share as shareOu
 import { MAX_PLAYERS } from '../../core/room';
 import { shuffle } from '../../core/rng';
 import { draftedTeams } from '../../core/draft';
-import { byPhone, dealTeams, phonesAreTeams, standIn } from '../../core/share';
+import { buzzer, byPhone, dealTeams, phonesAreTeams, withoutPhone } from '../../core/share';
 import { type Theme, theme, themed } from '../../core/theme';
 import { loadSeen, saveSeen } from '../oddone/seen';
 import christmas from './christmas.json';
@@ -238,8 +238,8 @@ function placeDaily(s: HallsState, share: number, ctx: GameCtx): boolean {
   return true;
 }
 
-/** Whoever may pick for the team in control: the player whose turn it is, or the phone they've been passed. */
-const mayPick = (s: HallsState, key: string, ctx: GameCtx): boolean => !!s.picker && (key === s.picker || key === standIn(s.teams[s.control], s.picker, ctx));
+/** One player is up, but they may not have a phone, so any phone on their team can do it for them. */
+const mayPick = (s: HallsState, team: number): boolean => !!s.picker && team === s.control;
 
 /** Teams that haven't had a go at this clue. */
 const teamsLeft = (s: HallsState) => s.teams.map((_, t) => t).filter((t) => !s.tries.some((x) => x.team === t));
@@ -362,7 +362,7 @@ const dailyOptions = (s: HallsState) => DAILY_BETS.map((share) => ({ share, poin
 function deal(s: HallsState, count: number, ctx: GameCtx): boolean {
   // The captains' draft or one phone per team has settled it.
   if (s.phase !== 'teams' || fixed(s) || !Number.isInteger(count) || count < 2 || count > teamLimit(s.seats.length)) return false;
-  s.teams = dealTeams(s.seats, count, ctx.rand);
+  s.teams = dealTeams(s.seats, count, ctx.rand, ctx.phones);
   return true;
 }
 
@@ -385,7 +385,7 @@ export const hallsLogic: GameLogic<HallsState> = {
       seats: players,
       startedAt: ctx.now,
       crews: drafted?.names ?? null,
-      teams: drafted?.teams ?? dealTeams(players, phonesAreTeams(players, MAX_TEAMS) ? byPhone(players).length : teamLimit(players.length), ctx.rand),
+      teams: drafted?.teams ?? dealTeams(players, phonesAreTeams(players, MAX_TEAMS) ? byPhone(players).length : teamLimit(players.length), ctx.rand, ctx.phones),
       scores: [],
       phase: 'teams',
       step: 0,
@@ -418,9 +418,9 @@ export const hallsLogic: GameLogic<HallsState> = {
     const d = (data ?? {}) as { t?: string; step?: number; c?: number; r?: number; n?: number };
     const team = teamOf(s, who.key);
     if (team < 0 || who.role !== 'player' || d.step !== s.step) return false;
-    if (d.t === 'pick') return mayPick(s, who.key, ctx) && openClue(s, Number(d.c), Number(d.r), ctx);
-    if (d.t === 'daily') return mayPick(s, who.key, ctx) && placeDaily(s, Number(d.n), ctx);
-    if (d.t === 'buzz') return buzzIn(s, team, who.key, ctx);
+    if (d.t === 'pick') return mayPick(s, team) && openClue(s, Number(d.c), Number(d.r), ctx);
+    if (d.t === 'daily') return mayPick(s, team) && placeDaily(s, Number(d.n), ctx);
+    if (d.t === 'buzz') return buzzIn(s, team, buzzer(s.teams[team], who.key, ctx), ctx);
     if (d.t === 'bet') return placeBet(s, team, Number(d.n));
     return false;
   },
@@ -526,8 +526,6 @@ export const hallsLogic: GameLogic<HallsState> = {
       lastClue: s.lastClue,
       control: s.control,
       picker: s.picker,
-      /** The teammate whose phone the picker can use. */
-      standIn: standIn(s.teams[s.control] ?? [], s.picker, ctx),
       wager: s.wager,
       buzz: s.buzz,
       clue: clue?.q ?? null,
@@ -539,7 +537,7 @@ export const hallsLogic: GameLogic<HallsState> = {
     };
   },
 
-  privateState(s, who) {
+  privateState(s, who, ctx) {
     if (who.role === 'host') {
       const clue = s.phase === 'daily' ? null : s.at ? clueOf(s) : s.phase === 'final' ? finalClue(s) : null;
       return {
@@ -551,6 +549,7 @@ export const hallsLogic: GameLogic<HallsState> = {
         daily: s.phase === 'daily' ? dailyOptions(s) : null,
         /** What comes after this clue. */
         then: !roundOver(s) ? 'clue' : s.boardNo ? 'final' : 'double',
+        noPhone: withoutPhone(s.teams, ctx),
         undo: s.undo?.label ?? null,
       };
     }

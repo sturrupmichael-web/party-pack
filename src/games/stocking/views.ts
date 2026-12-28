@@ -1,7 +1,7 @@
 import type { GameViews, Pad, PhoneViewCtx } from '../../core/game';
 import type { Player } from '../../core/room';
 import { avatar } from '../../ui/avatars';
-import { listNames, lookAtTv } from '../../ui/common';
+import { listNames, lookAtTv, teamsTip } from '../../ui/common';
 import { esc } from '../../ui/dom';
 import { theme, themed } from '../../core/theme';
 import { COAL_MAX, MAX_RACES, QUESTIONS, SCORE_SCALE, WIN_BONUS, stockingLogic, teamNames } from './logic';
@@ -258,7 +258,7 @@ const pad: GameViews['pad'] = ({ pub: p, priv: h, players: P }): Pad => {
       const resize = [2, 3].filter((x) => x !== n && x <= h.teamLimit).map((x) => ({ id: `teams:${x}`, label: `Make it ${x} teams` }));
       return {
         title: 'Announce the teams',
-        tip: p.crews ? 'The teams the captains drafted.' : h.fixed ? 'One phone per team.' : h.carried ? 'Same teams as Jeopardy.' : undefined,
+        tip: teamsTip(p.crews ? 'The teams the captains drafted.' : h.fixed ? 'One phone per team.' : h.carried ? 'Same teams as Jeopardy.' : undefined, (h.noPhone as number[]).map((t) => short(p, t))),
         groups: h.fixed ? [] : [{ cols: 1, buttons: [{ id: 'shuffle', label: '🔀 Shuffle teams' }, ...resize] }],
         next: 'Show the rules',
       };
