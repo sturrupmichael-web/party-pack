@@ -384,7 +384,7 @@ export const looseLogic: GameLogic<LooseState> = {
   id: 'loose',
   title: 'Wheel of Fortune',
   get tagline() {
-    return themed({ normal: '', christmas: 'Christmas phrases. ', newyear: 'New Year’s phrases. ' }) + 'Spin the wheel, find the letters, solve the phrase.';
+    return themed({ normal: '', christmas: 'Christmas phrases. ', newyear: '' }) + 'Spin the wheel, find the letters, solve the phrase.';
   },
   minPlayers: 4,
   maxPlayers: MAX_PLAYERS,

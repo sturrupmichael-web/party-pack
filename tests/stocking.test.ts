@@ -31,7 +31,7 @@ describe.each(THEMES)('Family Feud questions: %s', (t) => {
   afterEach(() => setTheme('normal'));
 
   it('are complete, and every accepted wording finds its own answer', () => {
-    expect(QUESTIONS.length).toBeGreaterThanOrEqual(t === 'newyear' ? 50 : 100);
+    expect(QUESTIONS.length).toBeGreaterThanOrEqual(t === 'newyear' ? 30 : 100);
     expect(new Set(QUESTIONS.map((q) => q.id)).size).toBe(QUESTIONS.length);
     expect(new Set(QUESTIONS.map((q) => q.q)).size).toBe(QUESTIONS.length);
     const wrong: string[] = [];
@@ -40,8 +40,8 @@ describe.each(THEMES)('Family Feud questions: %s', (t) => {
       expect(q.points).toHaveLength(5);
       // The show's own points stop at its top five answers, so they fall short of 100.
       expect(q.points.reduce((a, b) => a + b), q.id).toBeLessThanOrEqual(100);
-      // Only New Year's has any of our own, and those must not claim to be the show's.
-      if (t !== 'newyear') expect(q.aired, q.id).toBeGreaterThan(0);
+      // Michael's rule: only ones the real show asked.
+      expect(q.aired, q.id).toBeGreaterThan(0);
       expect([...q.points].sort((a, b) => b - a), q.id).toEqual(q.points);
       expect(q.talk).toBeTruthy();
       q.answers.forEach((a, i) => {

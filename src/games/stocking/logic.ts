@@ -14,9 +14,8 @@
  * Nothing moves on until the host taps. The clock only decides which question is
  * the last: the first to start after LAST_CALL_MS. It's worth double.
  *
- * Normal and Christmas questions were all really asked on Family Feud, and score the show's own
- * points for its top five answers. New Year's mixes some of those with our own. Only the real ones
- * have `aired`, and only those say so on the TV.
+ * Every question was really asked on Family Feud, and scores the show's own points for its top five
+ * answers. One of our own would leave out `aired`, and the TV wouldn't say it's from the show.
  */
 import type { GameCtx, GameLogic, Seat, TimerInfo } from '../../core/game';
 import { inputDeadline } from '../../core/game';
@@ -371,7 +370,7 @@ export const stockingLogic: GameLogic<StockingState> = {
     return themed({ normal: 'Family Feud', christmas: 'Christmas Family Feud', newyear: 'New Year’s Family Feud' });
   },
   get tagline() {
-    return `Three teams. Guess the top ${themed({ normal: 'answers', christmas: 'Christmas answers', newyear: 'party answers' })}, or steal them.`;
+    return `Three teams. Guess the top ${themed({ normal: 'answers', christmas: 'Christmas answers', newyear: 'answers' })}, or steal them.`;
   },
   minPlayers: 2,
   maxPlayers: MAX_PLAYERS,
