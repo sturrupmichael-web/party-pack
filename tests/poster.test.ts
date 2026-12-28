@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { TOPICS, drawerOf, posterLogic as G } from '../src/games/poster/logic';
+import { THEMES } from '../src/core/theme';
 import { hostTable } from './hosted';
 
 const start = (n = 6, rehearse = false) => {
@@ -11,9 +12,9 @@ const artist = (h: ReturnType<typeof start>): string => h.s.seats[drawerOf(h.s)]
 const draw = (h: ReturnType<typeof start>, i = 0) => (expect(h.send(artist(h), { t: 'choose', i })).toBe(true), h.next('ready'));
 
 describe('Pictionary', () => {
-  it('has 100+ unique topics that fit the phone', () => {
-    const all = TOPICS.flat().map((t) => t.text.toLowerCase());
-    expect(all.length).toBeGreaterThanOrEqual(250);
+  it.each(THEMES)('%s has 100+ unique topics that fit the phone', (t) => {
+    expect(TOPICS[t].every((level) => level.length >= 40)).toBe(true);
+    const all = TOPICS[t].flat().map((x) => x.text.toLowerCase());
     expect(new Set(all).size).toBe(all.length);
     for (const t of all) expect(t.length).toBeLessThanOrEqual(50);
   });

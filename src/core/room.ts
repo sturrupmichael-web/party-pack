@@ -5,6 +5,7 @@
  */
 import type { Draft } from './draft';
 import { censor } from './profanity';
+import type { Theme } from './theme';
 
 /** One look (icon and colour) each, so everyone can be told apart. */
 export const MAX_PLAYERS = 18;
@@ -44,6 +45,8 @@ export interface Settings {
   filter: boolean;
   /** "Show more games": list every game, not just the featured ones. Off (or missing) hides the rest. */
   older?: boolean;
+  /** What the evening is dressed as (core/theme.ts). */
+  theme?: Theme;
 }
 
 export interface GameResult {
@@ -79,7 +82,7 @@ export interface RoomPublic {
   played: string[];
   /** The room has a family list: phones pick a name from it, and scores are the evening's. */
   family?: boolean;
-  /** The picking order, while it's on the TV: player keys, first to pick first. */
+  /** How the evening ends, while it's on the TV: the gift picking order at Christmas, first to pick first, or else the final standings, best first. Player keys. */
   order?: string[] | null;
   /** The captains and their teams (core/draft.ts), once there are captains. */
   draft?: Draft | null;
@@ -99,7 +102,7 @@ export interface HostRoom {
   /** Kicked devices (pids) and seats (keys). */
   banned: string[];
   lastSeen: Record<string, number>;
-  /** Who was on which team in the last Christmas Jeopardy, so Christmas Family Feud can keep them. */
+  /** Who was on which team in the last Jeopardy, so Family Feud can keep them. */
   lastTeams?: string[][];
 }
 

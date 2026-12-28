@@ -3,6 +3,7 @@ import type { Player } from '../../core/room';
 import { avatar, color } from '../../ui/avatars';
 import { listNames as list, lookAtTv, plural } from '../../ui/common';
 import { pickList, sentScreen } from '../../ui/components';
+import { themed } from '../../core/theme';
 import { esc } from '../../ui/dom';
 import { meet } from '../../ui/meet';
 import { BET_LOSS, BET_TIE, BET_WIN, MATCH_POINTS, TIE_POINTS } from './logic';
@@ -141,7 +142,7 @@ export const mostViews: GameViews = {
       if (p.phase === 'rules') {
         c.sfx.whoosh();
         el.innerHTML = `<div class="intro">
-          <div class="intro-badge">🎅</div>
+          <div class="intro-badge">${themed({ normal: '👉', christmas: '🎅', newyear: '🥳' })}</div>
           <h1 class="title-l">Most Likely To</h1>
           <ol class="rules"><li>Secretly pick who fits the prompt best. Yes, you can pick yourself.</li><li>Match the most popular pick for <b>${MATCH_POINTS}</b>, or <b>${TIE_POINTS}</b> if it's a tie.</li><li>Think it's you? Secretly <b>bet on yourself</b> as you vote.</li><li>Top pick wins <b>${BET_WIN}</b> (<b>${BET_TIE}</b> in a tie). Anyone else who bet loses <b>${BET_LOSS}</b>.</li><li>We play for about 20 minutes. Most points wins.</li></ol>
         </div>`;

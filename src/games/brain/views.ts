@@ -1,6 +1,6 @@
 import type { GameViews, HostViewCtx, Pad } from '../../core/game';
 import type { Player } from '../../core/room';
-import { CREW_NAMES } from '../../core/share';
+import { crewName } from '../../core/share';
 import { avatar } from '../../ui/avatars';
 import { listNames, lookAtTv } from '../../ui/common';
 import { esc } from '../../ui/dom';
@@ -14,7 +14,7 @@ const nameOf = (P: Player[], k: string) => who(P, k)?.name ?? 'Someone';
 const face = (P: Player[], k: string, size: number) => avatar(who(P, k)?.look ?? 0, size, nameOf(P, k));
 const pair = (P: Player[], keys: string[]) => keys.map((k) => nameOf(P, k)).join(' & ');
 /** A team's name: the pair themselves, or a big team's own. */
-const teamName = (P: Player[], p: any, t: number): string => (p.crews ? CREW_NAMES[t] : pair(P, p.teams[t].members));
+const teamName = (P: Player[], p: any, t: number): string => (p.crews ? crewName(t) : pair(P, p.teams[t].members));
 
 // ---- TV ------------------------------------------------------------------------
 function scores(c: HostViewCtx): string {
@@ -48,7 +48,7 @@ const host: GameViews['host'] = {
     const P = c.players;
     if (p.phase === 'teams') {
       c.sfx.whoosh();
-      el.innerHTML = meet('🧠 Same Brain', P, (p.teams as any[]).map((t, i) => ({ name: p.crews ? CREW_NAMES[i] : `Team ${i + 1}`, color: tc(i), keys: t.members })));
+      el.innerHTML = meet('🧠 Same Brain', P, (p.teams as any[]).map((t, i) => ({ name: p.crews ? crewName(i) : `Team ${i + 1}`, color: tc(i), keys: t.members })));
     } else if (p.phase === 'rules') {
       c.sfx.whoosh();
       el.innerHTML = `<div class="intro"><h1 class="title-l">🧠 Same Brain</h1><ol class="rules">
@@ -96,7 +96,7 @@ const pad: GameViews['pad'] = ({ pub: p, priv: h, players: P }): Pad => {
     case 'rules':
       return { title: 'Go through the rules', tip: 'They answer out loud, both at once. You decide if it’s the same answer.', next: 'Start the game' };
     case 'think':
-      return { title: `${up}${p.crews ? ` (${CREW_NAMES[p.turn]})` : ''}`, say: p.prompt, tip: `Read it out and give them a few seconds. ${p.duo ? 'They point at each other or themselves.' : 'They say it together.'}`, next: 'Count them in: 3, 2, 1' };
+      return { title: `${up}${p.crews ? ` (${crewName(p.turn)})` : ''}`, say: p.prompt, tip: `Read it out and give them a few seconds. ${p.duo ? 'They point at each other or themselves.' : 'They say it together.'}`, next: 'Count them in: 3, 2, 1' };
     case 'say':
       return {
         title: p.duo ? 'Did they point at the same person?' : 'Did they say the same thing?',
@@ -120,7 +120,7 @@ const phone: GameViews['phone'] = {
     const t = p.teams[c.priv.team];
     if (p.phase === 'teams' || p.phase === 'rules') {
       const mates = (t.members as string[]).filter((k) => k !== c.me.key).map((k) => nameOf(P, k));
-      return void (el.innerHTML = lookAtTv(p.crews ? `You're with the ${CREW_NAMES[c.priv.team]}` : 'Find your other half', `With ${listNames(mates)}`));
+      return void (el.innerHTML = lookAtTv(p.crews ? `You're with the ${crewName(c.priv.team)}` : 'Find your other half', `With ${listNames(mates)}`));
     }
     if (p.phase === 'over' || p.phase === 'done') {
       const tier = tierFor(Math.round((100 * t.hits) / (p.round + 1)));

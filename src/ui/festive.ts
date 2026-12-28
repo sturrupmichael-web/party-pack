@@ -1,35 +1,39 @@
-import { GAMES, gameById } from '../games';
-import { useFestiveIcons } from './avatars';
+import { type Theme, asTheme, hasGifts, setTheme, theme, themed } from '../core/theme';
+import { gameById } from '../games';
+import { type IconSet, useIcons } from './avatars';
 import type { RoomPublic } from '../core/room';
 
 /** The pack's name, in two parts so pages can put the second in gold (or on its own line). */
-const NAMES = {
-  usual: { logo: '◆', first: 'Game Night', second: 'Pack' },
+const NAMES: Record<Theme, { logo: string; first: string; second: string }> = {
+  normal: { logo: '🎲', first: 'Family', second: 'Game Night' },
   christmas: { logo: '🎄', first: 'Christmas Family', second: 'Game Night' },
+  newyear: { logo: '🎆', first: 'New Year’s Family', second: 'Game Night' },
 };
+export const packName = (): (typeof NAMES)[Theme] => themed(NAMES);
 
-/** The pack is in its Christmas clothes while only the featured games are listed (the usual state). */
-export function isChristmas(older = false): boolean {
-  return !older && GAMES.some((g) => g.festive);
-}
+/** The button that ends the evening. */
+export const endLabel = (): string => (hasGifts() ? '🎁 Picking order' : '🏆 Crown the winner');
 
-export function packName(older = false): (typeof NAMES)['usual'] {
-  return isChristmas(older) ? NAMES.christmas : NAMES.usual;
-}
+/** Which player pictures go with it. The older games keep the office set they came with. */
+const ICONS: Record<Theme, IconSet> = { normal: 'party', christmas: 'festive', newyear: 'midnight' };
 
 /**
- * Dress the page for what's on screen (styles/festive.css) and name it. Games with a
- * `festive` palette always get their Christmas look and player icons, results included. The
- * main page and the phone's join and menu screens get it while only the featured games are
- * listed. With no room yet, assume a new one, where that's so.
+ * Dress the page for the theme the host picked, and for what's on screen (styles/festive.css and
+ * styles/themes.css), and name it. The main page, the phone's join and menu screens and the games
+ * marked `festive` all follow the theme. The older games look the way they always have.
+ * With no room yet, it's whatever theme was last set.
  */
 export function dressUp(room?: Pick<RoomPublic, 'phase' | 'gameId' | 'result' | 'settings'>): void {
-  const older = room?.settings.older;
+  if (room) setTheme(asTheme(room.settings.theme));
   const id = room?.phase === 'game' ? room.gameId : room?.phase === 'results' ? room.result?.gameId : null;
-  const palette = id ? gameById(id)?.festive : isChristmas(older) ? 'pine' : undefined;
-  if (palette) document.body.dataset.festive = palette;
-  else delete document.body.dataset.festive;
-  useFestiveIcons(!!palette || isChristmas(older));
-  const { first, second } = packName(older);
+  const palette = id ? gameById(id)?.festive : 'pine';
+  const { dataset } = document.body;
+  delete dataset.festive;
+  delete dataset.theme;
+  if (palette) dataset.theme = theme();
+  // The Christmas look came first, and has two palettes of its own.
+  if (palette && theme() === 'christmas') dataset.festive = palette;
+  useIcons(palette ? ICONS[theme()] : 'office');
+  const { first, second } = packName();
   document.title = `${document.body.classList.contains('phone') ? 'Join · ' : ''}${first} ${second}`;
 }

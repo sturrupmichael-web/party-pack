@@ -10,6 +10,7 @@
 import '../styles/base.css';
 import '../styles/phone.css';
 import '../styles/festive.css';
+import '../styles/themes.css';
 import type { PhoneViewCtx, View } from '../core/game';
 import { type HostMsg, type PhoneMsg, type StatePayload, type VipAction, isRoomCode, normalizeRoomCode, pidKey, wire } from '../core/protocol';
 import { BOT_SEATS, MAX_PLAYERS, NAME_MAX, type Player, cleanName, onPhone, standings } from '../core/room';
@@ -23,7 +24,9 @@ import { clock } from '../ui/components';
 import { draftPhone } from '../ui/draft';
 import { peopleHtml, wirePeople } from '../ui/people';
 import { el, esc, store } from '../ui/dom';
-import { dressUp, packName } from '../ui/festive';
+import { places } from '../core/night';
+import { type Theme, hasGifts, theme, themeOptions } from '../core/theme';
+import { dressUp, endLabel, packName } from '../ui/festive';
 import { BUILD } from '../core/build';
 import { hostPad } from './pad';
 import { sharedPhone } from './shared';
@@ -126,7 +129,7 @@ function enterRoom(room: string, name: string, host = false): void {
 }
 
 /** If this room has a family list, swap the join form for it, and keep it up to date as names go. */
-function peek(room: string, err: string): void {
+function peek(room: string, err: string, repaint: () => void): void {
   if (peeking?.room === room) return;
   stopPeeking();
   const pid = pidFor(room);
@@ -137,7 +140,11 @@ function peek(room: string, err: string): void {
     const m = raw as HostMsg;
     if (m.from !== 'host' || m.type !== 'state' || peeking?.room !== room) return;
     clearInterval(timer);
-    if (versionCheck(m.payload.build) || !m.payload.room.family) return;
+    if (versionCheck(m.payload.build)) return;
+    if (!m.payload.room.family) {
+      dressUp(m.payload.room);
+      return repaint();
+    }
     screen ??= namePicker(room, err);
     screen(m.payload);
   });
@@ -203,8 +210,14 @@ function showJoin(err = '', room = ''): void {
   dressUp();
   app.innerHTML = '';
   const form = el('form', 'screen join');
-  const pack = packName();
-  form.innerHTML = `<div class="logo-big">${pack.logo}</div><h1>${pack.first} <b>${pack.second}</b></h1><p class="muted">Join the game on the TV</p>`;
+  form.innerHTML = '<div class="logo-big"></div><h1></h1><p class="muted">Join the game on the TV</p>';
+  // The room's theme only arrives once there's a code to ask.
+  const paint = () => {
+    const pack = packName();
+    form.querySelector('.logo-big')!.textContent = pack.logo;
+    form.querySelector('h1')!.innerHTML = `${pack.first} <b>${pack.second}</b>`;
+  };
+  paint();
   const code = el('input') as HTMLInputElement;
   code.placeholder = 'ROOM CODE';
   code.className = 'code-in';
@@ -214,7 +227,7 @@ function showJoin(err = '', room = ''): void {
   code.spellcheck = false;
   code.value = normalizeRoomCode(room || params.get('room') || '');
   const look = () => {
-    if (isRoomCode(code.value)) peek(code.value, err);
+    if (isRoomCode(code.value)) peek(code.value, err, paint);
     else stopPeeking();
   };
   code.addEventListener('input', () => {
@@ -423,11 +436,13 @@ function play(room: string, myName: string, asHost = false): void {
       }
       const inIt = crew.filter((p) => p.role === 'player');
       if (r.family && !inIt.length && me.role === 'out') return mountScreen('out', lookAtTv('You’re sitting out', 'Tell the host when you’re ready to jump back in. Your points are safe.'));
-      if (crew.length > 1 && mod.views.share) {
+      const lend = mod.views.lend?.({ pub: g, mine: inIt.map((p) => p.key) }) ?? null;
+      if ((crew.length > 1 && mod.views.share) || lend) {
         current = null;
         const send = (data: unknown, as: string[]) => say('input', { inst: r.inst!, data, as });
-        return shared.render({ mod, inst: `${r.inst}:${r.rev ?? 0}`, pub: g, priv: st.priv, mine: inIt, players: r.players, send, draft });
+        return shared.render({ mod, inst: `${r.inst}:${r.rev ?? 0}`, pub: g, priv: st.priv, mine: inIt, players: r.players, send, lend, draft });
       }
+      shared.reset();
       const c: PhoneViewCtx = { pub: g, priv: st.priv[me.key] ?? null, me, players: r.players, send: (data) => say('input', { inst: r.inst!, data }), draft };
       const key = `game:${r.inst}:${r.rev ?? 0}:${mod.views.phone.key(c)}`;
       if (current?.key !== key) {
@@ -443,15 +458,15 @@ function play(room: string, myName: string, asHost = false): void {
     shared.reset();
     pad.reset();
     /** Every game that counts is done, so the picking order is what's left. */
-    const allDone = !!r.family && countedAll(r.played);
+    const allDone = (!!r.family || !hasGifts()) && countedAll(r.played);
     if (r.phase === 'results') {
       const got = Math.round(r.result?.points[me.key] ?? 0);
-      const key = `results:${r.played.length}:${me.vip}:${me.role}:${me.score}`;
+      const key = `results:${theme()}:${r.played.length}:${me.vip}:${me.role}:${me.score}`;
       const sub = crew.length > 1 || (r.family && !me.listed) ? '' : me.role === 'player' ? `${got ? `+${got} this game · ` : ''}${me.score} total${rank ? ` · #${rank.place}` : ''}` : '';
       return mountScreen(
         key,
         me.vip
-          ? `<div class="screen center"><h1 class="big">Scores are up!</h1><p class="muted">${esc(sub)}</p>${allDone ? '<button class="btn primary huge" data-order>🎁 Picking order</button><button class="btn" data-go>Back to the games</button>' : '<button class="btn primary huge" data-go>Continue</button>'}</div>`
+          ? `<div class="screen center"><h1 class="big">Scores are up!</h1><p class="muted">${esc(sub)}</p>${allDone ? '<button class="btn primary huge" data-order>${endLabel()}</button><button class="btn" data-go>Back to the games</button>' : '<button class="btn primary huge" data-go>Continue</button>'}</div>`
           : lookAtTv('Scores are up!', sub),
         (b) => {
           b.querySelector('[data-go]')?.addEventListener('click', () => vip({ act: 'start' }));
@@ -505,6 +520,17 @@ function play(room: string, myName: string, asHost = false): void {
       });
     }
     chosen = null;
+    if (r.order && !hasGifts()) {
+      // Level points share a place.
+      const by = places(r.order.map((k) => r.players.find((p) => p.key === k)?.score ?? 0));
+      const mine = crew.map((p) => ({ p, n: by[r.order!.indexOf(p.key)] })).filter((x) => x.n).sort((a, b) => a.n - b.n);
+      const list = mine.length > 1 ? `<ul class="picks-at">${mine.map(({ p, n }) => `<li><b>#${n}</b> ${esc(p.name)}</li>`).join('')}</ul>` : mine.length ? `<p class="kicker">${mine[0].n === 1 ? 'You win!' : 'You finished'}</p><div class="pick-n">#${mine[0].n}</div>` : '';
+      return mountScreen(
+        `crown:${r.order.join()}:${mine.map((x) => x.n)}:${me.vip}`,
+        `<div class="screen center"><div class="result-face">${mine[0]?.n === 1 ? '👑' : '🏆'}</div>${list || '<h1 class="big">Crown the winner!</h1>'}${me.vip ? '<p class="muted">The final scores are on the TV.</p><button class="btn primary huge" data-games>Back to the games</button>' : '<p class="muted">The final scores are on the TV.</p>'}</div>`,
+        (b) => b.querySelector('[data-games]')?.addEventListener('click', () => vip({ act: 'order', on: false })),
+      );
+    }
     if (r.order) {
       // The host isn't in the scoring, and picks after everyone who is.
       const place = (key: string) => r.order!.indexOf(key) + 1 || (me!.vip && key === me!.key ? r.order!.length + 1 : 0);
@@ -534,7 +560,7 @@ function play(room: string, myName: string, asHost = false): void {
       const vipP = r.players.find((p) => p.vip);
       const picked = gameById(r.picked);
       return mountScreen(
-        `lobby:${!!r.settings.older}:${r.picked}:${vipP?.key}:${me.look}:${me.role}:${me.name}:${crewKey}`,
+        `lobby:${theme()}:${!!r.settings.older}:${r.picked}:${vipP?.key}:${me.look}:${me.role}:${me.name}:${crewKey}`,
         `<div class="screen center">${avatar(me.look, 140)}<h1 class="big">${me.role === 'out' ? 'You’re sitting out' : r.family ? `You're in, ${esc(me.name)}!` : "You're in!"}</h1><p class="muted">${me.role === 'out' ? 'Tell the host when you’re ready to jump back in.' : vipP ? `Waiting for ${esc(vipP.name)} to start${picked ? ` <b>${esc(picked.logic.title)}</b>` : ''}.` : 'Waiting for the game to start.'}</p>${addBtn}<button class="link" data-leave>${r.family ? `Not ${esc(me.name)}? Pick again` : 'Leave room'}</button></div>`,
         (b) => {
           wireNames(b);
@@ -556,15 +582,16 @@ function play(room: string, myName: string, asHost = false): void {
     const need = picked.available && nPlaying < picked.logic.minPlayers ? `Needs ${picked.logic.minPlayers}+ players${picked.logic.hosted ? ' and you' : !canShare(picked) && seatedP.some((p) => p.phone) ? ', one phone each' : nBots && !picked.logic.bot ? ' (no bots)' : ''}` : '';
     const older = !!r.settings.older;
     mountScreen(
-      `vip:${older}:${r.picked}:${seatedN}:${nBots}:${crewKey}:${listed}:${r.played.join()}:${r.draft?.done}`,
+      `vip:${theme()}:${older}:${r.picked}:${seatedN}:${nBots}:${crewKey}:${listed}:${r.played.join()}:${r.draft?.done}`,
       `<div class="screen vip-menu">
-        ${r.family ? `<div class="vip-head"><button class="btn" data-people>👥 People</button><button class="btn" data-draft>🧢 ${r.draft?.done ? 'Teams' : 'Draft'}</button>${allDone ? '' : `<button class="btn" data-order ${r.played.length ? '' : 'disabled'}>🎁 Order</button>`}</div>` : `<div class="vip-head"><button class="btn small" data-names>👥 ${crew.length > 1 ? `${crew.length} on this phone` : 'Add players'}</button>
+        ${r.family ? `<div class="vip-head"><button class="btn" data-people>👥 People</button><button class="btn" data-draft>🧢 ${r.draft?.done ? 'Teams' : 'Draft'}</button>${allDone ? '' : `<button class="btn" data-order ${r.played.length ? '' : 'disabled'}>${hasGifts() ? '🎁 Order' : '🏆 Winner'}</button>`}</div>` : `<div class="vip-head"><button class="btn small" data-names>👥 ${crew.length > 1 ? `${crew.length} on this phone` : 'Add players'}</button>
         <span class="bot-ctl"><button class="btn small" data-bot="-" ${nBots ? '' : 'disabled'}>−</button><b>🤖 ${nBots}</b><button class="btn small" data-bot="+" ${seatedN >= BOT_SEATS ? 'disabled' : ''}>+</button></span></div>`}
+        <label class="theme-pick">Theme <select data-wear>${themeOptions(theme())}</select></label>
         <button class="switch" role="switch" aria-checked="${older}" data-older>Show more games<i></i></button>
         <div class="glist">${pickerGames(older).filter((g) => g.available).map(
           (g) => `<button class="gbtn ${g.logic.id === r.picked ? 'on' : ''}" data-g="${g.logic.id}" ${g.available ? '' : 'disabled'} style="--ac:${g.accent}"><span>${g.icon}</span>${g.isNew && !r.played.includes(g.logic.id) ? '<i class="new">NEW</i>' : ''}<b>${esc(g.logic.title)}${g.logic.bot ? ' <i class="botok">🤖</i>' : ''}${r.played.includes(g.logic.id) ? ' <i class="done">✓</i>' : ''}</b><small>${r.played.includes(g.logic.id) ? 'Played' : g.available ? esc(g.logic.tagline) : 'Coming soon'}</small></button>`,
         ).join('')}</div>
-        ${allDone ? '<button class="btn primary huge" data-order>🎁 Picking order</button>' : ''}
+        ${allDone ? `<button class="btn primary huge" data-order>${endLabel()}</button>` : ''}
         <button class="btn ${allDone ? '' : 'primary huge'}" data-start ${need || !picked.available ? 'disabled' : ''}>${need || `${picked.logic.hosted ? 'Host' : 'Start'} ${esc(picked.logic.title)}`}</button>
       </div>`,
       (b) => {
@@ -573,6 +600,7 @@ function play(room: string, myName: string, asHost = false): void {
         b.querySelector('[data-people]')?.addEventListener('click', () => showPeople(true));
         b.querySelector('[data-order]')?.addEventListener('click', () => vip({ act: 'order', on: true }));
         b.querySelector('[data-draft]')?.addEventListener('click', () => vip({ act: 'draft', op: 'open' }));
+        b.querySelector<HTMLSelectElement>('[data-wear]')?.addEventListener('change', (e) => vip({ act: 'theme', theme: (e.target as HTMLSelectElement).value as Theme }));
         b.querySelector('[data-older]')?.addEventListener('click', () => vip({ act: 'older', on: !older }));
         b.querySelector('[data-start]')?.addEventListener('click', () => vip({ act: 'start' }));
         b.querySelectorAll<HTMLButtonElement>('[data-bot]').forEach((x) => x.addEventListener('click', () => vip({ act: x.dataset.bot === '+' ? 'addBot' : 'removeBot' })));

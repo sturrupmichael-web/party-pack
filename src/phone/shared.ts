@@ -4,7 +4,7 @@
  * over, a name strip so everyone knows whose go it is, and the player's own
  * screen inside. Inputs go out in that player's name.
  */
-import type { GameModule, PhoneViewCtx, ShareCtx } from '../core/game';
+import type { GameModule, Lend, PhoneViewCtx, ShareCtx, ShareStep } from '../core/game';
 import type { Player } from '../core/room';
 import { avatar, color } from '../ui/avatars';
 import { lookAtTv } from '../ui/common';
@@ -20,6 +20,8 @@ export interface SharedCtx {
   mine: Player[];
   players: Player[];
   send(data: unknown, as: string[]): void;
+  /** Pass the phone to this teammate instead of asking the game. */
+  lend?: Lend | null;
   draft: PhoneViewCtx['draft'];
 }
 
@@ -54,7 +56,8 @@ export function sharedPhone(body: HTMLElement): SharedPhone {
       priv: c.priv[key] ?? null,
       me: c.players.find((p) => p.key === key)!,
       players: c.players,
-      send: (data) => c.send(data, [key]),
+      // A phone on loan speaks for whoever's it is.
+      send: (data) => c.send(data, [c.lend?.to === key ? c.lend.from : key]),
       // Everyone's half-typed answers stay their own.
       draft: { get: (k) => c.draft.get(`${key}.${k}`), set: (k, v) => c.draft.set(`${key}.${k}`, v) },
       shared: true,
@@ -74,13 +77,14 @@ export function sharedPhone(body: HTMLElement): SharedPhone {
   }
 
   function cover(c: SharedCtx, step: string, key: string, keys: string[]): void {
-    const into = fresh(`${step}:cover:${key}:${keys.length > 1}`);
+    const into = fresh(`${step}:cover:${key}:${keys.length > 1}:${!!c.lend}`);
     if (!into) return;
     const p = c.players.find((x) => x.key === key)!;
     const name = esc(p.name);
+    const own = !!c.lend && !p.phone && !p.bot && p.connected && (!p.listed || !!p.held);
     into.style.setProperty('--me', color(p.look));
     into.innerHTML = `<div class="screen share-cover"><p class="kicker center-t">Pass the phone to</p>
-      <button class="card-btn">${avatar(p.look, 120)}<span class="big">${name}</span><span class="muted">Nobody else look!</span><span class="btn primary">I'm ${name}</span></button>
+      <button class="card-btn">${avatar(p.look, 120)}<span class="big">${name}</span><span class="muted">Nobody else look!${own ? ` ${name} can use their own phone too.` : ''}</span><span class="btn primary">I'm ${name}</span></button>
       ${keys.length > 1 ? '<button class="link" data-next>Someone else first</button>' : ''}</div>`;
     into.querySelector('.card-btn')!.addEventListener('click', () => {
       opened = `${step}:${key}`;
@@ -100,7 +104,7 @@ export function sharedPhone(body: HTMLElement): SharedPhone {
     const { pub } = c;
     const step = `${c.inst}:${pub.step ?? `${pub.round}:${pub.phase}`}`;
     const ctx: ShareCtx = { pub, priv: (k) => c.priv[k] ?? null, mine: c.mine.map((p) => p.key), players: c.players, send: c.send };
-    const s = c.mod.views.share!(ctx);
+    const s: ShareStep = c.lend ? { do: c.lend.secret ? 'pass' : 'each', keys: [c.lend.to] } : c.mod.views.share!(ctx);
     if (s.do === 'as') return playerScreen(c, step, s.key, false);
     if (s.do === 'tv') {
       const html = lookAtTv(s.title, s.sub);

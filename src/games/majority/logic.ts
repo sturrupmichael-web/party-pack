@@ -11,6 +11,7 @@
  * The rankings are the pack's own opinion (content.json), not survey data, and
  * the TV says so. Every round ends on a talking point.
  */
+import { themed } from '../../core/theme';
 import type { GameCtx, GameLogic, Seat, TimerInfo, Who } from '../../core/game';
 import { inputDeadline } from '../../core/game';
 import { type Undo, remember, takeBack } from '../../core/hosted';
@@ -281,7 +282,10 @@ const answering = (s: MajorityState) => s.phase === 'face' || s.phase === 'turn'
 
 export const majorityLogic: GameLogic<MajorityState> = {
   id: 'majority',
-  title: 'Family Feud',
+  /** The themed Feud takes the plain name in Normal. */
+  get title() {
+    return themed({ normal: 'Two-Team Feud', christmas: 'Family Feud', newyear: 'Family Feud' });
+  },
   tagline: 'Two teams. Guess the most popular answers.',
   minPlayers: 4,
   maxPlayers: MAX_PLAYERS,

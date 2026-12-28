@@ -15,7 +15,7 @@ import type { GameCtx, GameLogic, Seat } from '../../core/game';
 import { type Undo, remember, takeBack } from '../../core/hosted';
 import { MAX_PLAYERS } from '../../core/room';
 import { shuffle } from '../../core/rng';
-import { CREW_NAMES, dealCrews, dealPairs, isCrowd } from '../../core/share';
+import { crewName, dealCrews, dealPairs, isCrowd } from '../../core/share';
 import { loadSeen, saveSeen } from '../oddone/seen';
 import content from './content.json';
 
@@ -185,7 +185,7 @@ export const brainLogic: GameLogic<BrainState> = {
 
   host: {
     step: 50,
-    scores: (s) => s.teams.map((team, t) => ({ id: String(t), name: s.crews ? CREW_NAMES[t] : team.map((k) => s.seats.find((p) => p.key === k)?.name ?? '').join(' & '), score: s.score[t] })),
+    scores: (s) => s.teams.map((team, t) => ({ id: String(t), name: s.crews ? crewName(t) : team.map((k) => s.seats.find((p) => p.key === k)?.name ?? '').join(' & '), score: s.score[t] })),
     adjust(s, id, by) {
       const t = Number(id);
       if (s.score[t] !== undefined) s.score[t] = Math.max(0, s.score[t] + by);

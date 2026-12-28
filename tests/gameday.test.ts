@@ -33,6 +33,7 @@ describe('a stray key on the laptop', () => {
     expect(judging()).toBe(true);
     t.act('right');
     expect(judging()).toBe(false);
+    t.s.boardNo = 1;
     t.s.lastClue = true;
     t.next('reveal', 'bet');
     t.act('mark:0:1');
@@ -57,11 +58,12 @@ describe("the host's phone", () => {
     t.next('teams', 'rules');
     t.act('pick:0:0');
     t.next('read', 'buzz');
+    t.s.boardNo = 1;
     t.s.lastClue = true;
     t.next('reveal', 'bet');
     t.act('mark:0:1');
     const pad = () => hallsViews.pad!({ pub: t.pub(), priv: t.hostPriv(), players });
-    expect(pad()).toMatchObject({ next: 'Mark Ivy and Frost first', nextOff: true });
+    expect(pad()).toMatchObject({ next: 'Mark Green and Blue first', nextOff: true });
     t.act('mark:1:1');
     t.act('mark:2:1');
     expect(pad()).toMatchObject({ next: 'Show the scores', nextOff: false });

@@ -1,14 +1,17 @@
 /**
- * Christmas Jeopardy: a Christmas quiz for two or three teams, run by a host.
- * Six categories of five clues, worth 100 to 500. The team in control picks a
+ * Jeopardy (Christmas Jeopardy and New Year's Jeopardy in those themes): a quiz for two or three
+ * teams, run by a host. Six categories of five clues, worth 100 to 500. The team in control picks a
  * clue, the host reads it out and opens the buzzers. Whoever buzzes says the
  * answer out loud and the host, who can see it, says right or wrong: right
- * scores the clue, wrong costs half and lets the other teams buzz. At the end
- * every team bets on one last clue and writes its answer on paper.
+ * scores the clue, wrong costs half and lets the other teams buzz.
  *
- * Nothing moves on until the host taps. The clock only decides when the last
- * clue comes, to land between 20 and 30 minutes: a table that clears the board
- * early gets a fresh one, and a slow one goes to the last clue with a few still up.
+ * Then comes Double Jeopardy: six new categories, worth twice as much, and the team that's
+ * behind picks first. A Daily Double hides on the first board and two on the second. Whoever finds one
+ * bets on it, and only their team answers. At the end every team bets on one last clue and
+ * writes its answer on paper.
+ *
+ * Nothing moves on until the host taps. The clock only decides when each round's last
+ * clue comes, to land between 20 and 30 minutes, so a slow table leaves some squares unopened.
  */
 import type { GameCtx, GameLogic, Seat, TimerInfo, Who } from '../../core/game';
 import { inputDeadline } from '../../core/game';
@@ -17,9 +20,12 @@ import { type Ledger, credit, movePlayer, newLedger, roundDone, share as shareOu
 import { MAX_PLAYERS } from '../../core/room';
 import { shuffle } from '../../core/rng';
 import { draftedTeams } from '../../core/draft';
-import { byPhone, dealTeams, phonesAreTeams } from '../../core/share';
+import { byPhone, dealTeams, phonesAreTeams, standIn } from '../../core/share';
+import { type Theme, theme, themed } from '../../core/theme';
 import { loadSeen, saveSeen } from '../oddone/seen';
-import content from './content.json';
+import christmas from './christmas.json';
+import newyear from './newyear.json';
+import normal from './normal.json';
 
 export interface Clue {
   q: string;
@@ -30,27 +36,49 @@ export interface Clue {
   note?: string;
 }
 
+export interface Category {
+  id: string;
+  name: string;
+  /** Fits a phone. */
+  short: string;
+  icon: string;
+  /** clues[row] is every clue that can fill that square. */
+  clues: Clue[][];
+}
+
+/** What the first board's squares are worth. Double Jeopardy's are worth twice that. */
 export const VALUES = [100, 200, 300, 400, 500];
-export const CATEGORIES = content.categories.map(({ id, name, short, icon }) => ({ id, name, short, icon }));
-/** CLUES[category][row] is every clue that can fill that square. */
-export const CLUES: Clue[][][] = content.categories.map((c) => VALUES.map((v) => (c.clues as Record<string, Clue[]>)[String(v)]));
-export const FINALS = content.finals as Clue[];
-export const TEAM_NAMES = ['Holly', 'Ivy', 'Frost'] as const;
+/** Categories on a board. Each theme has enough for both rounds, dealt in a new order every game. */
+export const COLUMNS = 6;
+
+interface Raw {
+  categories: Array<Omit<Category, 'clues'> & { clues: Record<string, Clue[]> }>;
+  finals: Clue[];
+}
+const read = (raw: Raw) => ({ categories: raw.categories.map((c): Category => ({ ...c, clues: VALUES.map((v) => c.clues[String(v)]) })), finals: raw.finals });
+export const CONTENT: Record<Theme, { categories: Category[]; finals: Clue[] }> = { normal: read(normal as unknown as Raw), christmas: read(christmas as unknown as Raw), newyear: read(newyear as unknown as Raw) };
+const content = () => CONTENT[theme()];
+
+const TEAM_NAMES = { normal: ['Red', 'Green', 'Blue'], christmas: ['Holly', 'Ivy', 'Frost'], newyear: ['Fizz', 'Sparkle', 'Midnight'] };
+export const teamNames = (): string[] => themed(TEAM_NAMES);
 
 const MIN = 60_000;
-/** Clearing the board before this deals a fresh one. */
-export const FRESH_BOARD_BEFORE_MS = 18.5 * MIN;
-/** The first clue picked after this is the last before the final: on the first board, and on a fresh one. */
-export const LAST_CLUE_AFTER_MS = 22 * MIN;
-export const LAST_CLUE_AFTER_FRESH_MS = 20 * MIN;
+/** The first clue picked after this is the last on the first board. Clearing the board gets there sooner. */
+export const ROUND_ONE_UNTIL_MS = 11.5 * MIN;
+/** And after this, the last before the final. */
+export const LAST_CLUE_AFTER_MS = 22.5 * MIN;
+/** Daily Doubles hiding on each board. */
+export const DAILY_DOUBLES = [1, 2];
 /** Teams with less than this can still bet up to it, so nobody sits out the final. */
 export const MIN_BET_LIMIT = 1000;
 /** Shares of the most a team may bet. */
 export const BETS = [0, 0.25, 0.5, 1];
+/** The same on a Daily Double, where a team has to bet something. */
+export const DAILY_BETS = [0.25, 0.5, 0.75, 1];
 const SEEN = 'halls';
 
-/** teams → rules → (pick → read → (buzz → answer)* → reveal)* → bet → final → finalReveal → over → done */
-export type Phase = 'teams' | 'rules' | 'pick' | 'read' | 'buzz' | 'answer' | 'reveal' | 'bet' | 'final' | 'finalReveal' | 'over' | 'done';
+/** teams → rules → (pick → read → (buzz → answer)* → reveal)* → bet → final → finalReveal → over → done. A Daily Double goes pick → daily → read → answer → reveal. */
+export type Phase = 'teams' | 'rules' | 'pick' | 'daily' | 'read' | 'buzz' | 'answer' | 'reveal' | 'bet' | 'final' | 'finalReveal' | 'over' | 'done';
 
 interface Try {
   team: number;
@@ -73,13 +101,22 @@ export interface HallsState {
   step: number;
   /** A countdown to look at. Nothing happens when it runs out. */
   timer: TimerInfo | null;
-  /** Which board this is, from 0. */
+  /** 0 for the first round, 1 for Double Jeopardy. */
   boardNo: number;
-  /** board[category][row] is an index into CLUES[category][row]. */
+  /** When this board was dealt. */
+  boardAt: number;
+  /** Every category in this theme, as indexes, in the order they'll be dealt. */
+  deck: number[];
+  /** board[column][row] is an index into that square's clues. */
   board: number[][];
   used: boolean[][];
-  /** The clue in play, as [category, row]. */
+  /** The clue in play, as [column, row]. */
   at: [number, number] | null;
+  /** Squares with a Daily Double nobody has found yet. */
+  daily: Array<[number, number]>;
+  /** The clue in play is a Daily Double. `bet` is null until they've decided. */
+  wager: { bet: number | null } | null;
+  /** The last clue of this round. */
   lastClue: boolean;
   /** The team that picks. */
   control: number;
@@ -98,17 +135,25 @@ export interface HallsState {
   ledger: Ledger;
 }
 
-const MAX_TEAMS = TEAM_NAMES.length;
+const MAX_TEAMS = 3;
 /** Every team needs at least two people to have somebody to argue with. */
 export const teamLimit = (players: number) => Math.min(MAX_TEAMS, Math.floor(players / 2));
 
-const teamName = (s: HallsState, t: number): string => s.crews?.[t] ?? TEAM_NAMES[t];
+const teamName = (s: HallsState, t: number): string => s.crews?.[t] ?? teamNames()[t];
 const teamOf = (s: HallsState, k: string) => s.teams.findIndex((t) => t.includes(k));
-export const clueOf = (s: HallsState): Clue => CLUES[s.at![0]][s.at![1]][s.board[s.at![0]][s.at![1]]];
+/** The categories on the board now. */
+export const columns = (s: HallsState): Category[] => s.deck.slice(s.boardNo * COLUMNS, (s.boardNo + 1) * COLUMNS).map((i) => content().categories[i]);
+export const clueOf = (s: HallsState): Clue => columns(s)[s.at![0]].clues[s.at![1]][s.board[s.at![0]][s.at![1]]];
+const worth = (s: HallsState): number[] => VALUES.map((v) => v * (s.boardNo + 1));
+const finalClue = (s: HallsState): Clue => content().finals[s.final];
 const cleared = (s: HallsState) => s.used.every((c) => c.every(Boolean));
+/** The clue in play is the last on this board. */
+const roundOver = (s: HallsState) => s.lastClue || cleared(s);
 export const betLimit = (s: HallsState, t: number) => Math.max(MIN_BET_LIMIT, s.scores[t]);
 /** Bets go up in tens so the scores stay tidy. */
 const betFor = (s: HallsState, t: number, share: number) => Math.round((betLimit(s, t) * share) / 10) * 10;
+/** On a Daily Double: up to everything they have, or the board's top value if that's more. */
+const dailyBet = (s: HallsState, share: number) => Math.round((Math.max(worth(s)[VALUES.length - 1], s.scores[s.control]) * share) / 50) * 50;
 const fixed = (s: HallsState) => !!s.crews || phonesAreTeams(s.seats, MAX_TEAMS);
 
 /** Index of the clue this TV hasn't asked, or asked longest ago. */
@@ -117,12 +162,25 @@ function freshest(pool: Clue[], seen: string[], rand: () => number): number {
   return order.sort((a, b) => seen.lastIndexOf(pool[a].q) - seen.lastIndexOf(pool[b].q))[0];
 }
 
-function dealBoard(s: HallsState, ctx: GameCtx): void {
-  // A clue left out of `seen` because storage is blocked could come straight back, so add the last board.
-  const last = s.board.flatMap((col, c) => col.map((i, r) => CLUES[c][r][i].q));
-  const seen = [...loadSeen(SEEN), ...last];
-  s.board = CLUES.map((col) => col.map((pool) => freshest(pool, seen, ctx.rand)));
-  s.used = CLUES.map((col) => col.map(() => false));
+function dealBoard(s: HallsState, no: number, ctx: GameCtx): void {
+  s.boardNo = no;
+  s.boardAt = ctx.now;
+  const seen = loadSeen(SEEN);
+  s.board = columns(s).map((col) => col.clues.map((pool) => freshest(pool, seen, ctx.rand)));
+  s.used = s.board.map((col) => col.map(() => false));
+  // Never in the cheapest row, and never two in a column.
+  s.daily = shuffle(s.board.map((_, c) => c), ctx.rand)
+    .slice(0, DAILY_DOUBLES[no])
+    .map((c) => [c, 1 + Math.floor(ctx.rand() * (VALUES.length - 1))]);
+}
+
+/**
+ * The clock can end a round before anyone finds a Daily Double, and there should always be one. So when
+ * it's running out (or half gone, with two to find), the next clue picked turns out to be it.
+ */
+function dailyDue(s: HallsState, ctx: GameCtx): boolean {
+  const halfway = (s.boardAt + s.startedAt + LAST_CLUE_AFTER_MS) / 2;
+  return s.daily.length > 0 && (s.lastClue || (s.daily.length > 1 && ctx.now >= halfway));
 }
 
 function markSeen(q: string): void {
@@ -151,7 +209,8 @@ function toPick(s: HallsState, ctx: GameCtx): void {
   s.undo = null;
   s.picker = takeNext(s, s.control, ctx.active);
   const elapsed = ctx.now - s.startedAt;
-  s.lastClue = elapsed >= (s.boardNo ? LAST_CLUE_AFTER_FRESH_MS : LAST_CLUE_AFTER_MS);
+  s.wager = null;
+  s.lastClue = elapsed >= (s.boardNo ? LAST_CLUE_AFTER_MS : ROUND_ONE_UNTIL_MS);
   enter(s, 'pick', ctx);
 }
 
@@ -159,11 +218,28 @@ function openClue(s: HallsState, c: number, r: number, ctx: GameCtx): boolean {
   if (s.phase !== 'pick' || s.used[c]?.[r] !== false) return false;
   s.at = [c, r];
   s.used[c][r] = true;
-  s.picker = null;
   markSeen(clueOf(s).q);
+  const hidden = s.daily.findIndex(([x, y]) => x === c && y === r);
+  if (hidden >= 0 || dailyDue(s, ctx)) {
+    s.daily.splice(Math.max(0, hidden), 1);
+    s.wager = { bet: null };
+    enter(s, 'daily', ctx);
+  } else {
+    s.picker = null;
+    enter(s, 'read', ctx);
+  }
+  return true;
+}
+
+function placeDaily(s: HallsState, share: number, ctx: GameCtx): boolean {
+  if (s.phase !== 'daily' || !DAILY_BETS.includes(share)) return false;
+  s.wager = { bet: dailyBet(s, share) };
   enter(s, 'read', ctx);
   return true;
 }
+
+/** Whoever may pick for the team in control: the player whose turn it is, or the phone they've been passed. */
+const mayPick = (s: HallsState, key: string, ctx: GameCtx): boolean => !!s.picker && (key === s.picker || key === standIn(s.teams[s.control], s.picker, ctx));
 
 /** Teams that haven't had a go at this clue. */
 const teamsLeft = (s: HallsState) => s.teams.map((_, t) => t).filter((t) => !s.tries.some((x) => x.team === t));
@@ -196,13 +272,14 @@ function change(s: HallsState, team: number, by: number): number {
 function rule(s: HallsState, right: boolean, ctx: GameCtx): boolean {
   if (s.phase !== 'answer' || !s.buzz) return false;
   const { team, key } = s.buzz;
-  const value = VALUES[s.at![1]];
+  const value = s.wager?.bet ?? worth(s)[s.at![1]];
   remember(s, `${right ? 'right' : 'wrong'} for ${teamName(s, team)}`);
-  const by = change(s, team, right ? value : -value / 2);
+  const by = change(s, team, right ? value : s.wager ? -value : -value / 2);
   credit(s.ledger, key, by);
   s.tries.push({ team, key, right, change: by });
   if (right) s.control = team;
-  if (right || !teamsLeft(s).length) toReveal(s, ctx);
+  // Nobody else may answer a Daily Double.
+  if (right || s.wager || !teamsLeft(s).length) toReveal(s, ctx);
   else toBuzz(s, ctx);
   return true;
 }
@@ -239,27 +316,36 @@ function advance(s: HallsState, ctx: GameCtx): void {
       const row = VALUES.findIndex((_, r) => s.used.some((col) => !col[r]));
       return void openClue(s, s.used.findIndex((col) => !col[row]), row, ctx);
     }
+    case 'daily':
+      // Nobody said: half.
+      return void placeDaily(s, 0.5, ctx);
     case 'read':
-      return toBuzz(s, ctx);
+      if (!s.wager) return toBuzz(s, ctx);
+      s.buzz = { team: s.control, key: s.picker };
+      s.picker = null;
+      return enter(s, 'answer', ctx, 20_000);
     case 'buzz':
       return toReveal(s, ctx);
     case 'answer':
       return void rule(s, false, ctx);
     case 'reveal':
       roundDone(s.ledger, s.teams.flat());
-      if (cleared(s) && !s.lastClue && ctx.now - s.startedAt < FRESH_BOARD_BEFORE_MS) {
-        s.boardNo++;
-        dealBoard(s, ctx);
-      } else if (s.lastClue || cleared(s)) {
-        s.at = null;
-        s.tries = [];
-        s.undo = null;
-        return enter(s, 'bet', ctx, 45_000);
+      if (!roundOver(s)) return toPick(s, ctx);
+      if (s.boardNo === 0) {
+        dealBoard(s, 1, ctx);
+        // Whoever is behind picks first. A tie leaves it with the team that had it, if they're in it.
+        const least = Math.min(...s.scores);
+        if (s.scores[s.control] !== least) s.control = s.scores.indexOf(least);
+        return toPick(s, ctx);
       }
-      return toPick(s, ctx);
+      s.at = null;
+      s.tries = [];
+      s.wager = null;
+      s.undo = null;
+      return enter(s, 'bet', ctx, 45_000);
     case 'bet':
       s.bets = s.bets.map((b) => b ?? 0);
-      markSeen(FINALS[s.final].q);
+      markSeen(finalClue(s).q);
       return enter(s, 'final', ctx, 60_000);
     case 'final':
       return toFinalReveal(s, ctx);
@@ -271,6 +357,8 @@ function advance(s: HallsState, ctx: GameCtx): void {
   }
 }
 
+const dailyOptions = (s: HallsState) => DAILY_BETS.map((share) => ({ share, points: dailyBet(s, share) }));
+
 function deal(s: HallsState, count: number, ctx: GameCtx): boolean {
   // The captains' draft or one phone per team has settled it.
   if (s.phase !== 'teams' || fixed(s) || !Number.isInteger(count) || count < 2 || count > teamLimit(s.seats.length)) return false;
@@ -280,8 +368,12 @@ function deal(s: HallsState, count: number, ctx: GameCtx): boolean {
 
 export const hallsLogic: GameLogic<HallsState> = {
   id: 'halls',
-  title: 'Christmas Jeopardy',
-  tagline: 'Christmas quiz. Pick a clue, buzz in, beat the other teams.',
+  get title() {
+    return themed({ normal: 'Jeopardy', christmas: 'Christmas Jeopardy', newyear: 'New Year’s Jeopardy' });
+  },
+  get tagline() {
+    return themed({ normal: 'The quiz.', christmas: 'Christmas quiz.', newyear: 'New Year’s quiz.' }) + ' Pick a clue, buzz in, beat the other teams.';
+  },
   minPlayers: 4,
   maxPlayers: MAX_PLAYERS,
   hosted: true,
@@ -299,22 +391,26 @@ export const hallsLogic: GameLogic<HallsState> = {
       step: 0,
       timer: null,
       boardNo: 0,
+      boardAt: ctx.now,
+      deck: shuffle(content().categories.map((_, i) => i), ctx.rand).slice(0, 2 * COLUMNS),
       board: [],
       used: [],
       at: null,
+      daily: [],
+      wager: null,
       lastClue: false,
       control: 0,
       next: [],
       picker: null,
       buzz: null,
       tries: [],
-      final: freshest(FINALS, seen, ctx.rand),
+      final: freshest(content().finals, seen, ctx.rand),
       bets: [],
       marks: [],
       undo: null,
       ledger: newLedger(),
     };
-    dealBoard(s, ctx);
+    dealBoard(s, 0, ctx);
     return s;
   },
 
@@ -322,7 +418,8 @@ export const hallsLogic: GameLogic<HallsState> = {
     const d = (data ?? {}) as { t?: string; step?: number; c?: number; r?: number; n?: number };
     const team = teamOf(s, who.key);
     if (team < 0 || who.role !== 'player' || d.step !== s.step) return false;
-    if (d.t === 'pick') return s.picker === who.key && openClue(s, Number(d.c), Number(d.r), ctx);
+    if (d.t === 'pick') return mayPick(s, who.key, ctx) && openClue(s, Number(d.c), Number(d.r), ctx);
+    if (d.t === 'daily') return mayPick(s, who.key, ctx) && placeDaily(s, Number(d.n), ctx);
     if (d.t === 'buzz') return buzzIn(s, team, who.key, ctx);
     if (d.t === 'bet') return placeBet(s, team, Number(d.n));
     return false;
@@ -367,9 +464,11 @@ export const hallsLogic: GameLogic<HallsState> = {
           return rule(s, what === 'right', ctx);
         case 'reopen':
           // Somebody leant on the buzzer.
-          return s.phase === 'answer' && (toBuzz(s, ctx), true);
+          return s.phase === 'answer' && !s.wager && (toBuzz(s, ctx), true);
         case 'bet':
           return placeBet(s, Number(a), Number(b));
+        case 'daily':
+          return placeDaily(s, Number(a), ctx);
         case 'mark':
           if (s.phase !== 'final' || !s.teams[Number(a)]) return false;
           s.marks[Number(a)] = b === '1';
@@ -405,8 +504,9 @@ export const hallsLogic: GameLogic<HallsState> = {
     return Object.fromEntries(s.teams.flatMap((team, t) => team.map((k) => [k, s.scores[t] ?? 0])));
   },
 
-  publicState(s) {
-    const clue = s.at ? clueOf(s) : s.phase === 'final' || s.phase === 'finalReveal' ? FINALS[s.final] : null;
+  publicState(s, ctx) {
+    // They bet on a Daily Double before anyone sees it.
+    const clue = s.phase === 'daily' ? null : s.at ? clueOf(s) : s.phase === 'final' || s.phase === 'finalReveal' ? finalClue(s) : null;
     const told = s.phase === 'reveal' || s.phase === 'finalReveal';
     return {
       phase: s.phase,
@@ -419,11 +519,16 @@ export const hallsLogic: GameLogic<HallsState> = {
       fixed: fixed(s),
       scores: s.scores,
       boardNo: s.boardNo,
+      columns: columns(s).map(({ name, short, icon }) => ({ name, short, icon })),
+      values: worth(s),
       used: s.used,
       at: s.at,
       lastClue: s.lastClue,
       control: s.control,
       picker: s.picker,
+      /** The teammate whose phone the picker can use. */
+      standIn: standIn(s.teams[s.control] ?? [], s.picker, ctx),
+      wager: s.wager,
       buzz: s.buzz,
       clue: clue?.q ?? null,
       answer: told ? clue!.a : null,
@@ -436,15 +541,16 @@ export const hallsLogic: GameLogic<HallsState> = {
 
   privateState(s, who) {
     if (who.role === 'host') {
-      const clue = s.at ? clueOf(s) : s.phase === 'final' ? FINALS[s.final] : null;
+      const clue = s.phase === 'daily' ? null : s.at ? clueOf(s) : s.phase === 'final' ? finalClue(s) : null;
       return {
         answer: clue?.a ?? null,
         also: clue?.also ?? [],
         note: clue?.note ?? null,
         marks: s.marks,
         bets: s.phase === 'bet' ? s.teams.map((_, t) => BETS.map((share) => ({ share, points: betFor(s, t, share), on: s.bets[t] === betFor(s, t, share) }))) : null,
-        /** The board is done, one way or another. */
-        ending: s.lastClue || (cleared(s) && s.phase === 'reveal'),
+        daily: s.phase === 'daily' ? dailyOptions(s) : null,
+        /** What comes after this clue. */
+        then: !roundOver(s) ? 'clue' : s.boardNo ? 'final' : 'double',
         undo: s.undo?.label ?? null,
       };
     }
@@ -453,6 +559,7 @@ export const hallsLogic: GameLogic<HallsState> = {
     return {
       team,
       bet: s.bets[team] ?? null,
+      daily: s.phase === 'daily' && team === s.control ? dailyOptions(s) : null,
       options: s.phase === 'bet' ? BETS.map((share) => ({ share, points: betFor(s, team, share) })) : null,
     };
   },

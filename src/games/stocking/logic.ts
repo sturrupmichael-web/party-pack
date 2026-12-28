@@ -1,7 +1,8 @@
 /**
- * Christmas Family Feud: Naughty, Nice and Jolly, with a host who has the
- * answers on their phone. Five stockings hang on the mantel, each hiding a
- * popular answer to a Christmas question.
+ * Family Feud (Christmas Family Feud and New Year's Family Feud in those themes): two or
+ * three teams, with a host who has the answers on their phone. Five popular answers hide on a
+ * board, or in stockings on the mantel at Christmas, or in balloons at New Year's. The code
+ * calls them stockings, and a miss coal.
  *
  * One player from each team steps up, the host reads the question and opens the
  * buzzers, and the first to buzz with an answer that's in there wins the
@@ -13,8 +14,9 @@
  * Nothing moves on until the host taps. The clock only decides which question is
  * the last: the first to start after LAST_CALL_MS. It's worth double.
  *
- * Every question was really asked on Family Feud, and scores the show's own
- * points for its top five answers (content.json).
+ * Normal and Christmas questions were all really asked on Family Feud, and score the show's own
+ * points for its top five answers. New Year's mixes some of those with our own. Only the real ones
+ * have `aired`, and only those say so on the TV.
  */
 import type { GameCtx, GameLogic, Seat, TimerInfo } from '../../core/game';
 import { inputDeadline } from '../../core/game';
@@ -24,35 +26,51 @@ import { MAX_PLAYERS } from '../../core/room';
 import { shuffle } from '../../core/rng';
 import { draftedTeams } from '../../core/draft';
 import { byPhone, dealTeams, phonesAreTeams } from '../../core/share';
+import { type Theme, THEMES, theme, themed } from '../../core/theme';
 import { store } from '../../ui/dom';
 import type { Answer } from '../majority/logic';
-import content from './content.json';
+import christmas from './christmas.json';
+import newyear from './newyear.json';
+import normal from './normal.json';
 
 export interface Question {
   id: string;
   q: string;
   talk: string;
-  /** The season of the TV show that asked it. */
-  aired: number;
+  /** The season of the TV show that asked it. Null for one of ours. */
+  aired: number | null;
   points: number[];
   answers: Answer[];
 }
 
-export const QUESTIONS: Question[] = (content.questions as Array<{ id: string; aired: number; q: string; talk: string; p: number[]; a: string[][] }>).map((x) => ({
-  id: x.id,
-  q: x.q,
-  talk: x.talk,
-  aired: x.aired,
-  points: x.p,
-  answers: x.a.map(([text, ...also]) => ({ text, also })),
-}));
+interface Raw {
+  approved: number[];
+  questions: Array<{ id: string; aired?: number; q: string; talk: string; p: number[]; a: string[][] }>;
+}
+const RAW: Record<Theme, Raw> = { normal, christmas, newyear };
+const byTheme = <T>(f: (t: Theme) => T) => Object.fromEntries(THEMES.map((t) => [t, f(t)])) as Record<Theme, T>;
 
-/** The question numbers in content.json's `approved` list. Only these come up; with none listed, they all do. */
-const APPROVED = content.approved as number[];
-export const IN_PLAY: Question[] = APPROVED.length ? QUESTIONS.filter((q) => APPROVED.includes(Number(q.id.replace('aired-', '')))) : QUESTIONS;
+export const QUESTIONS = byTheme((t): Question[] =>
+  RAW[t].questions.map((x) => ({
+    id: x.id,
+    q: x.q,
+    talk: x.talk,
+    aired: x.aired ?? null,
+    points: x.p,
+    answers: x.a.map(([text, ...also]) => ({ text, also })),
+  })),
+);
+const ALL = Object.values(QUESTIONS).flat();
 
-export const TEAM_NAMES = ['Naughty', 'Nice', 'Jolly'] as const;
-const MAX_TEAMS = TEAM_NAMES.length;
+/** The question numbers in a file's `approved` list. Only these come up; with none listed, they all do. */
+export const IN_PLAY = byTheme((t) => {
+  const ok = RAW[t].approved;
+  return ok.length ? QUESTIONS[t].filter((q) => ok.includes(Number(q.id.replace(/^\D+/, '')))) : QUESTIONS[t];
+});
+
+const TEAM_NAMES = { normal: ['Red', 'Green', 'Blue'], christmas: ['Naughty', 'Nice', 'Jolly'], newyear: ['Fizz', 'Sparkle', 'Midnight'] };
+export const teamNames = (): string[] => themed(TEAM_NAMES);
+const MAX_TEAMS = 3;
 /** Lumps of coal that end a team's go at the stockings. */
 export const COAL_MAX = 3;
 /** Face-offs nobody gets right before the stockings go to the team that's behind. */
@@ -74,7 +92,7 @@ export interface StockingState {
   crews: string[] | null;
   /** Most teams there can be with this many players. */
   teamLimit: number;
-  /** The teams are the ones from Christmas Jeopardy. */
+  /** The teams are the ones from Jeopardy. */
   carried: boolean;
   /** Every question, in the order they'll be asked. */
   questions: string[];
@@ -121,8 +139,8 @@ export interface StockingState {
   ledger: Ledger;
 }
 
-export const question = (s: StockingState): Question => QUESTIONS.find((q) => q.id === s.questions[s.round])!;
-const teamName = (s: StockingState, t: number): string => s.crews?.[t] ?? `Team ${TEAM_NAMES[t]}`;
+export const question = (s: StockingState): Question => ALL.find((q) => q.id === s.questions[s.round])!;
+const teamName = (s: StockingState, t: number): string => s.crews?.[t] ?? `Team ${teamNames()[t]}`;
 const teamOf = (s: StockingState, k: string): number => s.teams.findIndex((t) => t.includes(k));
 const valueOf = (s: StockingState, i: number) => question(s).points[i] * (s.last ? 2 : 1);
 const fixed = (s: StockingState) => !!s.crews || phonesAreTeams(s.seats, MAX_TEAMS);
@@ -149,7 +167,7 @@ function seatTeams(s: StockingState, teams: string[][]): void {
 function loadSeen(): string[] {
   try {
     const v: unknown = JSON.parse(store.get(SEEN_KEY) ?? '[]');
-    return Array.isArray(v) ? v.filter((x) => QUESTIONS.some((q) => q.id === x)) : [];
+    return Array.isArray(v) ? v.filter((x) => ALL.some((q) => q.id === x)) : [];
   } catch {
     return [];
   }
@@ -157,7 +175,7 @@ function loadSeen(): string[] {
 
 /** Questions this TV hasn't asked come first, then the ones it has, each in a new random order every game. */
 function orderQuestions(rand: () => number): string[] {
-  const ids = IN_PLAY.map((q) => q.id);
+  const ids = IN_PLAY[theme()].map((q) => q.id);
   const seen = loadSeen().filter((id) => ids.includes(id));
   const fresh = ids.filter((id) => !seen.includes(id));
   return [...shuffle(fresh, rand), ...shuffle(seen, rand)];
@@ -349,8 +367,12 @@ function deal(s: StockingState, count: number, ctx: GameCtx): boolean {
 
 export const stockingLogic: GameLogic<StockingState> = {
   id: 'stocking',
-  title: 'Christmas Family Feud',
-  tagline: 'Three teams. Guess the top Christmas answers, or steal them.',
+  get title() {
+    return themed({ normal: 'Family Feud', christmas: 'Christmas Family Feud', newyear: 'New Year’s Family Feud' });
+  },
+  get tagline() {
+    return `Three teams. Guess the top ${themed({ normal: 'answers', christmas: 'Christmas answers', newyear: 'party answers' })}, or steal them.`;
+  },
   minPlayers: 2,
   maxPlayers: MAX_PLAYERS,
   hosted: true,

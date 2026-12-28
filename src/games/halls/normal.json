@@ -1,0 +1,414 @@
+{
+  "categories": [
+    {
+      "id": "movies",
+      "name": "Movies & TV",
+      "short": "Movies",
+      "icon": "🎬",
+      "clues": {
+        "100": [
+          {"q":"A shark terrorizes a beach town in this 1975 Spielberg film.","a":"Jaws"},
+          {"q":"Leonardo DiCaprio wins a ship ticket in a poker game in this 1997 epic.","a":"Titanic","note":"Settle it now: was there room on that door?"},
+          {"q":"Ross, Rachel and the gang live at the Central Perk coffee shop on this sitcom.","a":"Friends"},
+          {"q":"A stranded FedEx man talks to a volleyball on a desert island in this 2000 film.","a":"Cast Away"}
+        ],
+        "200": [
+          {"q":"Michael Scott runs a paper company in Scranton on this sitcom.","a":"The Office","note":"Who here is the Michael Scott?"},
+          {"q":"Robin Williams dresses up as a Scottish nanny to see his kids in this 1993 comedy.","a":"Mrs. Doubtfire","also":["Doubtfire"]},
+          {"q":"Marty McFly drives a DeLorean to 1955 in this 1985 film.","a":"Back to the Future"},
+          {"q":"A chemistry teacher starts cooking meth on this Albuquerque drama.","a":"Breaking Bad"}
+        ],
+        "300": [
+          {"q":"Reese Witherspoon takes her pink outfits to Harvard Law in this 2001 comedy.","a":"Legally Blonde"},
+          {"q":"Jerry, George, Elaine and Kramer star in this \"show about nothing\".","a":"Seinfeld"},
+          {"q":"He played Jack Sparrow in Pirates of the Caribbean.","a":"Johnny Depp","also":["Depp"]},
+          {"q":"Meryl Streep plays a terrifying fashion editor in this 2006 film.","a":"The Devil Wears Prada","also":["Devil Wears Prada"],"note":"Worst boss you ever had?"}
+        ],
+        "400": [
+          {"q":"Tony, a New Jersey mob boss, sees a therapist on this HBO drama.","a":"The Sopranos","also":["Sopranos"]},
+          {"q":"This actor says \"I'll be back\" in The Terminator.","a":"Arnold Schwarzenegger","also":["Schwarzenegger","Arnold"]},
+          {"q":"Rose, Blanche, Dorothy and Sophia share a house in this city on The Golden Girls.","a":"Miami","note":"Which Golden Girl are you?"},
+          {"q":"Frances McDormand plays a pregnant police chief in this snowy 1996 Coen brothers film.","a":"Fargo"}
+        ],
+        "500": [
+          {"q":"He directed Pulp Fiction and Kill Bill.","a":"Quentin Tarantino","also":["Tarantino"]},
+          {"q":"Audrey Hepburn plays a princess on the loose in Italy in this 1953 film.","a":"Roman Holiday"},
+          {"q":"This film beat La La Land for Best Picture after the wrong envelope was read out.","a":"Moonlight"},
+          {"q":"In The Godfather, a movie producer wakes up with this in his bed.","a":"A horse's head","also":["horse head"]}
+        ]
+      }
+    },
+    {
+      "id": "music",
+      "name": "Music",
+      "short": "Music",
+      "icon": "🎵",
+      "clues": {
+        "100": [
+          {"q":"\"Is this the real life? Is this just fantasy?\" opens this Queen song.","a":"Bohemian Rhapsody"},
+          {"q":"He moonwalked to \"Billie Jean\" in 1983.","a":"Michael Jackson"},
+          {"q":"Her Eras Tour sold out stadiums around the world.","a":"Taylor Swift"},
+          {"q":"Dolly Parton begs this woman not to take her man.","a":"Jolene"}
+        ],
+        "200": [
+          {"q":"\"Don't Stop Believin'\" is this band's karaoke classic.","a":"Journey","note":"What's your karaoke song?"},
+          {"q":"This ABBA hit shares its name with a stage musical and a Meryl Streep film.","a":"Mamma Mia"},
+          {"q":"He's the Boss, and he was \"Born in the U.S.A.\"","a":"Bruce Springsteen","also":["Springsteen"]},
+          {"q":"This 1990s Spanish dance hit has a routine every wedding guest knows.","a":"Macarena","also":["The Macarena"],"note":"Everybody up. Prove you remember it."}
+        ],
+        "300": [
+          {"q":"She sang \"I Will Always Love You\" in The Bodyguard.","a":"Whitney Houston","also":["Whitney"]},
+          {"q":"Boston Red Sox fans sing this Neil Diamond song at every home game.","a":"Sweet Caroline"},
+          {"q":"Elton John's \"Candle in the Wind\" was first written about this movie star.","a":"Marilyn Monroe","also":["Marilyn"]},
+          {"q":"Adele's 2011 smash album is named after this age.","a":"21","also":["Twenty-one"]}
+        ],
+        "400": [
+          {"q":"Queen stole the show at this 1985 charity concert.","a":"Live Aid"},
+          {"q":"This Seattle band released \"Smells Like Teen Spirit\".","a":"Nirvana"},
+          {"q":"\"Hotel California\" is by this band.","a":"The Eagles","also":["Eagles"]},
+          {"q":"A film and album by Prince share this colorful name.","a":"Purple Rain"}
+        ],
+        "500": [
+          {"q":"Fleetwood Mac made this 1977 album while breaking up with each other.","a":"Rumours"},
+          {"q":"This 1969 festival drew about 400,000 people to a New York dairy farm.","a":"Woodstock"},
+          {"q":"Don McLean's \"American Pie\" mourns this singer, killed in a 1959 plane crash.","a":"Buddy Holly"},
+          {"q":"Johnny Cash sang \"Ring of Fire\". This woman, whom he later married, co-wrote it.","a":"June Carter","also":["June","June Carter Cash"]}
+        ]
+      }
+    },
+    {
+      "id": "food",
+      "name": "Food & Drink",
+      "short": "Food",
+      "icon": "🍕",
+      "clues": {
+        "100": [
+          {"q":"This green dip is mostly mashed avocado.","a":"Guacamole","also":["Guac"]},
+          {"q":"This Italian dessert is layers of cream and coffee-soaked ladyfingers.","a":"Tiramisu"},
+          {"q":"The Whopper is this chain's signature sandwich.","a":"Burger King"},
+          {"q":"Hummus is mostly mashed up ones of these.","a":"Chickpeas","also":["Garbanzo beans"]}
+        ],
+        "200": [
+          {"q":"This yellow spice, the world's priciest, comes from a crocus flower.","a":"Saffron"},
+          {"q":"Vodka, tomato juice and a celery stick make this brunch drink.","a":"Bloody Mary"},
+          {"q":"Philadelphia's famous sandwich is thin beef and melted Cheez Whiz on a roll.","a":"Cheesesteak","also":["Philly"]},
+          {"q":"This Italian spread is made of chocolate and hazelnuts.","a":"Nutella"}
+        ],
+        "300": [
+          {"q":"Sushi comes with this hot green paste, which is usually dyed horseradish.","a":"Wasabi"},
+          {"q":"Tequila is made from this desert plant.","a":"Agave","also":["Blue agave"],"note":"Who has the worst tequila story?"},
+          {"q":"This French dessert's name means \"burnt cream\".","a":"Crème brûlée"},
+          {"q":"Popeye gets his muscles from this vegetable.","a":"Spinach"}
+        ],
+        "400": [
+          {"q":"This famous French blue cheese is aged in caves.","a":"Roquefort"},
+          {"q":"Feta cheese comes from this country.","a":"Greece"},
+          {"q":"Worcestershire sauce gets its salty kick from this small fish.","a":"Anchovies","also":["Anchovy"],"note":"On a pizza: yes or no?"},
+          {"q":"Gin, Campari and sweet vermouth make this bitter cocktail.","a":"Negroni"}
+        ],
+        "500": [
+          {"q":"This fruit smells so bad that it's banned on trains in Singapore.","a":"Durian"},
+          {"q":"Foie gras is this part of a duck or goose.","a":"Liver"},
+          {"q":"Until 1948, the recipe for 7Up included this mood-stabilizing drug.","a":"Lithium"},
+          {"q":"Haggis is traditionally cooked inside this part of the animal.","a":"Stomach"}
+        ]
+      }
+    },
+    {
+      "id": "world",
+      "name": "Around the World",
+      "short": "World",
+      "icon": "🌍",
+      "clues": {
+        "100": [
+          {"q":"The Eiffel Tower stands in this city.","a":"Paris"},
+          {"q":"The pyramids of Giza are in this country.","a":"Egypt"},
+          {"q":"This Italian city has canals where the streets should be.","a":"Venice"},
+          {"q":"Kangaroos outnumber people in this country.","a":"Australia"}
+        ],
+        "200": [
+          {"q":"The Statue of Liberty was a gift from this country.","a":"France"},
+          {"q":"Machu Picchu is high in the mountains of this country.","a":"Peru"},
+          {"q":"This Italian landmark started tilting before it was even finished.","a":"Leaning Tower of Pisa","also":["Tower of Pisa","Pisa"]},
+          {"q":"This river runs through London.","a":"Thames","also":["River Thames"]}
+        ],
+        "300": [
+          {"q":"It's the capital of Canada, and it isn't Toronto.","a":"Ottawa"},
+          {"q":"Reykjavik is the capital of this chilly nation.","a":"Iceland"},
+          {"q":"The Taj Mahal was built as a tomb for this relative of the emperor.","a":"His wife","also":["Wife"]},
+          {"q":"This is the smallest country in the world.","a":"Vatican City","also":["Vatican","The Vatican"]}
+        ],
+        "400": [
+          {"q":"Istanbul sits on two continents: Europe and this one.","a":"Asia"},
+          {"q":"This U.S. state has the longest coastline.","a":"Alaska"},
+          {"q":"This Moroccan city shares its name with a Humphrey Bogart film.","a":"Casablanca"},
+          {"q":"This waterfall between Zambia and Zimbabwe is named after a British queen.","a":"Victoria Falls","also":["Victoria"]}
+        ],
+        "500": [
+          {"q":"This Nordic country has more islands than any other nation.","a":"Sweden"},
+          {"q":"This is the only country whose flag doesn't have four sides.","a":"Nepal"},
+          {"q":"Work began on this Gaudí church in Barcelona in 1882.","a":"Sagrada Familia"},
+          {"q":"New York was once a Dutch town with this name.","a":"New Amsterdam"}
+        ]
+      }
+    },
+    {
+      "id": "animals",
+      "name": "Animals",
+      "short": "Animals",
+      "icon": "🐾",
+      "clues": {
+        "100": [
+          {"q":"This is the tallest animal on Earth.","a":"A giraffe"},
+          {"q":"This black and white bear eats bamboo all day.","a":"A panda","also":["Giant panda"]},
+          {"q":"A group of lions is called this.","a":"A pride"},
+          {"q":"This animal has a trunk and supposedly never forgets.","a":"An elephant"}
+        ],
+        "200": [
+          {"q":"It's the fastest land animal.","a":"A cheetah"},
+          {"q":"It's the only mammal that can truly fly.","a":"A bat"},
+          {"q":"This animal sleeps about 20 hours a day in a eucalyptus tree.","a":"A koala","note":"Who in this room is most like that?"},
+          {"q":"A baby kangaroo is called this.","a":"A joey"}
+        ],
+        "300": [
+          {"q":"An octopus has this many hearts.","a":"Three"},
+          {"q":"The male of this sea creature gives birth to the babies.","a":"A seahorse"},
+          {"q":"This Australian animal lays eggs and has a duck's bill.","a":"A platypus"},
+          {"q":"This is the largest animal that has ever lived.","a":"A blue whale"}
+        ],
+        "400": [
+          {"q":"A group of crows is called this.","a":"A murder"},
+          {"q":"This bird lays the largest eggs.","a":"An ostrich"},
+          {"q":"Flamingos turn pink because of this.","a":"Their food","also":["Diet","Shrimp","Algae"]},
+          {"q":"A wombat's poop comes out in this shape.","a":"Cubes","also":["Square","Cube"]}
+        ],
+        "500": [
+          {"q":"A group of owls is called this, like a government.","a":"A parliament"},
+          {"q":"This slow animal climbs down its tree about once a week, just to poop.","a":"A sloth"},
+          {"q":"This African dog breed doesn't bark. It yodels.","a":"Basenji"},
+          {"q":"Dolly, the first mammal cloned from an adult cell, was this kind of animal.","a":"A sheep"}
+        ]
+      }
+    },
+    {
+      "id": "retro",
+      "name": "The Good Old Days",
+      "short": "Old Days",
+      "icon": "📼",
+      "clues": {
+        "100": [
+          {"q":"Be kind, and do this: the reminder on every video rental.","a":"Rewind"},
+          {"q":"This block-stacking puzzle came with the original Game Boy.","a":"Tetris"},
+          {"q":"This fashion doll has a boyfriend called Ken.","a":"Barbie"},
+          {"q":"These virtual pets on a key chain died if you forgot to feed them.","a":"Tamagotchi","also":["Tamagotchis"]}
+        ],
+        "200": [
+          {"q":"AOL announced new email with this cheery phrase.","a":"You've got mail","note":"What was your first email address?"},
+          {"q":"Everyone peeled the stickers off this colorful 1980s puzzle.","a":"Rubik's Cube"},
+          {"q":"These collectible Ty animals were going to make us all rich in the 1990s.","a":"Beanie Babies"},
+          {"q":"This chain rented you movies, and charged you late fees.","a":"Blockbuster","note":"Who still owes them money?"}
+        ],
+        "300": [
+          {"q":"This Sony gadget let you take your cassettes for a jog.","a":"Walkman"},
+          {"q":"As 1999 ended, everyone worried about this computer bug.","a":"Y2K"},
+          {"q":"This brand made the indestructible 3310 phone, with the game Snake.","a":"Nokia"},
+          {"q":"He was everyone's first friend on MySpace.","a":"Tom"}
+        ],
+        "400": [
+          {"q":"Jane Fonda sold millions of these in the 1980s.","a":"Workout videos","also":["Exercise videos","Workout tapes"]},
+          {"q":"Metallica sued this music file-sharing service in 2000.","a":"Napster"},
+          {"q":"This soft drink changed its recipe in 1985, and everyone hated it.","a":"Coca-Cola","also":["Coke","New Coke"]},
+          {"q":"This 1980s doll came with a birth certificate and adoption papers.","a":"Cabbage Patch Kid","also":["Cabbage Patch Doll"]}
+        ],
+        "500": [
+          {"q":"This 1990s pocket organizer came with a stylus.","a":"PalmPilot","also":["Palm Pilot","Palm"]},
+          {"q":"This Cold War barrier came down in November 1989.","a":"The Berlin Wall","also":["Berlin Wall"]},
+          {"q":"It was the first music video ever shown on MTV, in 1981.","a":"Video Killed the Radio Star"},
+          {"q":"This arcade hero was first called Jumpman.","a":"Mario","also":["Super Mario"]}
+        ]
+      }
+    },
+    {
+      "id": "science",
+      "name": "Science & Space",
+      "short": "Science",
+      "icon": "🚀",
+      "clues": {
+        "100": [
+          {"q":"It's the planet with the famous rings.","a":"Saturn"},
+          {"q":"H2O is the chemical formula for this.","a":"Water"}
+        ],
+        "200": [
+          {"q":"He was the first man to walk on the Moon.","a":"Neil Armstrong","also":["Armstrong"]},
+          {"q":"This force keeps your feet on the ground.","a":"Gravity"}
+        ],
+        "300": [
+          {"q":"Adults have this many teeth, if they keep their wisdom teeth.","a":"32","also":["Thirty-two"],"note":"Who still has theirs?"},
+          {"q":"This was the ninth planet, until scientists demoted it in 2006.","a":"Pluto"}
+        ],
+        "400": [
+          {"q":"This gas makes up most of the air you breathe.","a":"Nitrogen"},
+          {"q":"It's the closest star to Earth.","a":"The Sun","also":["Sun"]}
+        ],
+        "500": [
+          {"q":"The smallest bones in your body are here.","a":"The ear","also":["Ear","Ears"]},
+          {"q":"He discovered penicillin in some moldy dishes in 1928.","a":"Alexander Fleming","also":["Fleming"]}
+        ]
+      }
+    },
+    {
+      "id": "history",
+      "name": "History",
+      "short": "History",
+      "icon": "🏛️",
+      "clues": {
+        "100": [
+          {"q":"He was the first president of the United States.","a":"George Washington","also":["Washington"]},
+          {"q":"People say you can see this very long landmark from space. You can't.","a":"The Great Wall of China","also":["Great Wall"]}
+        ],
+        "200": [
+          {"q":"This short emperor met his Waterloo at Waterloo.","a":"Napoleon","also":["Napoleon Bonaparte"]},
+          {"q":"She refused to give up her bus seat in Montgomery, Alabama.","a":"Rosa Parks"}
+        ],
+        "300": [
+          {"q":"This queen of the Nile fell for both Julius Caesar and Mark Antony.","a":"Cleopatra"},
+          {"q":"This volcano buried Pompeii.","a":"Vesuvius","also":["Mount Vesuvius"]}
+        ],
+        "400": [
+          {"q":"Greek soldiers hid inside this to sneak into a city.","a":"The Trojan Horse","also":["Trojan Horse","Wooden horse"]},
+          {"q":"This scandal cost Richard Nixon his job.","a":"Watergate"}
+        ],
+        "500": [
+          {"q":"This general and president is on the $50 bill.","a":"Ulysses S. Grant","also":["Grant"]},
+          {"q":"The Black Death was an outbreak of this disease.","a":"The plague","also":["Plague","Bubonic plague"]}
+        ]
+      }
+    },
+    {
+      "id": "sports",
+      "name": "Sports & Games",
+      "short": "Sports",
+      "icon": "🏆",
+      "clues": {
+        "100": [
+          {"q":"Michael Jordan won six titles with this team.","a":"Chicago Bulls","also":["Bulls"]},
+          {"q":"It's the most powerful piece on a chessboard.","a":"The queen","also":["Queen"]}
+        ],
+        "200": [
+          {"q":"A perfect score in bowling is this.","a":"300","also":["Three hundred"],"note":"What's your best score?"},
+          {"q":"She has won 23 Grand Slam singles titles, more than any other American.","a":"Serena Williams","also":["Serena"]}
+        ],
+        "300": [
+          {"q":"There are this many Olympic rings.","a":"Five","also":["5"]},
+          {"q":"This boxer said he could \"float like a butterfly, sting like a bee\".","a":"Muhammad Ali","also":["Ali","Cassius Clay"]}
+        ],
+        "400": [
+          {"q":"It's the only country to play in every men's soccer World Cup.","a":"Brazil"},
+          {"q":"Along with Q, this Scrabble tile is worth ten points.","a":"Z"}
+        ],
+        "500": [
+          {"q":"This golfer is known as the Golden Bear.","a":"Jack Nicklaus","also":["Nicklaus"]},
+          {"q":"The Super Bowl trophy is named after this coach.","a":"Vince Lombardi","also":["Lombardi"]}
+        ]
+      }
+    },
+    {
+      "id": "words",
+      "name": "Words & Sayings",
+      "short": "Words",
+      "icon": "💬",
+      "clues": {
+        "100": [
+          {"q":"An apple a day keeps this person away.","a":"The doctor","also":["Doctor"]},
+          {"q":"The early bird catches this.","a":"The worm","also":["Worm"]}
+        ],
+        "200": [
+          {"q":"Curiosity killed this.","a":"The cat","also":["Cat"]},
+          {"q":"Don't put all your eggs in this.","a":"One basket","also":["Basket"]}
+        ],
+        "300": [
+          {"q":"\"Aloha\" is hello, and goodbye, in this state.","a":"Hawaii"},
+          {"q":"A word that reads the same backwards, like \"racecar\", is called this.","a":"Palindrome"}
+        ],
+        "400": [
+          {"q":"A baker's dozen is this many.","a":"Thirteen","also":["13"]},
+          {"q":"When you're very happy, you're on this numbered cloud.","a":"Cloud nine","also":["Nine"]}
+        ],
+        "500": [
+          {"q":"The dot over a lowercase i is called this.","a":"A tittle","also":["Tittle"]},
+          {"q":"It's the most common letter in English.","a":"E"}
+        ]
+      }
+    },
+    {
+      "id": "faces",
+      "name": "Famous Faces",
+      "short": "Faces",
+      "icon": "📸",
+      "clues": {
+        "100": [
+          {"q":"This talk show queen told her audience, \"You get a car!\"","a":"Oprah Winfrey","also":["Oprah"]},
+          {"q":"This billionaire started Microsoft.","a":"Bill Gates","also":["Gates"]}
+        ],
+        "200": [
+          {"q":"He painted the Mona Lisa.","a":"Leonardo da Vinci","also":["Da Vinci","Leonardo"]},
+          {"q":"This Mexican painter is known for her self-portraits and her eyebrows.","a":"Frida Kahlo","also":["Frida"]}
+        ],
+        "300": [
+          {"q":"This British princess died in a car crash in 1997.","a":"Princess Diana","also":["Diana"]},
+          {"q":"This Dutch painter of sunflowers cut off a bit of himself.","a":"Vincent van Gogh","also":["Van Gogh"]}
+        ],
+        "400": [
+          {"q":"She lived among the chimps in Tanzania.","a":"Jane Goodall","also":["Goodall"]},
+          {"q":"This pilot vanished over the Pacific in 1937.","a":"Amelia Earhart","also":["Earhart"]}
+        ],
+        "500": [
+          {"q":"This escape artist died on Halloween in 1926.","a":"Harry Houdini","also":["Houdini"]},
+          {"q":"This very tall TV chef taught Americans to make boeuf bourguignon.","a":"Julia Child"}
+        ]
+      }
+    },
+    {
+      "id": "books",
+      "name": "Books & Stories",
+      "short": "Books",
+      "icon": "📚",
+      "clues": {
+        "100": [
+          {"q":"This boy wizard goes to school at Hogwarts.","a":"Harry Potter"},
+          {"q":"This bear with no pants loves honey.","a":"Winnie the Pooh","also":["Pooh"]}
+        ],
+        "200": [
+          {"q":"This detective lives at 221B Baker Street.","a":"Sherlock Holmes","also":["Holmes"]},
+          {"q":"He wrote Green Eggs and Ham.","a":"Dr. Seuss","also":["Seuss"]}
+        ],
+        "300": [
+          {"q":"Captain Ahab hunts this white whale.","a":"Moby Dick"},
+          {"q":"She wrote Emma and Sense and Sensibility.","a":"Jane Austen","also":["Austen"]}
+        ],
+        "400": [
+          {"q":"Big Brother is watching you in this George Orwell novel.","a":"1984","also":["Nineteen Eighty-Four"]},
+          {"q":"Lawyer Atticus Finch is the hero of this Harper Lee novel.","a":"To Kill a Mockingbird"}
+        ],
+        "500": [
+          {"q":"Victor is the scientist, not the monster, in this Mary Shelley novel.","a":"Frankenstein"},
+          {"q":"Gatsby throws all those parties to impress this woman.","a":"Daisy Buchanan","also":["Daisy"]}
+        ]
+      }
+    }
+  ],
+  "finals": [
+    {"q":"It's the only letter that isn't in the name of any U.S. state.","a":"Q"},
+    {"q":"It's the hottest planet in the solar system, though not the closest to the sun.","a":"Venus"},
+    {"q":"People in this country are famous for eating the most chocolate per person.","a":"Switzerland"},
+    {"q":"\"To be, or not to be\" comes from this Shakespeare play.","a":"Hamlet"},
+    {"q":"It's the largest organ of the human body.","a":"Skin"},
+    {"q":"She was the first woman to win a Nobel Prize, and then she won another.","a":"Marie Curie","also":["Curie"]},
+    {"q":"It's the only metal that's liquid at room temperature.","a":"Mercury"},
+    {"q":"Baltic and Mediterranean are the cheapest properties in this game.","a":"Monopoly"},
+    {"q":"His name is on the 1876 patent for the telephone.","a":"Alexander Graham Bell","also":["Bell"]},
+    {"q":"The Mona Lisa hangs in this museum.","a":"The Louvre","also":["Louvre"]},
+    {"q":"His ship, the Endurance, was crushed by Antarctic ice in 1915.","a":"Ernest Shackleton","also":["Shackleton"]},
+    {"q":"He's the only U.S. president to serve more than two terms.","a":"Franklin Roosevelt","also":["FDR","Franklin D. Roosevelt"]}
+  ]
+}

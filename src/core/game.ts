@@ -32,7 +32,9 @@ export interface GameCtx {
   active: string[];
   /** Play-test: use the big group's rules and teams, however few are playing. Only the tests set it; the switch for it is gone. */
   rehearse?: boolean;
-  /** The teams from the last Christmas Jeopardy in this room, for a game that keeps them. */
+  /** The phone each player can be handed something on: their own, or the one their name is on. Players with neither, and names on the host's phone, aren't here. */
+  phones?: Record<string, string>;
+  /** The teams from the last Jeopardy in this room, for a game that keeps them. */
   lastTeams?: string[][];
   /** The teams the captains drafted, once that's finished. They come before any other way of making teams. */
   crews?: Crew[];
@@ -157,6 +159,14 @@ export interface ShareCtx {
   send(data: unknown, as: string[]): void;
 }
 
+/** A phone on loan: `to` picks on it, and it's sent in the name of `from`, whose phone it is. */
+export interface Lend {
+  to: string;
+  from: string;
+  /** Nobody else may see it, so it starts with a cover screen. */
+  secret: boolean;
+}
+
 /** What a shared phone shows right now. */
 export type ShareStep =
   /** These players each owe a secret input: hand the phone round, with a cover screen before each. */
@@ -244,6 +254,11 @@ export interface GameViews {
   pad?(c: PadCtx): Pad;
   host: View<HostViewCtx>;
   phone: View<PhoneViewCtx>;
+  /**
+   * This phone should be passed to a teammate who has something to pick and may have no phone of
+   * their own (core/share.ts, standIn). Asked before anything else, on every phone.
+   */
+  lend?(c: { pub: any; mine: string[] }): Lend | null;
   /** How a phone shared by several players plays this game. Without it, names added to a phone sit the game out. */
   share?(c: ShareCtx): ShareStep;
 }
@@ -259,7 +274,7 @@ export interface GameModule {
   featured?: boolean;
   /** NEW label, and listed ahead of the older games. Remove once it's old news. */
   isNew?: boolean;
-  /** Christmas look: a dark green or dark red page with lights and snow (styles/festive.css). */
+  /** Dresses for the theme the host picked (core/theme.ts). At Christmas, that's a dark green or a dark red page. */
   festive?: 'pine' | 'berry';
 }
 

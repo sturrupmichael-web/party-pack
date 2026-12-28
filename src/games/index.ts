@@ -31,6 +31,7 @@ import { mostLogic } from './most/logic';
 import { mostViews } from './most/views';
 import { majorityLogic } from './majority/logic';
 import { majorityViews } from './majority/views';
+import { themed } from '../core/theme';
 import { hallsLogic } from './halls/logic';
 import { hallsViews } from './halls/views';
 import { posterLogic } from './poster/logic';
@@ -50,8 +51,8 @@ const LISTED: GameModule[] = [
   { logic: snackLogic, views: snackViews, accent: '#ff8c42', icon: '🍱', available: true },
   { logic: doodleLogic, views: doodleViews, accent: '#a3e635', icon: '✏️', available: true },
   { logic: tumbleLogic, views: tumbleViews, accent: '#4cc9f0', icon: '🎲', available: true },
-  { logic: hallsLogic, views: hallsViews, accent: '#3ddc97', icon: '🔔', available: true, isNew: true, featured: true, festive: 'pine' },
-  { logic: stockingLogic, views: stockingViews, accent: '#ff6b6b', icon: '🧦', available: true, isNew: true, featured: true, festive: 'pine' },
+  { logic: hallsLogic, views: hallsViews, get accent() { return themed({ normal: '#4cc9f0', christmas: '#3ddc97', newyear: '#ffd166' }); }, get icon() { return themed({ normal: '💡', christmas: '🔔', newyear: '🥂' }); }, available: true, isNew: true, featured: true, festive: 'pine' },
+  { logic: stockingLogic, views: stockingViews, get accent() { return themed({ normal: '#ffb703', christmas: '#ff6b6b', newyear: '#ff7ab6' }); }, get icon() { return themed({ normal: '💬', christmas: '🧦', newyear: '🎈' }); }, available: true, isNew: true, featured: true, festive: 'pine' },
   { logic: oddoneLogic, views: oddoneViews, accent: '#ff6b6b', icon: '🤨', available: true, isNew: true, festive: 'berry' },
   { logic: mostLogic, views: mostViews, accent: '#ffb703', icon: '👉', available: true, isNew: true, festive: 'berry' },
   { logic: brainLogic, views: brainViews, accent: '#5fd98f', icon: '🧠', available: true, isNew: true, festive: 'pine' },

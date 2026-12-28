@@ -1,6 +1,7 @@
-import { describe, expect, it, vi } from 'vitest';
-import content from '../src/games/stocking/content.json';
-import { COAL_MAX, IN_PLAY, LAST_CALL_MS, MAX_RACES, QUESTIONS, SCORE_SCALE, WIN_BONUS, question, stockingLogic as S } from '../src/games/stocking/logic';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import christmas from '../src/games/stocking/christmas.json';
+import { THEMES, setTheme } from '../src/core/theme';
+import { COAL_MAX, IN_PLAY as BY_THEME, LAST_CALL_MS, MAX_RACES, QUESTIONS as EVERY, SCORE_SCALE, WIN_BONUS, question, stockingLogic as S } from '../src/games/stocking/logic';
 import { findAnswer } from './match';
 import { hostTable } from './hosted';
 
@@ -21,9 +22,16 @@ function game(seats: Parameters<typeof hostTable>[1] = 6) {
 }
 const points = (h: { s: any }, ...is: number[]) => is.reduce((a, i) => a + question(h.s).points[i], 0);
 
-describe('Christmas Family Feud questions', () => {
+const QUESTIONS = EVERY.normal;
+
+describe.each(THEMES)('Family Feud questions: %s', (t) => {
+  const QUESTIONS = EVERY[t];
+  const IN_PLAY = BY_THEME[t];
+  beforeEach(() => setTheme(t));
+  afterEach(() => setTheme('normal'));
+
   it('are complete, and every accepted wording finds its own answer', () => {
-    expect(QUESTIONS.length).toBeGreaterThanOrEqual(100);
+    expect(QUESTIONS.length).toBeGreaterThanOrEqual(t === 'newyear' ? 50 : 100);
     expect(new Set(QUESTIONS.map((q) => q.id)).size).toBe(QUESTIONS.length);
     expect(new Set(QUESTIONS.map((q) => q.q)).size).toBe(QUESTIONS.length);
     const wrong: string[] = [];
@@ -32,7 +40,8 @@ describe('Christmas Family Feud questions', () => {
       expect(q.points).toHaveLength(5);
       // The show's own points stop at its top five answers, so they fall short of 100.
       expect(q.points.reduce((a, b) => a + b), q.id).toBeLessThanOrEqual(100);
-      expect(q.aired, q.id).toBeGreaterThan(0);
+      // Only New Year's has any of our own, and those must not claim to be the show's.
+      if (t !== 'newyear') expect(q.aired, q.id).toBeGreaterThan(0);
       expect([...q.points].sort((a, b) => b - a), q.id).toEqual(q.points);
       expect(q.talk).toBeTruthy();
       q.answers.forEach((a, i) => {
@@ -48,7 +57,7 @@ describe('Christmas Family Feud questions', () => {
   });
 
   it('only come up if approved, and seen ones still come round again', () => {
-    const approved = content.approved as number[];
+    const approved = t === 'christmas' ? (christmas.approved as number[]) : [];
     if (approved.length) expect(IN_PLAY.map((q) => q.id).sort()).toEqual(approved.map((n) => `aired-${n}`).sort());
     const all = IN_PLAY.map((q) => q.id).sort();
     expect([...game().s.questions].sort()).toEqual(all);
@@ -66,7 +75,7 @@ describe('Christmas Family Feud questions', () => {
   });
 });
 
-describe('Christmas Family Feud', () => {
+describe('Family Feud', () => {
   it('one from each team faces off, and the first right answer wins the stockings', () => {
     const h = game();
     expect(h.s.teams.map((t: string[]) => t.length)).toEqual([2, 2, 2]);
