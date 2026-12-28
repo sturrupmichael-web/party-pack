@@ -462,3 +462,10 @@ h2 { margin: .2em 0; }
 .df-phone > .btn, .df-host { flex: none; }
 .df-host { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
 .df-mine { color: var(--tc); }
+
+/* The host typing the names in, and starting over with different people. */
+.vip-menu > [data-people] { flex: none; }
+.pp-list > .link { display: block; margin: 14px auto 4px; }
+.pp-list > .btn { width: 100%; background: var(--bg2); color: var(--ink); }
+/* Short phones: drop the taglines, so Start still fits under the button for typing names. */
+@media (max-height: 700px) { .vip-menu:has(> [data-people]) .glist .gbtn small { display: none; } }

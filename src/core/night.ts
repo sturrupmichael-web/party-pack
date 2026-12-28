@@ -40,6 +40,10 @@ export interface Night {
   explained?: number;
   /** Whose points these are. Before there were themes, every night was Christmas. */
   theme?: Theme;
+  /** When anybody last did anything, so an old list doesn't turn up on another night. */
+  at?: number;
+  /** Who was on the list before this one, for a host who wants the same people again. */
+  last?: string[];
   /** The other themes' points, put away until somebody goes back to them. */
   kept?: Partial<Record<Theme, Points>>;
 }
@@ -68,6 +72,16 @@ const EVENING_MS = 12 * 3600 * 1000;
 export const introDue = (n: Night, now: number): boolean => !n.introduced || now - n.introduced > EVENING_MS;
 /** Nor has the gift exchange been explained. */
 export const rulesDue = (n: Night, now: number): boolean => !n.explained || now - n.explained > EVENING_MS;
+
+/** The list is from another evening. */
+export const lapsed = (n: Night, now: number): boolean => n.people.length > 0 && now - (n.at ?? Math.max(n.introduced ?? 0, n.explained ?? 0)) > EVENING_MS;
+
+/** A new evening: no names, teams or points. Only the theme stays, and the old names in case they're wanted. */
+export function startOver(n: Night): void {
+  if (n.people.length) n.last = n.people.map((p) => p.name);
+  Object.assign(n, newNight());
+  for (const k of ['draft', 'kept', 'winnerLast', 'introduced', 'explained'] as const) delete n[k];
+}
 
 export const newNight = (): Night => ({ people: [], games: [], fixes: {} });
 

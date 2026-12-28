@@ -129,7 +129,7 @@ function enterRoom(room: string, name: string, host = false): void {
 }
 
 /** If this room has a family list, swap the join form for it, and keep it up to date as names go. */
-function peek(room: string, err: string, repaint: () => void): void {
+function peek(room: string, err: string, repaint: (st: StatePayload) => void): void {
   if (peeking?.room === room) return;
   stopPeeking();
   const pid = pidFor(room);
@@ -143,7 +143,7 @@ function peek(room: string, err: string, repaint: () => void): void {
     if (versionCheck(m.payload.build)) return;
     if (!m.payload.room.family) {
       dressUp(m.payload.room);
-      return repaint();
+      return repaint(m.payload);
     }
     screen ??= namePicker(room, err);
     screen(m.payload);
@@ -212,7 +212,12 @@ function showJoin(err = '', room = ''): void {
   const form = el('form', 'screen join');
   form.innerHTML = '<div class="logo-big"></div><h1></h1><p class="muted">Join the game on the TV</p>';
   // The room's theme only arrives once there's a code to ask.
-  const paint = () => {
+  const tip = form.querySelector('p')!;
+  const paint = (st?: StatePayload) => {
+    if (st) {
+      const host = st.room.players.find((p) => p.vip);
+      tip.textContent = host ? `${host.name} is the host. Join with your name, or wait for the list to tap it.` : 'Nobody’s here yet. The first to join is the host.';
+    }
     const pack = packName();
     form.querySelector('.logo-big')!.textContent = pack.logo;
     form.querySelector('h1')!.innerHTML = `${pack.first} <b>${pack.second}</b>`;
@@ -262,7 +267,7 @@ let active: { close(): void } | null = null;
 /** A game is on, so the screen shouldn't lock itself. */
 let playing = false;
 
-function play(room: string, myName: string, asHost = false): void {
+function play(room: string, myName: string, asHost = false, resumed = false): void {
   active?.close();
   const pid = pidFor(room);
   const myPidKey = pidKey(pid);
@@ -334,25 +339,50 @@ function play(room: string, myName: string, asHost = false): void {
 
   /** Who's in, who's out and who's on which team. */
   function renderPeople(): void {
-    const on = peopleOpen && !!st?.room.family && !!me?.vip;
+    const listing = !!st?.room.family;
+    const on = peopleOpen && !!me?.vip && (listing || st?.room.phase === 'lobby');
     peopleBox.classList.toggle('hidden', !on);
     if (!on) return void (peopleBox.innerHTML = '');
-    const html = peopleHtml({ players: st!.room.players, teams: st!.teams, open: personOpen });
+    const { players, phase, before } = st!.room;
+    const html = listing
+      ? peopleHtml({ players, teams: st!.teams, open: personOpen }) + (phase === 'lobby' ? '<button class="link" data-new>Start a new list</button>' : '')
+      : before
+        ? `<button class="btn" data-again>Use last time’s ${before} names</button>`
+        : '';
     if (!peopleBox.firstElementChild) {
-      peopleBox.innerHTML = `<div class="screen"><h1>People${st!.teams ? ' and teams' : ''}</h1><p class="muted">Tap a name to move them, or take them out for a bit. They keep their points.</p>
-        <div class="pp-list"></div><form class="names-add"><input class="tin" maxlength="${NAME_MAX}" placeholder="Add somebody" autocomplete="off" autocapitalize="words" enterkeyhint="done" /><button class="btn">Add</button></form><button class="btn primary huge" data-done>Done</button></div>`;
-      peopleBox.querySelector('[data-done]')!.addEventListener('click', () => showPeople(false));
-      peopleBox.querySelector('form')!.addEventListener('submit', (e) => {
-        e.preventDefault();
+      peopleBox.innerHTML = `<div class="screen"><h1></h1><p class="muted"></p>
+        <form class="names-add"><input class="tin" placeholder="Name" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" /><button class="btn primary">Add</button></form><div class="pp-list"></div><button class="btn primary huge" data-done>Done</button></div>`;
+      const add = () => {
         const input = peopleBox.querySelector('input')!;
         if (cleanName(input.value)) vip({ act: 'people', op: 'add', name: input.value });
         input.value = '';
+      };
+      peopleBox.querySelector('[data-done]')!.addEventListener('click', () => {
+        // A name typed but not added yet still counts.
+        add();
+        showPeople(false);
+      });
+      peopleBox.querySelector('form')!.addEventListener('submit', (e) => {
+        e.preventDefault();
+        add();
+        peopleBox.querySelector('input')!.focus();
       });
     }
+    peopleBox.querySelector('h1')!.textContent = !listing ? 'Who’s playing?' : st!.teams ? 'People and teams' : 'People';
+    peopleBox.querySelector('p')!.textContent = listing
+      ? 'Tap a name to move them, take them out for a bit, or remove them.'
+      : 'Type everyone’s name but yours, one at a time or with commas. On their phones, they just tap their name.';
     const list = peopleBox.querySelector<HTMLElement>('.pp-list')!;
     if (list.dataset.html === html) return;
     list.dataset.html = html;
     list.innerHTML = html;
+    list.querySelector('[data-again]')?.addEventListener('click', () => vip({ act: 'people', op: 'again' }));
+    list.querySelector<HTMLElement>('[data-new]')?.addEventListener('click', (e) => {
+      const b = e.currentTarget as HTMLElement;
+      if (b.dataset.armed) return vip({ act: 'people', op: 'new' });
+      b.dataset.armed = '1';
+      b.textContent = 'Clear all the names and points? Tap again';
+    });
     wirePeople(list, vip, (key) => {
       personOpen = personOpen === key ? null : key;
       renderPeople();
@@ -380,6 +410,13 @@ function play(room: string, myName: string, asHost = false): void {
       bar.classList.add('hidden');
       mountScreen('joining', lookAtTv('Joining…', `Room ${room}`));
       return;
+    }
+    // From here on, a rejoin is this phone's own doing.
+    resumed = true;
+    if (r.family && me.vip && !me.listed && !asHost) {
+      // They were first in, before there was a list. If the TV forgets them, they come back as the host and not as a name on it.
+      asHost = true;
+      saveSession(room, me.name, true);
     }
     const rank = standings(r.players).find((x) => x.p.key === me!.key);
     /** Everyone playing on this phone. */
@@ -560,7 +597,7 @@ function play(room: string, myName: string, asHost = false): void {
       const vipP = r.players.find((p) => p.vip);
       const picked = gameById(r.picked);
       return mountScreen(
-        `lobby:${theme()}:${!!r.settings.older}:${r.picked}:${vipP?.key}:${me.look}:${me.role}:${me.name}:${crewKey}`,
+        `lobby:${!!r.family}:${theme()}:${!!r.settings.older}:${r.picked}:${vipP?.key}:${me.look}:${me.role}:${me.name}:${crewKey}`,
         `<div class="screen center">${avatar(me.look, 140)}<h1 class="big">${me.role === 'out' ? 'You’re sitting out' : r.family ? `You're in, ${esc(me.name)}!` : "You're in!"}</h1><p class="muted">${me.role === 'out' ? 'Tell the host when you’re ready to jump back in.' : vipP ? `Waiting for ${esc(vipP.name)} to start${picked ? ` <b>${esc(picked.logic.title)}</b>` : ''}.` : 'Waiting for the game to start.'}</p>${addBtn}<button class="link" data-leave>${r.family ? `Not ${esc(me.name)}? Pick again` : 'Leave room'}</button></div>`,
         (b) => {
           wireNames(b);
@@ -586,6 +623,7 @@ function play(room: string, myName: string, asHost = false): void {
       `<div class="screen vip-menu">
         ${r.family ? `<div class="vip-head"><button class="btn" data-people>👥 People</button><button class="btn" data-draft>🧢 ${r.draft?.done ? 'Teams' : 'Draft'}</button>${allDone ? '' : `<button class="btn" data-order ${r.played.length ? '' : 'disabled'}>${hasGifts() ? '🎁 Order' : '🏆 Winner'}</button>`}</div>` : `<div class="vip-head"><button class="btn small" data-names>👥 ${crew.length > 1 ? `${crew.length} on this phone` : 'Add players'}</button>
         <span class="bot-ctl"><button class="btn small" data-bot="-" ${nBots ? '' : 'disabled'}>−</button><b>🤖 ${nBots}</b><button class="btn small" data-bot="+" ${seatedN >= BOT_SEATS ? 'disabled' : ''}>+</button></span></div>`}
+        ${r.family ? '' : '<button class="btn primary" data-people>✏️ Type everyone’s names</button>'}
         <label class="theme-pick">Theme <select data-wear>${themeOptions(theme())}</select></label>
         <button class="switch" role="switch" aria-checked="${older}" data-older>Show more games<i></i></button>
         <div class="glist">${pickerGames(older).filter((g) => g.available).map(
@@ -718,7 +756,7 @@ function play(room: string, myName: string, asHost = false): void {
   let lastJoin = 0;
   function doJoin(): void {
     lastJoin = Date.now();
-    say('join', asHost ? { name: myName, host: true } : { name: myName });
+    say('join', { name: myName, ...(asHost ? { host: true } : {}), ...(resumed ? { again: true } : {}) });
   }
 
   const hello = (sync: boolean) => say('hello', { sync });
@@ -771,5 +809,5 @@ const want = normalizeRoomCode(params.get('room') ?? '');
 const session = loadSession();
 if (session && (!want || want === session.room)) {
   history.replaceState(null, '', `?room=${session.room}`);
-  play(session.room, session.name, session.host);
+  play(session.room, session.name, session.host, true);
 } else showJoin();

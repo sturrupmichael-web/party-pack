@@ -4,7 +4,8 @@
  *
  *  phone → host
  *    hello  { sync }          heartbeat every few seconds; sync=true asks for a fresh state
- *    join   { name, host }    join or rejoin (same device or same name gets the same seat); host: run a family room
+ *    join   { name, host, again }  join or rejoin (same device or same name gets the same seat); host: run a family room;
+ *                             again: the phone is coming back by itself, nobody just picked this name
  *    leave  {}                leave the lobby
  *    input  { inst, data, as } a game input; inst is the game instance it was meant for, `as` the
  *                             players it's from when the phone is shared (left out: the phone's owner)
@@ -38,14 +39,14 @@ export interface Wire<T extends string = string, P = unknown> {
 
 export type VipAction = { act: 'pick'; gameId: string } | { act: 'start' } | { act: 'skip' } | { act: 'menu'; keep?: boolean } | { act: 'addBot' } | { act: 'removeBot' } | { act: 'older'; on: boolean } | { act: 'theme'; theme: Theme } | { act: 'order'; on: boolean } | { act: 'flip' } | { act: 'intro'; step?: 'host' | 'rules' } | { act: 'draft'; op: 'open' | 'close' | 'undo' | 'mix' | 'restart' } | PeopleAction;
 
-/** Running the family list. `team` is an index into StatePayload.teams. */
-export type PeopleAction = { act: 'people'; op: 'out' | 'in' | 'team' | 'add' | 'remove' | 'free'; key?: string; name?: string; team?: number };
+/** Running the family list. `team` is an index into StatePayload.teams. `add` takes one name or several, and starts the list if there isn't one. `new` clears it, and `again` brings back the names from last time. */
+export type PeopleAction = { act: 'people'; op: 'out' | 'in' | 'team' | 'add' | 'remove' | 'free' | 'new' | 'again'; key?: string; name?: string; team?: number };
 
 export type SeatAction = { act: 'add'; name: string } | { act: 'drop'; key: string };
 
 export type PhoneMsg =
   | Wire<'hello', { sync: boolean }>
-  | Wire<'join', { name: string; host?: boolean }>
+  | Wire<'join', { name: string; host?: boolean; again?: boolean }>
   | Wire<'leave', Record<string, never>>
   | Wire<'input', { inst: string; data: unknown; as?: string[] }>
   | Wire<'seat', SeatAction>

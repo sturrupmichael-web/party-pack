@@ -2,9 +2,9 @@
 import { describe, expect, it } from 'vitest';
 import type { Seat } from '../src/core/game';
 import { grade, movePlayer, newLedger } from '../src/core/ledger';
-import { introDue, rulesDue, addPeople, clearPoints, newNight, parseNames, pickingOrder, tally } from '../src/core/night';
+import { introDue, rulesDue, addPeople, clearPoints, lapsed, newNight, parseNames, pickingOrder, startOver, tally } from '../src/core/night';
 import { pidKey } from '../src/core/protocol';
-import { AWAY_MS, addName, dropName, join, joinHost, kick, leave, newRoom, playerByKey, seatFamily, seated, standings, sweep } from '../src/core/room';
+import { AWAY_MS, addName, dropName, join, joinHost, kick, leave, newRoom, playerByKey, seatFamily, seated, standings, sweep, unlistHost } from '../src/core/room';
 import { GAMES, gameById, seatsFor } from '../src/games';
 import { hostTable } from './hosted';
 
@@ -35,6 +35,50 @@ describe("the host's introduction", () => {
     clearPoints(n, () => 0.5);
     expect(introDue(n, now)).toBe(true);
     expect(rulesDue(n, now)).toBe(true);
+  });
+});
+
+describe('a new night', () => {
+  const now = 1e12;
+  const hour = 3600 * 1000;
+
+  it('starts without the old list, points and teams, but remembers the names', () => {
+    const { n } = familyRoom();
+    Object.assign(n, { theme: 'newyear', at: now, fixes: { fam1: 50 }, introduced: now, winnerLast: true, draft: { crews: [], log: [], done: false }, kept: { normal: { games: [], fixes: { fam2: 9 } } } });
+    expect(lapsed(n, now + 5 * hour)).toBe(false);
+    expect(lapsed(n, now + 20 * hour)).toBe(true);
+    startOver(n);
+    expect(n).toMatchObject({ theme: 'newyear', people: [], games: [], fixes: {}, last: NAMES });
+    for (const k of ['draft', 'kept', 'introduced', 'winnerLast']) expect(n).not.toHaveProperty(k);
+    expect(lapsed(n, now + 20 * hour)).toBe(false);
+  });
+
+  it('drops a list saved before nights had a time, unless its evening is still going', () => {
+    const { n } = familyRoom();
+    expect(lapsed(n, now)).toBe(true);
+    n.introduced = now;
+    expect(lapsed(n, now + hour)).toBe(false);
+  });
+
+  it('makes phones that had a name pick again, and leaves the host hosting', () => {
+    const { r } = familyRoom();
+    join(r, 'a', NAMES[0], 5, pidKey);
+    join(r, 'b', NAMES[1], 5, pidKey);
+    joinHost(r, 'mom', 'Boss', 5, pidKey);
+    seatFamily(r, [], 6);
+    expect(r.dropped).toEqual(['a', 'b']);
+    expect(r.pub.players.map((p) => p.name)).toEqual(['Boss']);
+    expect(r.pub).toMatchObject({ family: false });
+
+    // The same when the host was playing before they were handed the job.
+    const two = familyRoom().r;
+    join(two, 'a', NAMES[0], 5, pidKey);
+    playerByKey(two, 'fam1')!.vip = true;
+    unlistHost(two, pidKey);
+    seatFamily(two, [], 6);
+    expect(two.pub.players).toMatchObject([{ key: pidKey('a'), name: NAMES[0], vip: true }]);
+    expect(two.pids).toEqual({ a: pidKey('a') });
+    expect(two.dropped).toEqual([]);
   });
 });
 
