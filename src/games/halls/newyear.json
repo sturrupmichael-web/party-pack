@@ -1,414 +1,426 @@
 {
   "categories": [
     {
-      "id": "movies",
-      "name": "Midnight Movies",
-      "short": "Movies",
+      "id": "before",
+      "name": "Before & After",
+      "short": "B & A",
+      "icon": "🔗",
+      "clues": {
+        "100": [{"q":"1975 shark movie that firefighters use to cut you out of a wrecked car.","a":"Jaws of Life"}],
+        "200": [{"q":"The Seven Dwarfs' housemate who moves in at 1600 Pennsylvania Avenue.","a":"Snow White House"}],
+        "300": [{"q":"Patrick Swayze lifts Baby over his head to win a mirror ball trophy on ABC.","a":"Dirty Dancing with the Stars"}],
+        "400": [{"q":"Brad Pitt film you do not talk about, served with turkey, bacon and toothpicks.","a":"Fight Club Sandwich"}],
+        "500": [{"q":"\"Starry Night\" painter who asks if you have any threes.","a":"Vincent van Gogh Fish"}]
+      }
+    },
+    {
+      "id": "potables",
+      "name": "Potent Potables",
+      "short": "Potables",
+      "icon": "🍸",
+      "clues": {
+        "100": [{"q":"Tequila, lime juice and orange liqueur, often with salt on the rim.","a":"Margarita"}],
+        "200": [{"q":"This Cuban cooler is rum, lime, sugar, soda water and mint.","a":"Mojito"}],
+        "300": [{"q":"James Bond wants his \"shaken, not stirred\".","a":"Martini"}],
+        "400": [{"q":"Harry's Bar in Venice mixed peach purée and prosecco to make this brunch drink.","a":"Bellini"}],
+        "500": [{"q":"France banned this strong spirit, \"the Green Fairy\", in 1915.","a":"Absinthe"}]
+      }
+    },
+    {
+      "id": "potpourri",
+      "name": "Potpourri",
+      "short": "Potpourri",
+      "icon": "🎲",
+      "clues": {
+        "100": [{"q":"In poker, it's five cards of the same suit.","a":"Flush"}],
+        "200": [{"q":"In Morse code, it's three dots, three dashes, three dots.","a":"SOS"}],
+        "300": [{"q":"It's the number of squares on a chessboard.","a":"64"}],
+        "400": [{"q":"Arachnophobia is the fear of these.","a":"Spiders"}],
+        "500": [{"q":"A standard piano has this many keys.","a":"88"}]
+      }
+    },
+    {
+      "id": "rhyme",
+      "name": "Rhyme Time",
+      "short": "Rhymes",
+      "icon": "🎤",
+      "clues": {
+        "100": [{"q":"An overweight feline.","a":"Fat cat"}],
+        "200": [{"q":"A hilarious rabbit.","a":"Funny bunny"}],
+        "300": [{"q":"Odd whiskers on a man's chin.","a":"Weird beard"}],
+        "400": [{"q":"A superior cardigan.","a":"Better sweater"}],
+        "500": [{"q":"A spooky question.","a":"Eerie query"}]
+      }
+    },
+    {
+      "id": "capitals",
+      "name": "World Capitals",
+      "short": "Capitals",
+      "icon": "🏙️",
+      "clues": {
+        "100": [{"q":"Buckingham Palace is in this capital.","a":"London"}],
+        "200": [{"q":"The Parthenon looks down on this capital.","a":"Athens"}],
+        "300": [{"q":"Many people guess Sydney, but this is Australia's capital.","a":"Canberra"}],
+        "400": [{"q":"It replaced Rio de Janeiro as Brazil's capital in 1960.","a":"Brasília"}],
+        "500": [{"q":"Many people guess Istanbul, but this is Turkey's capital.","a":"Ankara"}]
+      }
+    },
+    {
+      "id": "presidents",
+      "name": "U.S. Presidents",
+      "short": "Presidents",
+      "icon": "🦅",
+      "clues": {
+        "100": [{"q":"He wore a stovepipe hat and gave the Gettysburg Address.","a":"Abraham Lincoln","also":["Lincoln"]}],
+        "200": [{"q":"This former movie star said, \"Mr. Gorbachev, tear down this wall!\"","a":"Ronald Reagan","also":["Reagan"]}],
+        "300": [{"q":"The teddy bear is named after him.","a":"Theodore Roosevelt","also":["Teddy Roosevelt"]}],
+        "400": [{"q":"At 43, he was the youngest man elected president.","a":"John F. Kennedy","also":["Kennedy", "JFK"]}],
+        "500": [{"q":"In 1892, he became the first president to win back the job after losing it.","a":"Grover Cleveland","also":["Cleveland"]}]
+      }
+    },
+    {
+      "id": "shakespeare",
+      "name": "Shakespeare",
+      "short": "Bard",
+      "icon": "🎭",
+      "clues": {
+        "100": [{"q":"They're the star-crossed lovers of Verona.","a":"Romeo and Juliet"}],
+        "200": [{"q":"Superstitious actors call this one \"the Scottish play\".","a":"Macbeth"}],
+        "300": [{"q":"\"Et tu, Brute?\" are this title character's famous last words.","a":"Julius Caesar"}],
+        "400": [{"q":"This old king splits his kingdom between two of his three daughters. Bad idea.","a":"King Lear"}],
+        "500": [{"q":"Iago tricks this jealous general with a stolen handkerchief.","a":"Othello"}]
+      }
+    },
+    {
+      "id": "origins",
+      "name": "Word Origins",
+      "short": "Origins",
+      "icon": "📖",
+      "clues": {
+        "100": [{"q":"This lunch is named after a British earl.","a":"Sandwich"}],
+        "200": [{"q":"It comes from the Greek for \"terrible lizard\".","a":"Dinosaur"}],
+        "300": [{"q":"It's Japanese for \"empty orchestra\".","a":"Karaoke"}],
+        "400": [{"q":"Your paycheck gets this name from the Latin word for salt.","a":"Salary"}],
+        "500": [{"q":"This body part's name comes from the Latin for \"little mouse\". Flex, and you'll see it.","a":"Muscle"}]
+      }
+    },
+    {
+      "id": "myths",
+      "name": "Mythology",
+      "short": "Myths",
+      "icon": "⚡",
+      "clues": {
+        "100": [{"q":"This king of the Greek gods throws lightning bolts.","a":"Zeus"}],
+        "200": [{"q":"She has snakes for hair, and one look turns you to stone.","a":"Medusa"}],
+        "300": [{"q":"Everything this king touched turned to gold, even his dinner.","a":"Midas"}],
+        "400": [{"q":"He flew too close to the sun on wings of wax.","a":"Icarus"}],
+        "500": [{"q":"This three-headed dog guards the underworld.","a":"Cerberus"}]
+      }
+    },
+    {
+      "id": "bible",
+      "name": "The Bible",
+      "short": "Bible",
+      "icon": "🕊️",
+      "clues": {
+        "100": [{"q":"David took down this giant with a sling.","a":"Goliath"}],
+        "200": [{"q":"He parted the Red Sea.","a":"Moses"}],
+        "300": [{"q":"He sold out Jesus for thirty pieces of silver.","a":"Judas"}],
+        "400": [{"q":"She looked back at Sodom and turned into a pillar of salt.","a":"Lot's wife","also":["Mrs. Lot"]}],
+        "500": [{"q":"The oldest man in Scripture, he lived to 969.","a":"Methuselah"}]
+      }
+    },
+    {
+      "id": "broadway",
+      "name": "Broadway Musicals",
+      "short": "Broadway",
+      "icon": "🎟️",
+      "clues": {
+        "100": [{"q":"This founding father raps, and doesn't throw away his shot.","a":"Hamilton"}],
+        "200": [{"q":"It tells the story of Oz from the witches' side.","a":"Wicked"}],
+        "300": [{"q":"Broadway's longest-running show is about a masked man in a Paris theater.","a":"The Phantom of the Opera","also":["Phantom"]}],
+        "400": [{"q":"Inspector Javert chases Jean Valjean through this musical.","a":"Les Misérables","also":["Les Mis"]}],
+        "500": [{"q":"Sally Bowles sings at Berlin's Kit Kat Klub in this one.","a":"Cabaret"}]
+      }
+    },
+    {
+      "id": "states",
+      "name": "The 50 States",
+      "short": "States",
+      "icon": "⭐",
+      "clues": {
+        "100": [{"q":"It's the Sunshine State.","a":"Florida"}],
+        "200": [{"q":"It's the smallest state.","a":"Rhode Island"}],
+        "300": [{"q":"Mount Rushmore is in this state.","a":"South Dakota"}],
+        "400": [{"q":"License plates here say \"The First State\", because it was first to ratify the Constitution.","a":"Delaware"}],
+        "500": [{"q":"It's the only state that borders just one other state.","a":"Maine"}]
+      }
+    },
+    {
+      "id": "islands",
+      "name": "Islands",
+      "short": "Islands",
+      "icon": "🏝️",
+      "clues": {
+        "100": [{"q":"Reggae and Bob Marley both come from this island.","a":"Jamaica"}],
+        "200": [{"q":"It's the largest island in the world, and most of it is ice.","a":"Greenland"}],
+        "300": [{"q":"Nearly 1,000 giant stone figures stand on this island, far off Chile.","a":"Easter Island","also":["Rapa Nui"]}],
+        "400": [{"q":"Lemurs live in the wild on this island off Africa.","a":"Madagascar"}],
+        "500": [{"q":"Napoleon died in exile on this South Atlantic island.","a":"Saint Helena"}]
+      }
+    },
+    {
+      "id": "water",
+      "name": "Bodies of Water",
+      "short": "Water",
+      "icon": "🌊",
+      "clues": {
+        "100": [{"q":"It's the largest ocean.","a":"Pacific"}],
+        "200": [{"q":"This river carved the Grand Canyon.","a":"Colorado"}],
+        "300": [{"q":"It's so salty that you float without trying.","a":"Dead Sea"}],
+        "400": [{"q":"This canal is the shortcut from the Mediterranean to the Red Sea.","a":"Suez Canal"}],
+        "500": [{"q":"This Siberian lake is the deepest in the world.","a":"Lake Baikal"}]
+      }
+    },
+    {
+      "id": "inventions",
+      "name": "Inventors & Inventions",
+      "short": "Inventions",
+      "icon": "💡",
+      "clues": {
+        "100": [{"q":"In 1903, the Wright brothers got the first one off the ground at Kitty Hawk.","a":"Airplane","also":["Plane"]}],
+        "200": [{"q":"Thomas Edison had this bright idea in 1879.","a":"Light bulb","also":["Lamp"]}],
+        "300": [{"q":"Johannes Gutenberg changed the book business with this machine.","a":"Printing press"}],
+        "400": [{"q":"Alfred Nobel, of the Peace Prize, got rich from inventing this explosive.","a":"Dynamite"}],
+        "500": [{"q":"Burrs stuck to his dog gave a Swiss engineer the idea for this fastener.","a":"Velcro"}]
+      }
+    },
+    {
+      "id": "art",
+      "name": "Famous Paintings & Painters",
+      "short": "Art",
+      "icon": "🎨",
+      "clues": {
+        "100": [{"q":"Michelangelo spent four years painting this ceiling.","a":"Sistine Chapel"}],
+        "200": [{"q":"Edvard Munch painted this terrified figure on a bridge.","a":"The Scream"}],
+        "300": [{"q":"He turned Campbell's soup cans into art.","a":"Andy Warhol","also":["Warhol"]}],
+        "400": [{"q":"This Spaniard with a wild mustache painted melting clocks.","a":"Salvador Dalí","also":["Dalí"]}],
+        "500": [{"q":"He painted Girl with a Pearl Earring.","a":"Johannes Vermeer","also":["Vermeer"]}]
+      }
+    },
+    {
+      "id": "lines",
+      "name": "Famous First Lines",
+      "short": "1st Lines",
+      "icon": "✒️",
+      "clues": {
+        "100": [{"q":"\"In the beginning God created the heaven and the earth.\"","a":"The Bible","also":["Genesis"]}],
+        "200": [{"q":"\"In a hole in the ground there lived\" one of these.","a":"A hobbit"}],
+        "300": [{"q":"\"It was the best of times, it was the worst of times.\"","a":"A Tale of Two Cities"}],
+        "400": [{"q":"\"It is a truth universally acknowledged\" that a rich single man needs a wife.","a":"Pride and Prejudice"}],
+        "500": [{"q":"Tolstoy says \"happy families are all alike\" to open this novel.","a":"Anna Karenina"}]
+      }
+    },
+    {
+      "id": "quotes",
+      "name": "Movie Quotes",
+      "short": "Quotes",
       "icon": "🎬",
       "clues": {
-        "100": [
-          {"q":"On New Year's Eve, Billy Crystal runs to tell Meg Ryan he loves her in this 1989 film.","a":"When Harry Met Sally"},
-          {"q":"Three friends lose the groom, and their memories, in Las Vegas in this 2009 comedy.","a":"The Hangover","also":["Hangover"],"note":"Wildest night you can admit to?"},
-          {"q":"Bill Murray lives the same day over and over in this 1993 comedy.","a":"Groundhog Day","note":"Which day would you live again?"},
-          {"q":"This fairy-tale heroine has to leave the party at midnight.","a":"Cinderella"}
-        ],
-        "200": [
-          {"q":"Renée Zellweger counts her cigarettes, wine and calories in this 2001 comedy.","a":"Bridget Jones's Diary","also":["Bridget Jones"]},
-          {"q":"Troy and Gabriella meet singing karaoke on New Year's Eve in this 2006 Disney film.","a":"High School Musical"},
-          {"q":"Ryan Seacrest took over the big New Year's Eve TV show from him.","a":"Dick Clark"},
-          {"q":"He giggles through CNN's New Year's Eve show with Andy Cohen.","a":"Anderson Cooper"}
-        ],
-        "300": [
-          {"q":"Eddie Murphy and Dan Aykroyd pull a con on a train on New Year's Eve in this 1983 comedy.","a":"Trading Places"},
-          {"q":"The Statue of Liberty walks through New York on New Year's Eve in this 1989 sequel.","a":"Ghostbusters II","also":["Ghostbusters 2","Ghostbusters"]},
-          {"q":"Carrie trudges through snow to be with Miranda on New Year's Eve in this 2008 film.","a":"Sex and the City"},
-          {"q":"Lieutenant Dan sees in the New Year in a New York bar with this friend.","a":"Forrest Gump","also":["Forrest"]}
-        ],
-        "400": [
-          {"q":"A giant wave flips an ocean liner on New Year's Eve in this 1972 disaster film.","a":"The Poseidon Adventure","also":["Poseidon Adventure","Poseidon"]},
-          {"q":"Michael tells Fredo \"I know it was you\" at a New Year's party in this sequel.","a":"The Godfather Part II","also":["Godfather 2","Godfather II"]},
-          {"q":"Ross resolves to try new things on Friends, and buys pants made of this.","a":"Leather","note":"Worst thing you ever bought to wear?"},
-          {"q":"Syfy shows this spooky Rod Serling series around the clock every New Year.","a":"The Twilight Zone","also":["Twilight Zone"]}
-        ],
-        "500": [
-          {"q":"A young man learns he can travel in time after a bad New Year's party in this 2013 film.","a":"About Time"},
-          {"q":"Faded star Norma Desmond throws a New Year's party for two in this 1950 classic.","a":"Sunset Boulevard","also":["Sunset Blvd"]},
-          {"q":"Shirley MacLaine runs to Jack Lemmon on New Year's Eve in this 1960 film.","a":"The Apartment","also":["Apartment"]},
-          {"q":"Daniel Day-Lewis plays a fussy dressmaker in this 2017 film with a wild New Year's party.","a":"Phantom Thread"}
-        ]
+        "100": [{"q":"\"There's no place like home.\"","a":"The Wizard of Oz"}],
+        "200": [{"q":"\"May the Force be with you.\"","a":"Star Wars"}],
+        "300": [{"q":"\"You can't handle the truth!\"","a":"A Few Good Men"}],
+        "400": [{"q":"\"Frankly, my dear, I don't give a damn.\"","a":"Gone with the Wind"}],
+        "500": [{"q":"\"I love the smell of napalm in the morning.\"","a":"Apocalypse Now"}]
       }
     },
     {
-      "id": "music",
-      "name": "Party Playlist",
-      "short": "Music",
-      "icon": "🎵",
+      "id": "tv",
+      "name": "Classic TV",
+      "short": "TV",
+      "icon": "📺",
       "clues": {
-        "100": [
-          {"q":"\"Should old acquaintance be forgot\" is the first line of this song.","a":"Auld Lang Syne","note":"Who knows the second verse? Sing it."},
-          {"q":"Prince wanted to party like it's this year.","a":"1999"},
-          {"q":"This Europe hit from 1986 has the synthesizer riff every sports arena loves.","a":"The Final Countdown","also":["Final Countdown"]},
-          {"q":"Fergie and will.i.am promise \"tonight's gonna be a good night\" in this song.","a":"I Gotta Feeling"}
-        ],
-        "200": [
-          {"q":"ABBA's January song wishes you this.","a":"Happy New Year"},
-          {"q":"\"There's a party goin' on right here\" in this Kool & the Gang song.","a":"Celebration"},
-          {"q":"At first Gloria Gaynor was afraid, she was petrified, in this anthem.","a":"I Will Survive"},
-          {"q":"\"Baby, you're a\" this, sings Katy Perry.","a":"Firework"}
-        ],
-        "300": [
-          {"q":"\"If you're lost, you can look and you will find me\" is from this Cyndi Lauper ballad.","a":"Time After Time"},
-          {"q":"Green Day wants to be woken up when this month ends.","a":"September"},
-          {"q":"\"If I could\" do this, sang Cher on a battleship.","a":"Turn back time","note":"What would you go back and change?"},
-          {"q":"This Sinatra song plays in Times Square just after midnight.","a":"New York, New York","also":["Theme from New York, New York"]}
-        ],
-        "400": [
-          {"q":"\"525,600 minutes\" make a year in this song from Rent.","a":"Seasons of Love"},
-          {"q":"\"You don't have to go home, but you can't stay here\" is from this Semisonic song.","a":"Closing Time"},
-          {"q":"This LMFAO hit had everybody shufflin' in 2011.","a":"Party Rock Anthem","also":["Party Rock"]},
-          {"q":"Her 2016 Times Square performance fell apart live on TV.","a":"Mariah Carey","also":["Mariah"]}
-        ],
-        "500": [
-          {"q":"This bandleader and his Royal Canadians played in the New Year on TV and radio for decades.","a":"Guy Lombardo","also":["Lombardo"]},
-          {"q":"This Scottish poet wrote down the words everyone mumbles at midnight.","a":"Robert Burns","also":["Burns","Rabbie Burns"]},
-          {"q":"In 1969, Zager and Evans wondered if man would still be alive in this year.","a":"2525"},
-          {"q":"\"Turn and face the strange\", sings David Bowie in this song.","a":"Changes","note":"What changed most for you this year?"}
-        ]
+        "100": [{"q":"This yellow family has lived in Springfield since 1989.","a":"The Simpsons"}],
+        "200": [{"q":"It's set in the Boston bar \"where everybody knows your name\".","a":"Cheers"}],
+        "300": [{"q":"A \"three-hour tour\" goes very wrong on this sitcom.","a":"Gilligan's Island"}],
+        "400": [{"q":"Its 1983 finale, set in the Korean War, is still the most-watched TV episode ever.","a":"M*A*S*H"}],
+        "500": [{"q":"In 1980, the whole world asked \"Who shot J.R.?\" about this show.","a":"Dallas"}]
       }
     },
     {
-      "id": "food",
-      "name": "Bubbles & Bites",
-      "short": "Bites",
-      "icon": "🥂",
+      "id": "slogans",
+      "name": "Slogans",
+      "short": "Slogans",
+      "icon": "📣",
       "clues": {
-        "100": [
-          {"q":"Sparkling wine can only be called this if it comes from one region of France.","a":"Champagne"},
-          {"q":"This Italian bubbly goes in a Bellini and an Aperol spritz.","a":"Prosecco"},
-          {"q":"A morning-after drink is known as \"hair of\" this animal.","a":"The dog","also":["Dog"]},
-          {"q":"\"Plop, plop, fizz, fizz\" was the jingle for this hangover helper.","a":"Alka-Seltzer","note":"What's your best hangover cure?"}
-        ],
-        "200": [
-          {"q":"Vodka, triple sec, cranberry and lime make this pink cocktail, Carrie Bradshaw's favorite.","a":"Cosmopolitan","also":["Cosmo"]},
-          {"q":"Orange juice and bubbly make this brunch drink.","a":"Mimosa"},
-          {"q":"Little sausages wrapped in dough go by this name.","a":"Pigs in a blanket"},
-          {"q":"These fancy fish eggs are served on tiny toast.","a":"Caviar"}
-        ],
-        "300": [
-          {"q":"In the American South, eating these on January 1 brings good luck.","a":"Black-eyed peas"},
-          {"q":"Italians eat these at midnight because they look like little coins.","a":"Lentils"},
-          {"q":"Southerners eat these because they're the color of money.","a":"Collard greens","also":["Greens","Collards"]},
-          {"q":"This tall, thin glass keeps the bubbles in.","a":"A flute","also":["Champagne flute"]}
-        ],
-        "400": [
-          {"q":"This meat is lucky at New Year because the animal roots forward with its snout.","a":"Pork","also":["Ham","Pig"]},
-          {"q":"This French monk gave his name to a very expensive bubbly.","a":"Dom Pérignon","also":["Dom"]},
-          {"q":"This word on a label means the bubbly is dry. It sounds like a thug.","a":"Brut"},
-          {"q":"Greeks bake one of these into a New Year's cake, and whoever finds it gets the luck.","a":"A coin"}
-        ],
-        "500": [
-          {"q":"Opening a bottle with a sword is called this.","a":"Sabering","also":["Sabrage"]},
-          {"q":"In Japan, people slurp these buckwheat noodles on New Year's Eve.","a":"Soba","also":["Soba noodles"]},
-          {"q":"A double-size bottle of bubbly is called this.","a":"A magnum"},
-          {"q":"\"Veuve\", as in Veuve Clicquot, is French for this.","a":"A widow"}
-        ]
+        "100": [{"q":"\"Just do it.\"","a":"Nike"}],
+        "200": [{"q":"\"The happiest place on Earth.\"","a":"Disneyland","also":["Disney"]}],
+        "300": [{"q":"These \"melt in your mouth, not in your hands\".","a":"M&M's"}],
+        "400": [{"q":"It's \"the Breakfast of Champions\".","a":"Wheaties"}],
+        "500": [{"q":"\"A diamond is forever.\"","a":"De Beers"}]
       }
     },
     {
-      "id": "world",
-      "name": "Around the World",
-      "short": "World",
-      "icon": "🌍",
+      "id": "phrases",
+      "name": "Foreign Phrases",
+      "short": "Phrases",
+      "icon": "💬",
       "clues": {
-        "100": [
-          {"q":"It drops in Times Square at midnight.","a":"The ball","also":["Ball"]},
-          {"q":"Sydney is one of the first big cities to see midnight, in this country.","a":"Australia"},
-          {"q":"It's the only made-up creature in the Chinese zodiac.","a":"A dragon"},
-          {"q":"At midnight, you're supposed to do this to somebody.","a":"Kiss","note":"Best or worst midnight one you ever had?"}
-        ],
-        "200": [
-          {"q":"In Spain, people eat a dozen of these at midnight, one for every chime.","a":"Grapes","note":"Could you do it without choking?"},
-          {"q":"Italians wear lucky underwear in this color on New Year's Eve.","a":"Red"},
-          {"q":"Danes smash these on their friends' doorsteps for luck.","a":"Plates","also":["Dishes"]},
-          {"q":"London counts down to the chimes of this.","a":"Big Ben"}
-        ],
-        "300": [
-          {"q":"Japanese temples ring these 108 times at midnight.","a":"Bells","also":["Bell"]},
-          {"q":"Colombians run around the block with one of these, to make sure they travel.","a":"A suitcase","also":["Luggage"]},
-          {"q":"Two million people in white party on the beach in this Brazilian city.","a":"Rio de Janeiro","also":["Rio"]},
-          {"q":"Las Vegas closes this famous road to cars for the party.","a":"The Strip","also":["Las Vegas Strip","Strip"]}
-        ],
-        "400": [
-          {"q":"It's what Scots call New Year's Eve.","a":"Hogmanay"},
-          {"q":"It's the Jewish New Year.","a":"Rosh Hashanah"},
-          {"q":"A visitor on a Scottish doorstep after midnight should bring this black fuel.","a":"Coal"},
-          {"q":"Atlanta counted down with a giant one of these fruits.","a":"A peach"}
-        ],
-        "500": [
-          {"q":"This Pacific island nation is the first country to reach the New Year.","a":"Kiribati"},
-          {"q":"Ethiopia's calendar has this many months.","a":"Thirteen","also":["13"]},
-          {"q":"Ecuadorians set fire to these at midnight, often dressed as politicians.","a":"Effigies","also":["Dummies","Dolls","Puppets"]},
-          {"q":"In Thailand's April New Year, everyone throws this at everyone.","a":"Water"}
-        ]
+        "100": [{"q":"\"C'est la vie\" means this in English.","a":"That's life","also":["Such is life"]}],
+        "200": [{"q":"\"Carpe diem\" is Latin for this.","a":"Seize the day"}],
+        "300": [{"q":"\"Déjà vu\" is French for this.","a":"Already seen"}],
+        "400": [{"q":"\"Schadenfreude\" is German for the joy you get from this.","a":"Other people's bad luck","also":["Misfortune", "Pain"]}],
+        "500": [{"q":"\"Hakuna matata\" comes from this African language.","a":"Swahili"}]
       }
     },
     {
-      "id": "time",
-      "name": "Time Flies",
-      "short": "Time",
-      "icon": "⏰",
+      "id": "four",
+      "name": "4-Letter Words",
+      "short": "4 Letters",
+      "icon": "🔤",
       "clues": {
-        "100": [
-          {"q":"This extra day is only on the calendar in years like 2024 and 2028.","a":"Leap day","also":["February 29"]},
-          {"q":"Clocks spring forward, and then they do this.","a":"Fall back"},
-          {"q":"This computer bug was supposed to end the world as 2000 began.","a":"Y2K","also":["Millennium bug"],"note":"Who filled the bathtub?"},
-          {"q":"A normal year has this many days.","a":"365"}
-        ],
-        "200": [
-          {"q":"This Swiss watch brand has a crown for a logo.","a":"Rolex"},
-          {"q":"This old man with a scythe and an hourglass stands for the passing year.","a":"Father Time"},
-          {"q":"A 1990s party plays the music of one of these.","a":"A decade","note":"What was your best one?"},
-          {"q":"This part of London gives Mean Time its name.","a":"Greenwich"}
-        ],
-        "300": [
-          {"q":"An hour has this many seconds.","a":"3,600","also":["Thirty-six hundred"]},
-          {"q":"The Roman god January is named after had two of these.","a":"Faces","also":["Heads"]},
-          {"q":"A thousand years make one of these.","a":"A millennium"},
-          {"q":"This bird pops out of a wooden German clock.","a":"A cuckoo"}
-        ],
-        "400": [
-          {"q":"A pope with this name gave us the calendar we use.","a":"Gregory","also":["Gregory XIII"]},
-          {"q":"This month is named after Julius Caesar.","a":"July"},
-          {"q":"This garden clock is no use after dark.","a":"A sundial"},
-          {"q":"In Salvador Dalí's most famous painting, the clocks are doing this.","a":"Melting","also":["Dripping"]}
-        ],
-        "500": [
-          {"q":"A fortnight is this many days.","a":"Fourteen","also":["14"]},
-          {"q":"The International Date Line runs down the middle of this ocean.","a":"The Pacific","also":["Pacific"]},
-          {"q":"Atomic clocks keep time with this element.","a":"Cesium","also":["Caesium"]},
-          {"q":"The Maya calendar had people expecting the end of the world in this year.","a":"2012"}
-        ]
+        "100": [{"q":"It falls from the clouds and cancels the picnic.","a":"Rain"}],
+        "200": [{"q":"Golfers yell it before you get hit in the head.","a":"Fore"}],
+        "300": [{"q":"It's the water around a castle.","a":"Moat"}],
+        "400": [{"q":"An orchestra tunes up to a note from this woodwind.","a":"Oboe"}],
+        "500": [{"q":"This Great Lake is a crossword puzzle favorite.","a":"Erie"}]
       }
     },
     {
-      "id": "resolve",
-      "name": "New Year, New You",
-      "short": "New You",
-      "icon": "💪",
+      "id": "body",
+      "name": "The Human Body",
+      "short": "Body",
+      "icon": "🦴",
       "clues": {
-        "100": [
-          {"q":"Everybody joins one of these in January and stops going by February.","a":"A gym","also":["Gym"]},
-          {"q":"Patches and gum help people quit this.","a":"Smoking"},
-          {"q":"Giving up alcohol for the first month of the year is called this.","a":"Dry January"},
-          {"q":"This app's green owl nags you to practice your Spanish.","a":"Duolingo"}
-        ],
-        "200": [
-          {"q":"Your couch-to-this app gets you running 3.1 miles.","a":"5K","also":["Five K"]},
-          {"q":"This tidying expert asks if your things \"spark joy\".","a":"Marie Kondo","also":["Kondo"]},
-          {"q":"Oprah was the face of this company that counts points.","a":"Weight Watchers","also":["WW"]},
-          {"q":"This expensive exercise bike with a screen makes a great clothes rack.","a":"Peloton"}
-        ],
-        "300": [
-          {"q":"This doctor's low-carb diet was all the rage in the early 2000s.","a":"Atkins"},
-          {"q":"Your watch wants you to take 10,000 of these a day.","a":"Steps","note":"Get your phones out. Who won today?"},
-          {"q":"Go meatless on this day of the week.","a":"Monday"},
-          {"q":"This exercise is done on a machine called a reformer.","a":"Pilates"}
-        ],
-        "400": [
-          {"q":"This diet lets you live on bacon, butter and eggs, but no bread.","a":"Keto","also":["Ketogenic"]},
-          {"q":"This race is 26.2 miles long.","a":"A marathon"},
-          {"q":"This exercise is a squat, a plank and a jump, and everybody hates it.","a":"A burpee"},
-          {"q":"This radio host tells callers to cut up their credit cards.","a":"Dave Ramsey","also":["Ramsey"]}
-        ],
-        "500": [
-          {"q":"These ancient people made the first New Year's resolutions, about 4,000 years ago.","a":"The Babylonians","also":["Babylonians"]},
-          {"q":"James Clear's bestseller about small improvements has this explosive title.","a":"Atomic Habits"},
-          {"q":"Stephen Covey says highly effective people have this many habits.","a":"Seven","also":["7"]},
-          {"q":"Dale Carnegie's book teaches you \"How to Win Friends and\" do this.","a":"Influence people","also":["Influence"]}
-        ]
+        "100": [{"q":"It beats about 100,000 times a day.","a":"Heart"}],
+        "200": [{"q":"Your \"funny bone\" is at this joint.","a":"Elbow"}],
+        "300": [{"q":"The patella is the medical name for this.","a":"Kneecap","also":["Knee"]}],
+        "400": [{"q":"It's the longest bone in your body.","a":"Femur","also":["Thigh bone"]}],
+        "500": [{"q":"An adult has this many bones.","a":"206"}]
       }
     },
     {
-      "id": "countdown",
-      "name": "Countdown",
-      "short": "Numbers",
-      "icon": "🔟",
+      "id": "olympics",
+      "name": "The Olympics",
+      "short": "Olympics",
+      "icon": "🏅",
       "clues": {
-        "100": [
-          {"q":"The clock strikes this many at midnight.","a":"Twelve","also":["12"]},
-          {"q":"Cats are said to have this many lives.","a":"Nine","also":["9"]}
-        ],
-        "200": [
-          {"q":"George Clooney is Danny Ocean, and his casino crew adds up to this many.","a":"Eleven","also":["11"]},
-          {"q":"An octopus has this many arms.","a":"Eight","also":["8"]}
-        ],
-        "300": [
-          {"q":"\"Will you still need me, will you still feed me, when I'm\" this?","a":"Sixty-four","also":["64"]},
-          {"q":"In bowling, you're trying to knock down this many pins.","a":"Ten","also":["10"]}
-        ],
-        "400": [
-          {"q":"The Proclaimers would walk this many miles.","a":"500","also":["Five hundred"]},
-          {"q":"A deck without jokers has this many cards.","a":"52","also":["Fifty-two"]}
-        ],
-        "500": [
-          {"q":"Add up all the dots on one die and you get this.","a":"21","also":["Twenty-one"]},
-          {"q":"A piano has this many keys.","a":"88","also":["Eighty-eight"]}
-        ]
+        "100": [{"q":"Runners carry it from Greece to the host city.","a":"The torch","also":["Olympic flame"]}],
+        "200": [{"q":"This swimmer has 28 medals, more than anyone.","a":"Michael Phelps","also":["Phelps"]}],
+        "300": [{"q":"This Jamaican sprinter ran the 100 meters in 9.58 seconds.","a":"Usain Bolt","also":["Bolt"]}],
+        "400": [{"q":"In 1976, this 14-year-old Romanian gymnast scored the first perfect 10.","a":"Nadia Comăneci","also":["Nadia", "Comaneci"]}],
+        "500": [{"q":"He won four golds in Berlin in 1936, with Hitler in the stands.","a":"Jesse Owens","also":["Owens"]}]
       }
     },
     {
-      "id": "luck",
-      "name": "Good Luck, Bad Luck",
-      "short": "Luck",
-      "icon": "🍀",
+      "id": "royalty",
+      "name": "Royalty",
+      "short": "Royalty",
+      "icon": "👑",
       "clues": {
-        "100": [
-          {"q":"A lucky clover has this many leaves.","a":"Four","also":["4"]},
-          {"q":"Hang this over your door, open end up, so the luck doesn't fall out.","a":"A horseshoe"}
-        ],
-        "200": [
-          {"q":"Break one of these and you're in for years of bad luck.","a":"A mirror"},
-          {"q":"It's bad luck to open this indoors.","a":"An umbrella"}
-        ],
-        "300": [
-          {"q":"Spill this? Throw a pinch over your left shoulder.","a":"Salt"},
-          {"q":"It's bad luck to walk under one of these.","a":"A ladder"}
-        ],
-        "400": [
-          {"q":"Tell an actor to do this instead of wishing them good luck.","a":"Break a leg"},
-          {"q":"Two people pull on this bit of the turkey, and one gets a wish.","a":"The wishbone","also":["Wishbone"]}
-        ],
-        "500": [
-          {"q":"Actors call this Shakespeare tragedy \"the Scottish play\" to avoid its curse.","a":"Macbeth"},
-          {"q":"Ancient Egyptians wore this beetle as a lucky charm.","a":"A scarab"}
-        ]
+        "100": [{"q":"She was Britain's queen for 70 years.","a":"Elizabeth II","also":["Queen Elizabeth"]}],
+        "200": [{"q":"He had six wives, and two of them lost their heads.","a":"Henry VIII"}],
+        "300": [{"q":"She probably never said \"Let them eat cake\".","a":"Marie Antoinette"}],
+        "400": [{"q":"Movie star Grace Kelly became princess of this tiny country.","a":"Monaco"}],
+        "500": [{"q":"He was the last czar of Russia.","a":"Nicholas II","also":["Czar Nicholas"]}]
       }
     },
     {
-      "id": "firsts",
-      "name": "Famous Firsts",
-      "short": "Firsts",
-      "icon": "🥇",
+      "id": "tales",
+      "name": "Fairy Tales",
+      "short": "Tales",
+      "icon": "🏰",
       "clues": {
-        "100": [
-          {"q":"He was the first man to walk on the Moon.","a":"Neil Armstrong","also":["Armstrong"]},
-          {"q":"Apple sold the first one of these in 2007.","a":"iPhone"}
-        ],
-        "200": [
-          {"q":"He was the first president of the United States.","a":"George Washington","also":["Washington"]},
-          {"q":"The Wright brothers were the first to do this in a powered machine, in 1903.","a":"Fly","also":["Flying","Flight"]}
-        ],
-        "300": [
-          {"q":"She was the first woman to pilot a plane alone across the Atlantic.","a":"Amelia Earhart","also":["Earhart"]},
-          {"q":"This Russian was the first man in space.","a":"Yuri Gagarin","also":["Gagarin"]}
-        ],
-        "400": [
-          {"q":"The first modern Olympics were held in this city in 1896.","a":"Athens"},
-          {"q":"At first, this online giant only sold books.","a":"Amazon"}
-        ],
-        "500": [
-          {"q":"Sean Connery was first James Bond in this film.","a":"Dr. No"},
-          {"q":"He and Tenzing Norgay were the first to stand on top of Everest.","a":"Edmund Hillary","also":["Hillary"]}
-        ]
+        "100": [{"q":"She leaves the ball at midnight and loses a glass slipper.","a":"Cinderella"}],
+        "200": [{"q":"They leave a trail of bread crumbs, and find a gingerbread house.","a":"Hansel and Gretel"}],
+        "300": [{"q":"He spins straw into gold. Just guess his name.","a":"Rumpelstiltskin"}],
+        "400": [{"q":"A real princess can feel this under twenty mattresses.","a":"A pea"}],
+        "500": [{"q":"This Dane wrote The Little Mermaid and The Ugly Duckling.","a":"Hans Christian Andersen","also":["Andersen"]}]
       }
     },
     {
-      "id": "sparkle",
-      "name": "Glitter & Bang",
-      "short": "Sparkle",
-      "icon": "🎆",
+      "id": "notorious",
+      "name": "Notorious",
+      "short": "Notorious",
+      "icon": "🕵️",
       "clues": {
-        "100": [
-          {"q":"This country invented fireworks.","a":"China"},
-          {"q":"Marilyn Monroe sang that these \"are a girl's best friend\".","a":"Diamonds","also":["Diamond"]}
-        ],
-        "200": [
-          {"q":"This mirrored globe spins over a dance floor.","a":"A disco ball","also":["Mirror ball"]},
-          {"q":"Write your name in the air with this.","a":"A sparkler"}
-        ],
-        "300": [
-          {"q":"In Twilight, Edward sparkles in the sun because he's one of these.","a":"A vampire"},
-          {"q":"Dorothy's sparkling slippers are made of this.","a":"Ruby","also":["Rubies"]}
-        ],
-        "400": [
-          {"q":"Chinese alchemists mixed this up while looking for a potion to live forever.","a":"Gunpowder"},
-          {"q":"Michael Jackson was famous for wearing just one of these.","a":"A glove"}
-        ],
-        "500": [
-          {"q":"This metal burns with a brilliant white light.","a":"Magnesium"},
-          {"q":"This pianist loved rhinestones, furs and a candelabra on the piano.","a":"Liberace"}
-        ]
+        "100": [{"q":"He was the other half of Bonnie and this bank robber.","a":"Clyde","also":["Clyde Barrow"]}],
+        "200": [{"q":"He terrorized Whitechapel in 1888 and was never caught.","a":"Jack the Ripper"}],
+        "300": [{"q":"This actor shot Lincoln at Ford's Theatre.","a":"John Wilkes Booth","also":["Booth"]}],
+        "400": [{"q":"Al Capone finally went to prison for this crime.","a":"Tax evasion"}],
+        "500": [{"q":"In 1971, he jumped out of a hijacked plane with $200,000 and vanished.","a":"D.B. Cooper","also":["Dan Cooper"]}]
       }
     },
     {
-      "id": "party",
-      "name": "Party Time",
-      "short": "Party",
-      "icon": "🪩",
+      "id": "stupid",
+      "name": "Stupid Answers",
+      "short": "Stupid",
+      "icon": "🤪",
       "clues": {
-        "100": [
-          {"q":"Pull a block from the tower in this game, and don't knock it over.","a":"Jenga"},
-          {"q":"This drinking game needs plastic cups and ping-pong balls.","a":"Beer pong"}
-        ],
-        "200": [
-          {"q":"In this party game, you put your left foot on a colored dot.","a":"Twister","note":"Who could still get up afterwards?"},
-          {"q":"Act it out without saying a word in this game.","a":"Charades"}
-        ],
-        "300": [
-          {"q":"Rum, mint, lime and soda make this Cuban cocktail.","a":"Mojito"},
-          {"q":"Blindfold the guests and let them hit this with a stick.","a":"A piñata"}
-        ],
-        "400": [
-          {"q":"Vodka and orange juice is named after this tool.","a":"Screwdriver"},
-          {"q":"Gatsby's wild parties were in this part of New York.","a":"Long Island"}
-        ],
-        "500": [
-          {"q":"\"How low can you go?\" asks this dance from Trinidad.","a":"The limbo","also":["Limbo"]},
-          {"q":"Bianca Jagger sat on a white horse in this New York nightclub.","a":"Studio 54"}
-        ]
+        "100": [{"q":"It's the color of the White House.","a":"White"}],
+        "200": [{"q":"The Royal Canadian Mounted Police work for this country.","a":"Canada"}],
+        "300": [{"q":"It's how many commandments are in the Ten Commandments.","a":"Ten"}],
+        "400": [{"q":"The War of 1812 began in this year.","a":"1812"}],
+        "500": [{"q":"Careful: on today's calendar, Russia's October Revolution was in this month.","a":"November"}]
       }
     },
     {
-      "id": "january",
-      "name": "January",
-      "short": "January",
-      "icon": "📅",
+      "id": "landmarks",
+      "name": "Landmarks",
+      "short": "Landmarks",
+      "icon": "🗼",
       "clues": {
-        "100": [
-          {"q":"A January holiday honors this man, who had a dream.","a":"Martin Luther King Jr.","also":["Martin Luther King","MLK"]},
-          {"q":"After the holidays, this gets dragged to the curb.","a":"The Christmas tree","also":["Christmas tree"]}
-        ],
-        "200": [
-          {"q":"A new U.S. president takes the oath at this January ceremony.","a":"Inauguration"},
-          {"q":"Robert Redford started this January film festival.","a":"Sundance"}
-        ],
-        "300": [
-          {"q":"This dark stone is January's birthstone.","a":"Garnet"},
-          {"q":"The King of Rock and Roll was born on January 8, 1935.","a":"Elvis Presley","also":["Elvis"]}
-        ],
-        "400": [
-          {"q":"If you're born in early January, this goat is your star sign.","a":"Capricorn"},
-          {"q":"In January 2009, Captain Sully landed a plane on this river.","a":"The Hudson","also":["Hudson","Hudson River"]}
-        ],
-        "500": [
-          {"q":"It's the nickname for the gloomiest day of the year, in the middle of January.","a":"Blue Monday"},
-          {"q":"Gold was found in this state in January 1848, and the rush was on.","a":"California"}
-        ]
+        "100": [{"q":"It's the famous nickname of the clock tower at Britain's Parliament.","a":"Big Ben"}],
+        "200": [{"q":"Gladiators fought in this Roman arena.","a":"The Colosseum"}],
+        "300": [{"q":"The roof of this Australian theater looks like a ship's sails.","a":"Sydney Opera House"}],
+        "400": [{"q":"Indiana Jones rode up to this city, cut into pink rock in Jordan.","a":"Petra"}],
+        "500": [{"q":"This huge temple is on Cambodia's flag.","a":"Angkor Wat"}]
+      }
+    },
+    {
+      "id": "oscars",
+      "name": "Oscar Winners",
+      "short": "Oscars",
+      "icon": "🏆",
+      "clues": {
+        "100": [{"q":"Tom Hanks says life is like a box of chocolates in this 1994 film.","a":"Forrest Gump"}],
+        "200": [{"q":"Russell Crowe asks, \"Are you not entertained?\" in this film.","a":"Gladiator"}],
+        "300": [{"q":"Anthony Hopkins won for playing Hannibal Lecter in this film.","a":"The Silence of the Lambs","also":["Silence of the Lambs"]}],
+        "400": [{"q":"In 2020, this Korean film was the first not in English to win Best Picture.","a":"Parasite"}],
+        "500": [{"q":"She won four acting Oscars, more than anyone else.","a":"Katharine Hepburn","also":["Hepburn"]}]
       }
     }
   ],
   "finals": [
-    {"q":"The Times Square ball first dropped in this year, five years before the Titanic sank.","a":"1907"},
-    {"q":"The Rose Parade marches through this California city every January 1.","a":"Pasadena"},
-    {"q":"On January 1, 1863, this president's Emancipation Proclamation took effect.","a":"Abraham Lincoln","also":["Lincoln"]},
-    {"q":"This Irish company makes the crystals on the Times Square ball.","a":"Waterford"},
-    {"q":"In 2011 this Pacific nation skipped December 30 to hop across the date line.","a":"Samoa"},
-    {"q":"Eleven European countries launched this on January 1, 1999.","a":"The euro","also":["Euro"]},
-    {"q":"January is named after this Roman god.","a":"Janus"},
-    {"q":"A year on this planet lasts just 88 days.","a":"Mercury"},
-    {"q":"Mary Shelley's novel about this scientist came out on January 1, 1818.","a":"Frankenstein"},
-    {"q":"Millions of immigrants came through this New York station, opened January 1, 1892.","a":"Ellis Island"},
-    {"q":"There was no ball drop in Times Square in 1942 and 1943 because of this.","a":"World War II","also":["The war","World War 2"]},
-    {"q":"On New Year's Eve 1999, this Russian president resigned on TV.","a":"Boris Yeltsin","also":["Yeltsin"]}
+    {"q":"Two names in one: Pat Sajak's old game show comes with the check at a Chinese restaurant.","a":"Wheel of Fortune Cookie"},
+    {"q":"It's the Japanese drink brewed from rice.","a":"Sake"},
+    {"q":"Worms spin this luxury fabric.","a":"Silk"},
+    {"q":"The answer is two words that rhyme: a phony python.","a":"Fake snake"},
+    {"q":"Murray Head spent \"One Night in\" this Thai capital in a 1984 hit.","a":"Bangkok"},
+    {"q":"He went from a Georgia peanut farm to the White House.","a":"Jimmy Carter","also":["Carter"]},
+    {"q":"In The Merchant of Venice, he wants a pound of flesh.","a":"Shylock"},
+    {"q":"It's German for \"children's garden\".","a":"Kindergarten"},
+    {"q":"This Greek hero had only one weak spot: his heel.","a":"Achilles"},
+    {"q":"Delilah's haircut cost him his strength.","a":"Samson"},
+    {"q":"It measures a year as \"five hundred twenty-five thousand six hundred minutes\".","a":"Rent"},
+    {"q":"It's the Lone Star State.","a":"Texas"},
+    {"q":"Italy's \"boot\" looks like it's kicking this island.","a":"Sicily"},
+    {"q":"This river carries more water than any other.","a":"Amazon"},
+    {"q":"A 3M scientist wanted a bookmark that would stay put. We got these.","a":"Post-it Notes"},
+    {"q":"This Frenchman painted about 250 pictures of the water lilies in his garden.","a":"Claude Monet","also":["Monet"]},
+    {"q":"\"Once upon a midnight dreary\" opens this Edgar Allan Poe poem.","a":"The Raven"},
+    {"q":"\"I see dead people\" comes from this 1999 film.","a":"The Sixth Sense"},
+    {"q":"FBI agents Mulder and Scully look for aliens on this show.","a":"The X-Files"},
+    {"q":"\"I'm lovin' it\" is this chain's slogan.","a":"McDonald's"},
+    {"q":"Guests shout \"Mazel tov!\" at a wedding to say this.","a":"Congratulations"},
+    {"q":"This four-letter word means a group of wolves.","a":"Pack"},
+    {"q":"This pigment gives skin and hair their color.","a":"Melanin"},
+    {"q":"Cool Runnings is about Jamaica's team in this winter sport.","a":"Bobsled"},
+    {"q":"Howard Carter found this boy king's tomb in 1922.","a":"King Tut","also":["Tutankhamun"]},
+    {"q":"His nose grows when he lies.","a":"Pinocchio"},
+    {"q":"This island prison in San Francisco Bay was called \"the Rock\".","a":"Alcatraz"},
+    {"q":"Careful: the Hundred Years' War lasted this many years.","a":"116"},
+    {"q":"This San Francisco bridge is orange, whatever its name says.","a":"Golden Gate Bridge","also":["Golden Gate"]},
+    {"q":"Cillian Murphy won for playing the father of the atomic bomb.","a":"Oppenheimer"}
   ]
 }

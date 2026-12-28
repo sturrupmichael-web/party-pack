@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BETS, COLUMNS, CONTENT, DAILY_DOUBLES, LAST_CLUE_AFTER_MS, MIN_BET_LIMIT, ROUND_ONE_UNTIL_MS, clueOf, hallsLogic as S } from '../src/games/halls/logic';
-import { THEMES } from '../src/core/theme';
+import { THEMES, setTheme } from '../src/core/theme';
 import { hostTable } from './hosted';
 import { findAnswer, tokens } from './match';
 
@@ -20,9 +20,11 @@ describe.each(THEMES)('Jeopardy clues: %s', (t) => {
   const { categories, finals } = CONTENT[t];
   const all = [...categories.flatMap((c) => c.clues.flat()), ...finals];
 
-  it('fill two boards, with a spare for every square, and fit the TV', () => {
-    expect(categories).toHaveLength(2 * COLUMNS);
-    for (const c of categories) for (const pool of c.clues) expect(pool.length, c.name).toBeGreaterThanOrEqual(2);
+  it('fill two boards, with spares, and fit the TV', () => {
+    // The spares are either a second clue for every square, or enough categories for another game.
+    const spare = categories.length >= 4 * COLUMNS ? 1 : 2;
+    expect(categories.length).toBeGreaterThanOrEqual(2 * COLUMNS);
+    for (const c of categories) for (const pool of c.clues) expect(pool.length, c.name).toBeGreaterThanOrEqual(spare);
     expect(finals.length).toBeGreaterThanOrEqual(12);
     expect(new Set(all.map((c) => c.q)).size).toBe(all.length);
     expect(new Set(all.map((c) => tokens(c.a).join(' '))).size).toBe(all.length);
@@ -30,7 +32,9 @@ describe.each(THEMES)('Jeopardy clues: %s', (t) => {
   });
 
   it('never give the answer away', () => {
-    for (const c of all) expect(findAnswer([{ text: c.a, also: [] }], c.q), c.q).toBeNull();
+    // Except in Stupid Answers, where that's the joke.
+    const stupid = categories.find((c) => c.id === 'stupid')?.clues.flat() ?? [];
+    for (const c of all.filter((x) => !stupid.includes(x))) expect(findAnswer([{ text: c.a, also: [] }], c.q), c.q).toBeNull();
   });
 
   it("never name one clue's answer in another that could share its game", () => {
@@ -41,6 +45,19 @@ describe.each(THEMES)('Jeopardy clues: %s', (t) => {
       return at.filter((x) => x.square !== square && flat(`${x.clue.q} ${x.clue.note ?? ''}`).includes(answer)).map((x) => `${clue.a} / ${x.clue.q}`);
     });
     expect(leaks).toEqual([]);
+  });
+});
+
+describe('a theme with categories to spare', () => {
+  afterEach(() => (vi.unstubAllGlobals(), setTheme('normal')));
+
+  it('deals ones this TV has not played', () => {
+    setTheme('newyear');
+    const first = hostTable(S, 6, 1).s.deck as number[];
+    const seen = first.map((i) => CONTENT.newyear.categories[i].clues[0][0].q);
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(seen), setItem: () => {}, removeItem: () => {} });
+    const second = hostTable(S, 6, 1).s.deck as number[];
+    expect(new Set([...first, ...second]).size).toBe(4 * COLUMNS);
   });
 });
 

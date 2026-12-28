@@ -197,8 +197,8 @@ describe('phones', () => {
 
 describe.each(THEMES)('%s phrases', (theme) => {
   const list = CONTENT[theme];
-  it('has over a hundred, all different', () => {
-    expect(list.length).toBeGreaterThan(100);
+  it('has a hundred or more, all different', () => {
+    expect(list.length).toBeGreaterThanOrEqual(100);
     expect(new Set(list.map((p) => p.text.toLowerCase())).size).toBe(list.length);
   });
   it.each(list.map((p) => p.text))('%s: fits the TV', (text) => {

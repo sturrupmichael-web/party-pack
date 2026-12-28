@@ -48,7 +48,7 @@ export interface Category {
 
 /** What the first board's squares are worth. Double Jeopardy's are worth twice that. */
 export const VALUES = [100, 200, 300, 400, 500];
-/** Categories on a board. Each theme has enough for both rounds, dealt in a new order every game. */
+/** Categories on a board. Each theme has enough for both rounds, or more, dealt in a new order every game. */
 export const COLUMNS = 6;
 
 interface Raw {
@@ -105,7 +105,7 @@ export interface HallsState {
   boardNo: number;
   /** When this board was dealt. */
   boardAt: number;
-  /** Every category in this theme, as indexes, in the order they'll be dealt. */
+  /** This game's categories, both boards of them, as indexes in the order they'll be dealt. */
   deck: number[];
   /** board[column][row] is an index into that square's clues. */
   board: number[][];
@@ -160,6 +160,16 @@ const fixed = (s: HallsState) => !!s.crews || phonesAreTeams(s.seats, MAX_TEAMS)
 function freshest(pool: Clue[], seen: string[], rand: () => number): number {
   const order = shuffle(pool.map((_, i) => i), rand);
   return order.sort((a, b) => seen.lastIndexOf(pool[a].q) - seen.lastIndexOf(pool[b].q))[0];
+}
+
+/**
+ * Two boards of categories, in a random order. A theme with more than that brings out the ones this TV
+ * hasn't played, or played longest ago.
+ */
+function dealDeck(categories: Category[], seen: string[], rand: () => number): number[] {
+  const last = categories.map((c) => Math.max(...c.clues.flat().map((clue) => seen.lastIndexOf(clue.q))));
+  const fresh = shuffle(categories.map((_, i) => i), rand).sort((a, b) => last[a] - last[b]);
+  return shuffle(fresh.slice(0, 2 * COLUMNS), rand);
 }
 
 function dealBoard(s: HallsState, no: number, ctx: GameCtx): void {
@@ -372,7 +382,7 @@ export const hallsLogic: GameLogic<HallsState> = {
     return themed({ normal: 'Jeopardy', christmas: 'Christmas Jeopardy', newyear: 'New Year’s Jeopardy' });
   },
   get tagline() {
-    return themed({ normal: 'The quiz.', christmas: 'Christmas quiz.', newyear: 'New Year’s quiz.' }) + ' Pick a clue, buzz in, beat the other teams.';
+    return themed({ normal: 'The quiz.', christmas: 'Christmas quiz.', newyear: 'The quiz.' }) + ' Pick a clue, buzz in, beat the other teams.';
   },
   minPlayers: 4,
   maxPlayers: MAX_PLAYERS,
@@ -392,7 +402,7 @@ export const hallsLogic: GameLogic<HallsState> = {
       timer: null,
       boardNo: 0,
       boardAt: ctx.now,
-      deck: shuffle(content().categories.map((_, i) => i), ctx.rand).slice(0, 2 * COLUMNS),
+      deck: dealDeck(content().categories, seen, ctx.rand),
       board: [],
       used: [],
       at: null,
