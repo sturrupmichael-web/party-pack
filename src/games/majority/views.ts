@@ -1,7 +1,7 @@
 import type { GameViews, Pad, PhoneViewCtx } from '../../core/game';
 import type { Player } from '../../core/room';
 import { avatar } from '../../ui/avatars';
-import { listNames, lookAtTv } from '../../ui/common';
+import { listNames, lookAtTv, teamsTip } from '../../ui/common';
 import { esc } from '../../ui/dom';
 import { DOUBLE_ROUNDS, STRIKES, TEAM_NAMES, WIN_BONUS } from './logic';
 
@@ -83,7 +83,7 @@ function feudPad({ pub: p, priv: h, players: P }: Parameters<NonNullable<GameVie
   const say = p.question;
   switch (p.phase) {
     case 'teams':
-      return { title: 'Announce the teams', tip: h.fixed ? 'One phone per team.' : undefined, groups: h.fixed ? [] : [{ cols: 1, buttons: [{ id: 'shuffle', label: '🔀 Shuffle teams' }] }], next: 'Show the rules' };
+      return { title: 'Announce the teams', tip: teamsTip(h.fixed ? 'One phone per team.' : undefined, (h.noPhone as number[]).map((t) => `Team ${TEAM_NAMES[t]}`)), groups: h.fixed ? [] : [{ cols: 1, buttons: [{ id: 'shuffle', label: '🔀 Shuffle teams' }] }], next: 'Show the rules' };
     case 'rules':
       return { title: 'Go through the rules', tip: 'They say answers out loud. You have the board here, and nobody else does.', next: 'Start the game' };
     case 'race':
@@ -128,8 +128,7 @@ const phone: GameViews['phone'] = {
       case 'rules':
         return tv(`You're on Team ${TEAM_NAMES[t]}`, `With ${listNames((p.teams[t] as string[]).filter((k) => k !== c.me.key).map((k) => who(P, k)?.name ?? ''))}`);
       case 'race':
-        if (!up) return tv(names.join(' vs '), 'No helping the racers!');
-        el.innerHTML = `<div class="screen bh-buzz">${ask}<button class="bh-buzzer">BUZZ</button></div>`;
+        el.innerHTML = `<div class="screen bh-buzz">${ask}<p class="kicker center-t">${p.racers[t] === c.me.key ? 'You’re up!' : `${nameOf(P, p.racers[t])} is up. Buzz for them!`}</p><button class="bh-buzzer">BUZZ</button></div>`;
         // Stays live after a tap: if the message got lost, tapping again just works.
         el.querySelector('.bh-buzzer')!.addEventListener('pointerdown', () => c.send({ t: 'buzz', step: p.step }));
         return;
@@ -238,12 +237,13 @@ export const majorityViews: GameViews = {
   phone,
   share({ pub: p, priv, mine, players: P, send }) {
     const seated = mine.filter((k) => priv(k)?.team != null);
-    const up = p.phase === 'race' ? seated.filter((k) => priv(k).up) : [];
-    if (up.length)
+    // One button for each team on this phone, under the name of whoever is up. They may not be on this phone themselves.
+    const teams = p.phase === 'race' ? [...new Set(seated.map((k) => priv(k).team as number))].sort() : [];
+    if (teams.length)
       return {
         do: 'own',
-        html: `<div class="screen share-buzz"><p class="mj-ask">${esc(p.question)}</p><p class="kicker center-t">Know it? Tap your name!</p>
-          <div class="share-buzzers" style="--cols:1">${up.map((k) => `<button data-k="${k}" style="--tc:${TEAM_COLORS[teamOf(p, k)]}">${nameOf(P, k)}</button>`).join('')}</div></div>`,
+        html: `<div class="screen share-buzz"><p class="mj-ask">${esc(p.question)}</p><p class="kicker center-t">${teams.length > 1 ? 'Tap whoever shouts first!' : 'Know it? Tap your name!'}</p>
+          <div class="share-buzzers" style="--cols:1">${teams.map((t) => `<button data-k="${seated.find((k) => priv(k).team === t)}" style="--tc:${TEAM_COLORS[t]}">${nameOf(P, p.racers[t])}</button>`).join('')}</div></div>`,
         wire: (el) => el.querySelectorAll<HTMLButtonElement>('[data-k]').forEach((b) => b.addEventListener('pointerdown', () => send({ t: 'buzz', step: p.step }, [b.dataset.k!]))),
       };
     if (seated.every((k) => priv(k).team === priv(seated[0]).team)) return { do: 'as', key: seated.find((k) => priv(k).up) ?? seated[0] };

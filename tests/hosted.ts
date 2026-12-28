@@ -3,12 +3,12 @@ import type { GameCtx, GameLogic, Seat } from '../src/core/game';
 import { hostInput, stepOf } from '../src/core/hosted';
 import { mulberry32 } from '../src/core/rng';
 
-export function hostTable<S>(L: GameLogic<S>, seats: Seat[] | number, seed = 5, rehearse = false) {
+export function hostTable<S>(L: GameLogic<S>, seats: Seat[] | number, seed = 5, rehearse = false, phones?: Record<string, string>) {
   const people = typeof seats === 'number' ? 'abcdefghijklmno'.slice(0, seats).split('').map((key) => ({ key, name: key })) : seats;
   let now = 1_000_000;
   let active = people.map((p) => p.key);
   const rand = mulberry32(seed);
-  const ctx = (): GameCtx => ({ now, rand, timer: 'normal', filter: true, active, rehearse });
+  const ctx = (): GameCtx => ({ now, rand, timer: 'normal', filter: true, active, rehearse, phones });
   const s = L.setup(people, ctx()) as any;
   const pub = () => L.publicState(s, ctx()) as any;
   const tap = (data: object) => hostInput(L, s, { step: stepOf(pub()), ...data }, ctx());

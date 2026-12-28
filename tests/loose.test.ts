@@ -77,11 +77,11 @@ describe('a turn', () => {
     t.next('letter');
     expect(t.s.control).toBe(2);
   });
-  it('only whoever is up can play', () => {
+  it('only the team that’s up can play, on any of its phones', () => {
     const t = table();
     expect(t.send(t.s.teams[1][0], { t: 'spin' })).toBe(false);
-    expect(t.send(t.s.teams[0].find((k: string) => k !== t.up()), { t: 'spin' })).toBe(false);
-    expect(t.send(t.up(), { t: 'spin' })).toBe(true);
+    expect(t.send(t.s.teams[0].find((k: string) => k !== t.up()), { t: 'spin' })).toBe(true);
+    expect(t.s.vane.spins).toBe(1);
   });
   it('a gust empties the pot but not the bank; a tangle leaves both', () => {
     const t = table();

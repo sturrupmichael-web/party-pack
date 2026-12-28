@@ -5,7 +5,6 @@ import { addPeople, changeTheme, introDue, newNight, places } from '../src/core/
 import { standIn } from '../src/core/share';
 import { asTheme, setTheme } from '../src/core/theme';
 import { hallsLogic } from '../src/games/halls/logic';
-import { hallsViews } from '../src/games/halls/views';
 import { drawerOf, posterLogic } from '../src/games/poster/logic';
 import { posterViews } from '../src/games/poster/views';
 import { crownScreen } from '../src/ui/crown';
@@ -73,7 +72,7 @@ describe('no phone when it’s your turn', () => {
     expect(standIn(team, 'b', ctx({ c: 'c' }, false))).toBe('c');
   });
 
-  it('Jeopardy: the captain’s phone picks the clue and bets the Daily Double', () => {
+  it('Jeopardy: any phone on the team picks the clue and bets the Daily Double', () => {
     const c = ctx({ a: 'a', d: 'd' });
     const s = hallsLogic.setup(seats, c);
     hallsLogic.skip(s, c);
@@ -81,16 +80,12 @@ describe('no phone when it’s your turn', () => {
     s.control = 0;
     s.picker = 'b';
     s.daily = [[1, 2]];
-    const pub = () => hallsLogic.publicState(s, c) as any;
-    expect(hallsViews.lend!({ pub: pub(), mine: ['a'] })).toEqual({ to: 'b', from: 'a', secret: false });
-    expect(hallsViews.lend!({ pub: pub(), mine: ['d'] })).toBeNull();
     const send = (key: string, data: object) => hallsLogic.onInput(s, { key, role: 'player' }, { step: s.step, ...data }, c);
     expect(send('d', { t: 'pick', c: 1, r: 2 })).toBe(false);
-    expect(send('c', { t: 'pick', c: 1, r: 2 })).toBe(false);
     expect(send('a', { t: 'pick', c: 1, r: 2 })).toBe(true);
     expect(s.phase).toBe('daily');
-    expect(hallsViews.lend!({ pub: pub(), mine: ['a'] })).toEqual({ to: 'b', from: 'a', secret: false });
-    expect(send('a', { t: 'daily', n: 0.5 })).toBe(true);
+    expect(send('d', { t: 'daily', n: 0.5 })).toBe(false);
+    expect(send('c', { t: 'daily', n: 0.5 })).toBe(true);
   });
 
   it('Pictionary: the captain’s phone is passed over, behind a cover, to see the topics', () => {

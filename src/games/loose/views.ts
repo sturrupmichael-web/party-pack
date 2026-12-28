@@ -1,7 +1,7 @@
 import type { GameViews, HostViewCtx, Pad, PadButton, PhoneViewCtx } from '../../core/game';
 import type { Player } from '../../core/room';
 import { avatar } from '../../ui/avatars';
-import { listNames, lookAtTv, plural } from '../../ui/common';
+import { listNames, lookAtTv, plural, teamsTip } from '../../ui/common';
 import { esc } from '../../ui/dom';
 import type { Slide } from '../../ui/slides';
 import { themed } from '../../core/theme';
@@ -275,7 +275,7 @@ const pad: GameViews['pad'] = ({ pub: p, priv: h, players: P }): Pad => {
       const counts = Array.from({ length: p.teamLimit - 1 }, (_, i) => i + 2).filter((n) => n !== p.teams.length);
       return {
         title: 'Announce the teams',
-        tip: p.crews ? 'The teams the captains drafted.' : p.fixed ? 'One phone per team.' : 'To choose who plays together, use 👥 to move people.',
+        tip: teamsTip(p.crews ? 'The teams the captains drafted.' : p.fixed ? 'One phone per team.' : 'To choose who plays together, use 👥 to move people.', (h.noPhone as number[]).map((t) => nameT(p, t))),
         groups: p.fixed
           ? []
           : [
@@ -300,7 +300,7 @@ const pad: GameViews['pad'] = ({ pub: p, priv: h, players: P }): Pad => {
       return {
         title: `${nameT(p, p.control)} are up, ${p.prizes[p.control]} for solving`,
         secret,
-        tip: `${up} can do this on ${p.standIn ? `${who(P, p.standIn)?.name}'s` : 'their'} phone, or call it out and you tap it here.`,
+        tip: `${up} can do this on any phone on the team, or call it out and you tap it here.`,
         groups: [
           {
             cols: 2,
@@ -375,6 +375,8 @@ const phone: GameViews['phone'] = {
         }),
       );
     const mates = (p.teams[t] as string[]).filter((k) => k !== c.me.key);
+    /** Our turn. Whoever is up may have no phone, so every phone on the team can play it. */
+    const ours = p.control === t;
     const mine = p.picker === c.me.key;
     switch (p.phase) {
       case 'teams':
@@ -387,8 +389,8 @@ const phone: GameViews['phone'] = {
         // Stays live after a tap: if the message got lost, tapping again just works.
         return on('.bh-buzzer', () => ({ t: 'buzz' }), 'pointerdown');
       case 'turn':
-        if (mine) {
-          el.innerHTML = `<div class="screen ll-turn"><p class="kicker center-t">Your turn · ${p.pot[t] ? `${p.pot[t]} in the pot` : 'keep going until you miss'}</p>${mini(p)}
+        if (ours) {
+          el.innerHTML = `<div class="screen ll-turn"><p class="kicker center-t">${mine ? 'Your turn' : `${nameOf(P, p.picker)} is up`} · ${p.pot[t] ? `${p.pot[t]} in the pot` : 'keep going until you miss'}</p>${mini(p)}
             <button class="btn primary huge" data-spin ${p.noConsonants ? 'disabled' : ''}>🌀 ${p.noConsonants ? 'Only vowels left' : 'Spin'}</button><p class="center-t">or buy a vowel${p.vowelPrice ? ` for <b>${p.vowelPrice}</b>` : ', free with an empty pot'}</p>${keys(VOWELS, p, 'vowel')}
             <button class="btn huge" data-solve>💡 Solve it for ${p.prizes[t]}</button></div>`;
           on('[data-spin]', () => ({ t: 'spin' }));
@@ -397,9 +399,9 @@ const phone: GameViews['phone'] = {
         }
         break;
       case 'letter':
-        if (mine) {
+        if (ours) {
           const petal = PETALS[p.vane.at];
-          el.innerHTML = `<div class="screen ll-turn"><div class="ll-after"><p class="kicker center-t">${petalSays(petal, p.times)}</p>${mini(p)}<h1 class="big center-t">Call a consonant</h1>${keys(CONSONANTS, p, 'letter')}</div><div class="ll-wait"><h1 class="big">Round it goes…</h1></div></div>`;
+          el.innerHTML = `<div class="screen ll-turn"><div class="ll-after"><p class="kicker center-t">${petalSays(petal, p.times)}</p>${mini(p)}<h1 class="big center-t">${mine ? 'Call' : `${nameOf(P, p.picker)} calls`} a consonant</h1>${keys(CONSONANTS, p, 'letter')}</div><div class="ll-wait"><h1 class="big">Round it goes…</h1></div></div>`;
           return on('[data-letter]', (b) => ({ t: 'letter', l: b.dataset.letter }));
         }
         break;
@@ -418,8 +420,7 @@ const phone: GameViews['phone'] = {
         return void (el.innerHTML = `<div class="screen center ${won ? 'good-bg' : ''}"><div class="result-face">${won ? '🏆' : themed({ normal: '👏', christmas: '🎄', newyear: '🎉' })}</div><h1 class="big">${tied ? "It's a tie!" : won ? 'You win!' : 'Good game'}</h1><p>${html(p, t)} finished with ${p.scores[t]}.</p></div>`);
       }
     }
-    // Somebody else is up, in the turn or letter phase.
-    if (p.control === t) return void (el.innerHTML = lookAtTv(`Help ${who(P, p.picker)?.name ?? 'your partner'}!`, 'You’re up next time.'));
+    // Another team is up, in the turn or letter phase.
     if (p.jumped[t]) return void (el.innerHTML = lookAtTv(`${nameT(p, p.control)} are up`, 'You’ve used your jump on this phrase.'));
     el.innerHTML = `<div class="screen bh-buzz"><p class="kicker">${html(p, p.control)} are up</p>${mini(p)}<button class="bh-buzzer ll-jump">Jump in!</button><p class="center-t">Only if you know it. Once a phrase, and a miss costs ${JUMP_MISS}.</p></div>`;
     on('.bh-buzzer', () => ({ t: 'buzz' }));
@@ -429,7 +430,7 @@ const phone: GameViews['phone'] = {
 const share: GameViews['share'] = ({ pub: p, priv, mine, players: P, send }) => {
   const seated = mine.filter((k) => priv(k)?.team != null);
   const teams = [...new Set(seated.map((k) => priv(k).team as number))].sort();
-  if ((p.phase === 'turn' || p.phase === 'letter') && seated.includes(p.picker)) return { do: 'each', keys: [p.picker] };
+  if ((p.phase === 'turn' || p.phase === 'letter') && teams.includes(p.control)) return seated.includes(p.picker) ? { do: 'each', keys: [p.picker] } : { do: 'as', key: seated.find((k) => priv(k).team === p.control)! };
   if (p.phase === 'answer' && seated.includes(p.solver.key)) return { do: 'as', key: p.solver.key };
   // Whoever on this phone may buzz: tap a name.
   const able = seated.filter((k) => p.canBuzz.includes(priv(k).team));
@@ -452,7 +453,4 @@ const share: GameViews['share'] = ({ pub: p, priv, mine, players: P, send }) => 
   return p.phase === 'teams' ? { do: 'tv', title: 'Find your team', sub: 'The teams are on the TV.' } : { do: 'tv' };
 };
 
-/** A teammate's turn at the wheel. Nothing secret about it. */
-const lend: GameViews['lend'] = ({ pub: p, mine }) => ((p.phase === 'turn' || p.phase === 'letter') && mine.includes(p.standIn) && !mine.includes(p.picker) ? { to: p.picker, from: p.standIn, secret: false } : null);
-
-export const looseViews: GameViews = { host, pad, phone, share, lend };
+export const looseViews: GameViews = { host, pad, phone, share };

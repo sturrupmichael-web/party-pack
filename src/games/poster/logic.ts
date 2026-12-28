@@ -138,8 +138,8 @@ function scores(s: PosterState): number[] {
 }
 
 /** Teams that follow the phones people joined on, as far as they can. Or none, when it's everyone for themselves. */
-function deal(s: PosterState, rand: () => number): void {
-  s.teams = byTeams(s) ? dealCrews(s.here.map((i) => s.seats[i]), rand).map((t) => t.map((k) => s.seats.findIndex((p) => p.key === k))) : null;
+function deal(s: PosterState, { rand, phones }: GameCtx): void {
+  s.teams = byTeams(s) ? dealCrews(s.here.map((i) => s.seats[i]), rand, phones).map((t) => t.map((k) => s.seats.findIndex((p) => p.key === k))) : null;
   s.next = queues(s).map(() => 0);
 }
 
@@ -306,7 +306,7 @@ export const posterLogic: GameLogic<PosterState> = {
     if (drafted) {
       s.teams = drafted.teams.map((t) => t.map((k) => players.findIndex((p) => p.key === k)));
       s.next = s.teams.map(() => 0);
-    } else deal(s, ctx.rand);
+    } else deal(s, ctx);
     return s;
   },
 
@@ -351,8 +351,8 @@ export const posterLogic: GameLogic<PosterState> = {
       } else if (what === 'skip' && s.phase === 'pick') nextTurn(s, ctx);
       else if (what === 'mode' && s.phase === 'teams' && canChoose(s)) {
         s.wantTeams = !byTeams(s);
-        deal(s, ctx.rand);
-      } else if (what === 'shuffle' && s.phase === 'teams' && s.teams && !s.crews) deal(s, ctx.rand);
+        deal(s, ctx);
+      } else if (what === 'shuffle' && s.phase === 'teams' && s.teams && !s.crews) deal(s, ctx);
       else return false;
       return true;
     },

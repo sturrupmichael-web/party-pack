@@ -20,7 +20,7 @@ import { type Ledger, credit, movePlayer, newLedger, roundDone, share as shareOu
 import { MAX_PLAYERS } from '../../core/room';
 import { shuffle } from '../../core/rng';
 import { draftedTeams } from '../../core/draft';
-import { byPhone, dealTeams, phonesAreTeams, standIn } from '../../core/share';
+import { buzzer, byPhone, dealTeams, phonesAreTeams, withoutPhone } from '../../core/share';
 import { type Theme, theme, themed } from '../../core/theme';
 import { loadSeen, saveSeen } from '../oddone/seen';
 import christmas from './christmas.json';
@@ -373,12 +373,12 @@ function advance(s: LooseState, ctx: GameCtx): void {
 function deal(s: LooseState, count: number, ctx: GameCtx): boolean {
   // The captains' draft or one phone per team has settled it.
   if (s.phase !== 'teams' || fixed(s) || !Number.isInteger(count) || count < 2 || count > teamLimit(s.seats.length)) return false;
-  s.teams = dealTeams(s.seats, count, ctx.rand);
+  s.teams = dealTeams(s.seats, count, ctx.rand, ctx.phones);
   return true;
 }
 
-/** Whoever may act for the team whose turn it is: the player who's up, or the phone they've been passed. */
-const mayPick = (s: LooseState, key: string, ctx: GameCtx): boolean => !!s.picker && (key === s.picker || key === standIn(s.teams[s.control], s.picker, ctx));
+/** One player is up, but they may not have a phone, so any phone on their team can do it for them. */
+const mayPick = (s: LooseState, team: number): boolean => !!s.picker && team === s.control;
 
 export const looseLogic: GameLogic<LooseState> = {
   id: 'loose',
@@ -396,7 +396,7 @@ export const looseLogic: GameLogic<LooseState> = {
       seats: players,
       startedAt: ctx.now,
       crews: drafted?.names ?? null,
-      teams: drafted?.teams ?? dealTeams(players, phonesAreTeams(players, MAX_TEAMS) ? byPhone(players).length : teamLimit(players.length), ctx.rand),
+      teams: drafted?.teams ?? dealTeams(players, phonesAreTeams(players, MAX_TEAMS) ? byPhone(players).length : teamLimit(players.length), ctx.rand, ctx.phones),
       scores: [],
       phase: 'teams',
       step: 0,
@@ -427,8 +427,8 @@ export const looseLogic: GameLogic<LooseState> = {
     const d = (data ?? {}) as { t?: string; step?: number; l?: unknown };
     const team = teamOf(s, who.key);
     if (team < 0 || who.role !== 'player' || d.step !== s.step) return false;
-    if (d.t === 'buzz') return trySolve(s, team, who.key, true, ctx);
-    if (!mayPick(s, who.key, ctx)) return false;
+    if (d.t === 'buzz') return trySolve(s, team, buzzer(s.teams[team], who.key, ctx), true, ctx);
+    if (!mayPick(s, team)) return false;
     if (d.t === 'spin') return spin(s, ctx);
     if (d.t === 'letter') return callLetter(s, String(d.l), ctx);
     if (d.t === 'vowel') return buyVowel(s, String(d.l), ctx);
@@ -564,8 +564,6 @@ export const looseLogic: GameLogic<LooseState> = {
       control: s.control,
       pot: s.pot,
       picker: s.picker,
-      /** The teammate whose phone the picker can use. */
-      standIn: standIn(s.teams[s.control] ?? [], s.picker, ctx),
       vowelPrice: vowelPrice(s) || 0,
       canBuzz: canBuzz(s),
       jumped: s.jumped,
@@ -576,8 +574,8 @@ export const looseLogic: GameLogic<LooseState> = {
     };
   },
 
-  privateState(s, who) {
-    if (who.role === 'host') return { answer: ['teams', 'rules', 'over', 'done'].includes(s.phase) ? null : puzzle(s).text, undo: s.undo?.label ?? null };
+  privateState(s, who, ctx) {
+    if (who.role === 'host') return { answer: ['teams', 'rules', 'over', 'done'].includes(s.phase) ? null : puzzle(s).text, noPhone: withoutPhone(s.teams, ctx), undo: s.undo?.label ?? null };
     const team = teamOf(s, who.key);
     return { team: team < 0 ? null : team };
   },

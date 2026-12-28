@@ -17,7 +17,7 @@ import { inputDeadline } from '../../core/game';
 import { type Undo, remember, takeBack } from '../../core/hosted';
 import { MAX_PLAYERS } from '../../core/room';
 import { shuffle } from '../../core/rng';
-import { dealTeams, phonesAreTeams } from '../../core/share';
+import { dealTeams, phonesAreTeams, withoutPhone } from '../../core/share';
 import { store } from '../../ui/dom';
 import content from './content.json';
 
@@ -292,7 +292,7 @@ export const majorityLogic: GameLogic<MajorityState> = {
   hosted: true,
 
   setup(players, ctx) {
-    const teams = dealTeams(players, 2, ctx.rand) as [string[], string[]];
+    const teams = dealTeams(players, 2, ctx.rand, ctx.phones) as [string[], string[]];
     return {
       seats: players,
       teams,
@@ -321,7 +321,9 @@ export const majorityLogic: GameLogic<MajorityState> = {
 
   onInput(s, who: Who, data, ctx) {
     const d = (data ?? {}) as { t?: string; step?: number };
-    return who.role === 'player' && d.step === s.step && d.t === 'buzz' && buzz(s, who.key, ctx);
+    const team = teamOf(s, who.key);
+    // The racer may not have a phone, so any phone on their team buzzes for them.
+    return who.role === 'player' && team !== null && d.step === s.step && d.t === 'buzz' && buzz(s, s.racers[team], ctx);
   },
 
   // Only the host moves the game on.
@@ -350,7 +352,7 @@ export const majorityLogic: GameLogic<MajorityState> = {
       if (what === 'buzz') return buzz(s, a, ctx);
       if (what === 'undo') return takeBack(s);
       if (what !== 'shuffle' || s.phase !== 'teams' || phonesAreTeams(s.seats, 2)) return false;
-      s.teams = dealTeams(s.seats, 2, ctx.rand) as [string[], string[]];
+      s.teams = dealTeams(s.seats, 2, ctx.rand, ctx.phones) as [string[], string[]];
       return true;
     },
   },
@@ -383,6 +385,7 @@ export const majorityLogic: GameLogic<MajorityState> = {
       bank: s.bank,
       control: s.control,
       up: s.up,
+      racers: s.racers,
       races: s.races,
       tries: s.tries,
       coinFlip: s.coinFlip,
@@ -391,13 +394,17 @@ export const majorityLogic: GameLogic<MajorityState> = {
     };
   },
 
-  privateState(s, who) {
-    if (who.role !== 'host') return { team: teamOf(s, who.key), up: s.up.includes(who.key) };
+  privateState(s, who, ctx) {
+    if (who.role !== 'host') {
+      const team = teamOf(s, who.key);
+      return { team, up: s.phase === 'race' ? team !== null : s.up.includes(who.key) };
+    }
     const inRound = !['teams', 'rules', 'over', 'done'].includes(s.phase);
     return {
       answers: inRound ? question(s).answers.map((a, i) => ({ text: a.text, also: a.also, value: valueOf(s, i), shown: s.shown[i] })) : [],
       judging: answering(s),
       fixed: phonesAreTeams(s.seats, 2),
+      noPhone: withoutPhone(s.teams, ctx),
       undo: s.undo?.label ?? null,
     };
   },
