@@ -51,8 +51,7 @@ function looseMove(h: ReturnType<typeof hostTable>, pub: any, live: PadButton[],
     return act(any(good.length && h.rand() < 0.7 ? good : letters)), 12_000 + h.rand() * 6000;
   }
   if (h.rand() < (hidden < 0.2 ? 0.9 : hidden < 0.45 ? 0.35 : 0)) return act('solve'), 6000;
-  if (!pub.goes) return phoneless ? h.act('pass') : h.send(pub.picker, { t: 'pass' }), 5000;
-  if (one(/^spin/).length && h.rand() < 0.75) return act('spin'), 6000;
+  if (one(/^spin/).length && h.rand() < 0.75) return act('spin'), 7000;
   return act(any(one(/^vowel/).length ? one(/^vowel/) : ['solve'])), 8000;
 }
 

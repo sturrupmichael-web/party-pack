@@ -482,9 +482,9 @@ h2 { margin: .2em 0; }
 .ll-keys button:active { background: var(--gold); color: var(--bg); }
 .ll-keys button:disabled { background: none; box-shadow: none; color: var(--line); }
 .bh-buzzer.ll-jump { width: min(64vw, 38vh); font-size: 2.2em; }
-/* Nothing to tap until the arrow on the TV has stopped. */
-.ll-after { display: flex; flex-direction: column; gap: 14px; animation: ll-after .2s 3s backwards; }
+/* Nothing to tap until the wheel on the TV has stopped. */
+.ll-after { display: flex; flex-direction: column; gap: 14px; animation: ll-after .2s 4s backwards; }
 @keyframes ll-after { from { opacity: 0; visibility: hidden; } }
-.ll-wait { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; visibility: hidden; animation: ll-wait 3s; }
+.ll-wait { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; visibility: hidden; animation: ll-wait 4s; }
 @keyframes ll-wait { from, to { visibility: visible; } }
 @media (max-height: 640px) { .ll-keys button { height: 46px; } .ll-turn { gap: 8px; } }

@@ -2,9 +2,10 @@
  * Loose Letters: the wind has blown the letters off a washing line, and teams put a phrase back
  * together. Run by a host. Eight people play as four pairs.
  *
- * On its turn a team gets two goes. A go is a spin of the weathervane and a consonant, which scores
- * what the vane landed on for every one that turns up, or a vowel for a flat price. They can solve
- * whenever it's their turn. Partners take turns at the vane.
+ * The wheel is a big parasol the wind spins. On its turn a team spins and calls a consonant, which adds
+ * what the wheel landed on to its pot for every one that turns up, or buys a vowel out of the pot. It
+ * keeps going until it misses. Whoever solves the phrase banks their pot; the other pots blow away.
+ * Partners take turns at the wheel.
  *
  * Two things keep everyone else playing. Any other team can jump in and solve, once a puzzle, for a
  * penalty if they're wrong. And every third puzzle is a Flurry: letters blow back one at a time and
@@ -37,20 +38,19 @@ export const CONTENT: Record<Theme, Puzzle[]> = { normal: read(normal), christma
 const TEAM_NAMES = { normal: ['Pegs', 'Socks', 'Kites', 'Capes'], christmas: ['Mittens', 'Scarves', 'Snow Boots', 'Beanies'], newyear: ['Bow Ties', 'Sequins', 'Top Hats', 'Cufflinks'] };
 export const teamNames = (): string[] => themed(TEAM_NAMES);
 
-/** Where the weathervane can stop, clockwise. A number is points for each letter found. */
-export type Petal = number | 'magpie' | 'tangle' | 'gust';
-export const PETALS: Petal[] = [100, 250, 150, 'magpie', 200, 100, 'tangle', 300, 150, 500, 'gust', 200];
-/** The magpie scores this for each letter, and takes the same from whoever is winning. */
-export const MAGPIE = 200;
+/** Where the wheel can stop, clockwise. A number is points for each letter found. */
+export type Petal = number | 'magpie' | 'tangle' | 'gust' | 'tailwind' | 'double';
+export const PETALS: Petal[] = [250, 400, 150, 'magpie', 650, 300, 200, 'gust', 450, 350, 'tailwind', 150, 1000, 'tangle', 250, 550, 300, 'double', 200, 750, 'gust', 350, 2000, 'tangle'];
+/** What a letter is worth on the spaces without a number. The magpie also takes it from the biggest other pot. */
+export const SPECIAL = 300;
 export const VOWELS = [...'AEIOU'];
 export const CONSONANTS = [...'BCDFGHJKLMNPQRSTVWXYZ'];
-export const VOWEL_COST = 100;
-export const SOLVE = 600;
-export const JUMP_MISS = 250;
-/** Letters a team can go for in one turn. */
-export const GOES = 2;
+export const VOWEL_COST = 200;
+/** The least a solve is worth, however small the pot. */
+export const SOLVE = 1000;
+export const JUMP_MISS = 500;
 /** A Flurry is worth this before any letters are up, less for every letter after, down to the least. */
-export const FLURRY = { from: 800, less: 50, least: 200 };
+export const FLURRY = { from: 1500, less: 100, least: 500 };
 /** The first puzzle, and every third one after it. */
 const FLURRY_EVERY = 3;
 /** The first puzzle to start after this is the last. */
@@ -69,9 +69,9 @@ export interface News {
   team: number;
   letter?: string;
   count?: number;
-  /** What it did to that team's score. */
+  /** What it did to that team's pot, or to its score for a jump that missed. */
   points: number;
-  /** The team the magpie took points from. */
+  /** The team whose pot the magpie raided. */
   from?: number;
 }
 
@@ -101,12 +101,13 @@ export interface LooseState {
   shown: number[];
   /** Whose turn it is, and who starts the next puzzle. */
   control: number;
-  goes: number;
   /** Position in each team's rotation of whoever is up next. */
   next: number[];
   picker: string | null;
-  /** What each team has made from letters in this puzzle: what a gust takes. */
+  /** What each team stands to bank if it solves this one. */
   pot: number[];
+  /** Who put what in the pots, so they get the credit. */
+  made: Record<string, number>;
   /** Teams that have used up their jump, or their go at a Flurry. */
   jumped: boolean[];
   vane: { spins: number; at: number };
@@ -130,7 +131,7 @@ const left = (s: LooseState): number[] => chars(s).flatMap((c, i) => (isLetter(c
 const times = (s: LooseState) => (s.last ? 2 : 1);
 export const flurryWorth = (s: LooseState) => Math.max(FLURRY.least, FLURRY.from - FLURRY.less * s.shown.length);
 const consonantsLeft = (s: LooseState) => left(s).some((i) => !VOWELS.includes(chars(s)[i]));
-const vowelPrice = (s: LooseState) => Math.min(VOWEL_COST, s.scores[s.control]);
+const vowelPrice = (s: LooseState) => Math.min(VOWEL_COST, s.pot[s.control] ?? 0);
 
 /** Unseen puzzles first, then the ones this TV asked longest ago. No two in a row from one category. */
 function dealDeck(rand: () => number): number[] {
@@ -171,9 +172,20 @@ function change(s: LooseState, team: number, by: number, key: string | null = nu
   return made;
 }
 
+/** Pots never go below zero. Returns what really changed. */
+function fill(s: LooseState, team: number, by: number, key: string | null = null): number {
+  const before = s.pot[team];
+  s.pot[team] = Math.max(0, before + by);
+  const made = s.pot[team] - before;
+  if (key) s.made[key] = (s.made[key] ?? 0) + made;
+  return made;
+}
+
+/** What a team would bank by solving now. */
+const prize = (s: LooseState, team: number) => (s.flurry ? flurryWorth(s) : Math.max(SOLVE * times(s), s.pot[team]));
+
 function toTurn(s: LooseState, team: number, ctx: GameCtx): void {
   s.control = team;
-  s.goes = GOES;
   s.picker = takeNext(s, team, ctx.active);
   enter(s, 'turn', ctx, 30_000);
 }
@@ -184,7 +196,7 @@ function toPuzzle(s: LooseState, round: number, ctx: GameCtx): void {
   s.round = round;
   s.last = ctx.now - s.startedAt >= LAST_AFTER_MS;
   s.flurry = !s.last && round % FLURRY_EVERY === 0;
-  Object.assign(s, { called: [], shown: [], pot: s.teams.map(() => 0), jumped: s.teams.map(() => false), solver: null, news: null, won: null, undo: null, picker: null });
+  Object.assign(s, { called: [], shown: [], pot: s.teams.map(() => 0), made: {}, jumped: s.teams.map(() => false), solver: null, news: null, won: null, undo: null, picker: null });
   s.drift = s.flurry ? shuffle(left(s), ctx.rand) : [];
   const { text } = puzzle(s);
   saveSeen([...loadSeen(SEEN).filter((x) => x !== text), text], SEEN);
@@ -208,22 +220,30 @@ function toReveal(s: LooseState, ctx: GameCtx): void {
 }
 
 function solved(s: LooseState, team: number, key: string | null, ctx: GameCtx): void {
-  const points = s.flurry ? flurryWorth(s) : SOLVE * times(s);
-  change(s, team, points, key);
+  const points = prize(s, team);
+  change(s, team, points);
+  // Each partner is credited with what they put in the pot, and whoever solved it with the rest.
+  let rest = points;
+  for (const k of s.teams[team].filter((x) => x !== key && (s.made[x] ?? 0) > 0)) {
+    const part = Math.min(rest, s.made[k]);
+    credit(s.ledger, k, part);
+    rest -= part;
+  }
+  credit(s.ledger, key, rest);
   s.won = { team, key, points };
   toReveal(s, ctx);
 }
 
 function spin(s: LooseState, ctx: GameCtx): boolean {
-  if (s.phase !== 'turn' || !s.goes || !consonantsLeft(s)) return false;
+  if (s.phase !== 'turn' || !consonantsLeft(s)) return false;
   const at = Math.floor(ctx.rand() * PETALS.length);
   s.vane = { spins: s.vane.spins + 1, at };
   s.undo = null;
   s.news = null;
   const petal = PETALS[at];
   if (petal === 'gust' || petal === 'tangle') {
-    const points = petal === 'gust' ? change(s, s.control, -s.pot[s.control], s.picker) : 0;
-    if (petal === 'gust') s.pot[s.control] = 0;
+    const points = petal === 'gust' ? fill(s, s.control, -s.pot[s.control]) : 0;
+    if (petal === 'gust') for (const k of s.teams[s.control]) delete s.made[k];
     s.news = { what: petal, team: s.control, points };
     enter(s, 'oops', ctx);
   } else enter(s, 'letter', ctx, 25_000);
@@ -239,8 +259,7 @@ function hang(s: LooseState, letter: string): number {
 }
 
 /** After a letter: keep going, pass on, or it's finished. */
-function afterLetter(s: LooseState, found: number, ctx: GameCtx): boolean {
-  s.goes--;
+function afterLetter(s: LooseState, found: boolean, ctx: GameCtx): boolean {
   if (!left(s).length) solved(s, s.control, s.picker, ctx);
   else if (!found) passOn(s, ctx);
   else enter(s, 'turn', ctx, 30_000);
@@ -253,24 +272,27 @@ function callLetter(s: LooseState, letter: string, ctx: GameCtx): boolean {
   const count = hang(s, letter);
   const petal = PETALS[s.vane.at];
   const team = s.control;
-  const points = change(s, team, (petal === 'magpie' ? MAGPIE : (petal as number)) * times(s) * count, s.picker);
-  s.pot[team] += points;
+  let worth = (typeof petal === 'number' ? petal : SPECIAL) * times(s) * count;
+  // Everything already in the pot, over again.
+  if (petal === 'double' && count) worth += s.pot[team];
+  const points = fill(s, team, worth, s.picker);
   s.news = { what: count ? 'hit' : 'miss', team, letter, count, points };
   if (petal === 'magpie' && count) {
-    const from = s.scores.map((_, t) => t).filter((t) => t !== team).reduce((a, b) => (s.scores[b] > s.scores[a] ? b : a));
-    change(s, from, -points);
+    const from = s.scores.map((_, t) => t).filter((t) => t !== team).reduce((a, b) => (s.pot[b] > s.pot[a] ? b : a));
+    fill(s, from, -points);
     s.news.from = from;
   }
-  return afterLetter(s, count, ctx);
+  // A tailwind carries you past a miss.
+  return afterLetter(s, count > 0 || petal === 'tailwind', ctx);
 }
 
 function buyVowel(s: LooseState, letter: string, ctx: GameCtx): boolean {
-  if (s.phase !== 'turn' || !s.goes || !VOWELS.includes(letter) || s.called.includes(letter)) return false;
+  if (s.phase !== 'turn' || !VOWELS.includes(letter) || s.called.includes(letter)) return false;
   remember(s, `the ${letter}`);
-  const points = change(s, s.control, -vowelPrice(s), s.picker);
+  const points = fill(s, s.control, -vowelPrice(s));
   const count = hang(s, letter);
   s.news = { what: count ? 'hit' : 'miss', team: s.control, letter, count, points };
-  return afterLetter(s, count, ctx);
+  return afterLetter(s, count > 0, ctx);
 }
 
 /** Teams that could buzz right now: everyone in a Flurry, and the ones waiting for their turn otherwise. */
@@ -362,7 +384,7 @@ export const looseLogic: GameLogic<LooseState> = {
   id: 'loose',
   title: 'Loose Letters',
   get tagline() {
-    return themed({ normal: '', christmas: 'Christmas phrases. ', newyear: 'New Year’s phrases. ' }) + 'Spin the weathervane, find the letters, solve the phrase.';
+    return themed({ normal: '', christmas: 'Christmas phrases. ', newyear: 'New Year’s phrases. ' }) + 'Spin the wheel, find the letters, solve the phrase.';
   },
   minPlayers: 4,
   maxPlayers: MAX_PLAYERS,
@@ -387,10 +409,10 @@ export const looseLogic: GameLogic<LooseState> = {
       drift: [],
       shown: [],
       control: 0,
-      goes: 0,
       next: [],
       picker: null,
       pot: [],
+      made: {},
       jumped: [],
       vane: { spins: 0, at: 0 },
       solver: null,
@@ -411,7 +433,7 @@ export const looseLogic: GameLogic<LooseState> = {
     if (d.t === 'letter') return callLetter(s, String(d.l), ctx);
     if (d.t === 'vowel') return buyVowel(s, String(d.l), ctx);
     if (d.t === 'solve') return trySolve(s, team, s.picker, false, ctx);
-    if (d.t === 'pass') return s.phase === 'turn' && !s.goes && (passOn(s, ctx), true);
+    if (d.t === 'pass') return s.phase === 'turn' && (passOn(s, ctx), true);
     return false;
   },
 
@@ -522,6 +544,8 @@ export const looseLogic: GameLogic<LooseState> = {
       last: s.last,
       times: times(s),
       worth: s.flurry ? flurryWorth(s) : SOLVE * times(s),
+      /** What each team would bank by solving now. */
+      prizes: playing ? s.teams.map((_, t) => prize(s, t)) : [],
       cat: playing ? cat : null,
       /** The phrase, word by word. A letter nobody has found yet is null, and never sent. */
       words: playing
@@ -538,7 +562,7 @@ export const looseLogic: GameLogic<LooseState> = {
       called: s.called,
       noConsonants: playing && !s.flurry && !consonantsLeft(s),
       control: s.control,
-      goes: s.goes,
+      pot: s.pot,
       picker: s.picker,
       /** The teammate whose phone the picker can use. */
       standIn: standIn(s.teams[s.control] ?? [], s.picker, ctx),

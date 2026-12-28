@@ -5,11 +5,11 @@ import { listNames, lookAtTv, plural } from '../../ui/common';
 import { esc } from '../../ui/dom';
 import type { Slide } from '../../ui/slides';
 import { themed } from '../../core/theme';
-import { CONSONANTS, JUMP_MISS, PETALS, type Petal, ROW, VOWELS, looseLogic, teamNames } from './logic';
+import { CONSONANTS, JUMP_MISS, PETALS, SPECIAL, type Petal, ROW, VOWELS, looseLogic, teamNames } from './logic';
 
 const TEAM_COLORS = ['#ff6b6b', '#3ddc97', '#6cc8ff', '#d59bff'];
-/** How long the weathervane turns. The TV and phones keep quiet about where it stops until then. */
-const SPIN_MS = 3200;
+/** How long the wheel turns. The TV and phones keep quiet about where it stops until then. */
+const SPIN_MS = 4200;
 const banner = (): string => `${themed({ normal: '🧺', christmas: '🧣', newyear: '🎩' })} ${looseLogic.title}`;
 const tc = (t: number) => `--tc:${TEAM_COLORS[t]}`;
 const who = (P: Player[], k: string | null) => P.find((p) => p.key === k);
@@ -21,8 +21,12 @@ const nameT = (pub: any, t: number): string => pub.crews?.[t] ?? teamNames()[t];
 const html = (pub: any, t: number): string => esc(nameT(pub, t));
 const teamTag = (pub: any, t: number) => `<b style="color:${TEAM_COLORS[t]}">${html(pub, t)}</b>`;
 const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
-const petalName = (p: Petal, times: number): string => (typeof p === 'number' ? String(p * times) : { magpie: 'Magpie', tangle: 'Tangle', gust: 'Gust' }[p]);
-const goesLeft = (n: number): string => (n ? `${plural(n, 'go', 'goes')} left` : 'Solve it or pass');
+const petalName = (p: Petal, times: number): string => (typeof p === 'number' ? String(p * times) : { magpie: 'Magpie', tangle: 'Tangle', gust: 'Gust', tailwind: 'Tailwind', double: 'Double' }[p]);
+/** What a letter does on the space the wheel stopped at. */
+const petalSays = (p: Petal, times: number): string => {
+  const each = `${(typeof p === 'number' ? p : SPECIAL) * times} a letter`;
+  return { magpie: `Magpie! ${each}, out of the biggest other pot`, tailwind: `Tailwind! ${each}, and a miss won’t end your turn`, double: `Double! ${each}, and your pot doubles`, tangle: '', gust: '' }[p as string] ?? each;
+};
 
 /** Set innerHTML only when it differs, so animations don't restart and taps aren't eaten. */
 function put(el: Element | null, content: string): boolean {
@@ -44,7 +48,7 @@ function teamBar(P: Player[], pub: any): string {
     .map((team, t) => {
       const on = pub.solver ? pub.solver.team === t : pub.phase === 'reveal' ? pub.won?.team === t : !pub.flurry && pub.control === t;
       const tag = pub.phase === 'reveal' ? '' : pub.jumped[t] ? (pub.flurry ? 'Had their go' : 'No jump left') : '';
-      return `<div class="bh-chip ${on ? 'on' : ''} ${pub.flurry && pub.jumped[t] ? 'out' : ''}" style="${tc(t)}"><div><b>${html(pub, t)}</b><span>${team.map((k) => face(P, k, team.length > 4 ? 32 : 44)).join('')}${tag ? `<em class="ll-tag">${tag}</em>` : ''}</span></div><strong>${pub.scores[t]}</strong></div>`;
+      return `<div class="bh-chip ${on ? 'on' : ''} ${pub.flurry && pub.jumped[t] ? 'out' : ''}" style="${tc(t)}"><div><b>${html(pub, t)}</b><span>${team.map((k) => face(P, k, team.length > 4 ? 32 : 44)).join('')}${tag ? `<em class="ll-tag">${tag}</em>` : ''}</span></div><strong>${pub.scores[t]}${pub.pot[t] && pub.phase !== 'reveal' ? `<small class="ll-pot">+${pub.pot[t]}</small>` : ''}</strong></div>`;
     })
     .join('');
 }
@@ -86,18 +90,22 @@ function pegUp(box: HTMLElement, words: Array<Array<string | null>>): void {
     });
 }
 
-/** The weathervane: an arrow with a bird on it, in a ring of places it can stop. */
-function vaneHtml(times: number): string {
+/** The wheel: a parasol seen from above, with a scalloped edge and a peg at the top to stop against. */
+function wheelHtml(times: number): string {
+  const step = 360 / PETALS.length;
+  const at = (deg: number, r: number) => `${(r * Math.sin((deg * Math.PI) / 180)).toFixed(2)} ${(-r * Math.cos((deg * Math.PI) / 180)).toFixed(2)}`;
+  const icons: Record<string, string> = { magpie: '🐦‍⬛', tangle: '🪢', gust: '💨', tailwind: '🪁', double: '🧦' };
   const petals = PETALS.map((p, i) => {
-    const a = (i / PETALS.length) * 2 * Math.PI;
-    const kind = typeof p === 'number' ? (p >= 300 ? 'rich' : '') : p;
-    const icon = typeof p === 'number' ? '' : { magpie: '🐦‍⬛', tangle: '🪢', gust: '💨' }[p];
-    return `<div class="ll-petal ${kind}" data-i="${i}" style="left:${50 + 40 * Math.sin(a)}%;top:${50 - 40 * Math.cos(a)}%">${icon ? `<i>${icon}</i>` : ''}<span>${petalName(p, times)}</span></div>`;
+    const number = typeof p === 'number';
+    const text = number ? `<text y="-77" class="${p * times >= 1000 ? 'long' : ''}">${p * times}</text>` : `<text y="-80" class="icon">${icons[p]}</text><text y="-69" class="word">${petalName(p, times)}</text>`;
+    const kind = number ? (p >= 1000 ? 'rich' : `c${i % 4}`) : p;
+    return `<g class="ll-petal ${kind}" data-i="${i}" transform="rotate(${i * step})"><path d="M0 0L${at(-step / 2, 92)}Q${at(0, 105)} ${at(step / 2, 92)}Z"/>${text}</g>`;
   }).join('');
-  return `<div class="ll-ring">${petals}<svg class="ll-arrow" viewBox="-100 -100 200 200"><path d="M-5 88V-50H5V88Z"/><path class="tip" d="M0-100L26-50H-26Z"/><circle r="15"/><path class="bird" d="M-30 6q14-24 34-16 8-14 20-5l10 5-10 4q-2 20-24 22-12 1-18-6l-18 6z"/></svg></div>`;
+  return `<div class="ll-wheel"><svg viewBox="-100 -100 200 200">${petals}<circle class="hub" r="17"/><circle class="knob" r="6"/></svg><i class="ll-stop"></i></div>`;
 }
 
-const petalAngle = (vane: { spins: number; at: number }) => vane.spins * 1440 + (vane.at / PETALS.length) * 360;
+/** The wheel turns clockwise until its space is under the peg. */
+const wheelAngle = (vane: { spins: number; at: number }) => vane.spins * 1800 - (vane.at / PETALS.length) * 360;
 
 function lettersHtml(pub: any): string {
   return [...VOWELS, '', ...CONSONANTS].map((l) => (l ? `<span class="${pub.called.includes(l) ? 'gone' : ''}">${l}</span>` : '<i></i>')).join('');
@@ -114,9 +122,9 @@ function newsHtml(pub: any): string {
     case 'miss':
       return `No ${n.letter}. Bad luck, ${teamTag(pub, n.team)}.${change}`;
     case 'gust':
-      return `💨 Gust! ${n.points ? `${teamTag(pub, n.team)} lose their letter points from this phrase` : `${teamTag(pub, n.team)} had nothing to lose, but their turn’s over`}.${change}`;
+      return `💨 Gust! ${n.points ? `There goes ${teamTag(pub, n.team)}’ pot` : `${teamTag(pub, n.team)} had nothing to lose, but their turn’s over`}.${change}`;
     case 'tangle':
-      return `🪢 Tangle! ${teamTag(pub, n.team)} lose the rest of their turn.`;
+      return `🪢 Tangle! ${teamTag(pub, n.team)} keep their pot, but their turn’s over.`;
     default:
       return `Not quite, ${teamTag(pub, n.team)}.${change}`;
   }
@@ -128,9 +136,9 @@ function statusHtml(P: Player[], pub: any): string {
     case 'flurry':
       return `<h2 class="bh-open">Know it? Buzz!</h2><p>${newsHtml(pub) || 'Letters blow back one at a time. Every one makes it worth less.'}</p>`;
     case 'turn':
-      return `<h2 class="bh-buzzed" style="${tc(pub.control)}">${up}, ${pub.goes ? 'spin, or buy a vowel' : 'solve it or pass'}</h2><p>${newsHtml(pub) || `${teamTag(pub, pub.control)}, ${goesLeft(pub.goes)}. Everyone else can jump in.`}</p>`;
+      return `<h2 class="bh-buzzed" style="${tc(pub.control)}">${up}, ${pub.noConsonants ? 'buy a vowel or solve it' : 'spin, or buy a vowel'}</h2><p>${newsHtml(pub) || `${teamTag(pub, pub.control)} keep going until they miss. Everyone else can jump in.`}</p>`;
     case 'letter':
-      return `<h2 class="bh-buzzed" style="${tc(pub.control)}">${up}, call a consonant</h2><p>${PETALS[pub.vane.at] === 'magpie' ? 'Magpie! Whatever it scores comes off the leaders.' : `${petalName(PETALS[pub.vane.at], pub.times)} for every one there is.`}</p>`;
+      return `<h2 class="bh-buzzed" style="${tc(pub.control)}">${up}, call a consonant</h2><p>${petalSays(PETALS[pub.vane.at], pub.times)}.</p>`;
     case 'oops':
       return `<h2 class="ll-oops">${newsHtml(pub)}</h2>`;
     case 'answer': {
@@ -168,7 +176,7 @@ function sounds(c: HostViewCtx): void {
   else if (p.phase === 'flurry') c.sfx.lock();
 }
 
-/** The turning weathervane: which spin the screen has shown, and what to draw once it stops. */
+/** The turning wheel: which spin the screen has shown, and what to draw once it stops. */
 let turning: { spins: number; until: number; latest: HostViewCtx } | null = null;
 
 const host: GameViews['host'] = {
@@ -184,10 +192,10 @@ const host: GameViews['host'] = {
         <h1 class="title-l">${banner()}</h1>
         <ol class="rules">
           <li>The wind took the letters. Put the phrase back together.</li>
-          <li>Each turn is <b>two goes</b>: spin and call a consonant, or buy a vowel.</li>
-          <li>Find some and you score for each one. <b>Solve it</b> for ${p.worth} more.</li>
+          <li><b>Spin</b> and call a consonant, or buy a vowel. Keep going until you miss.</li>
+          <li>Letters fill your pot. <b>Solve it</b> to bank it, and the other pots are gone.</li>
           <li>Not your turn? <b>Jump in</b> once a phrase. Miss, and it costs ${JUMP_MISS}.</li>
-          <li>A <b>gust</b> takes your letter points. A <b>tangle</b> ends your turn.</li>
+          <li>A <b>gust</b> empties your pot. A <b>tangle</b> only ends your turn.</li>
           <li>In a <b>Flurry</b>, letters blow back by themselves and anyone can buzz.</li>
         </ol></div>`;
     } else if (p.phase === 'over' || p.phase === 'done') {
@@ -197,10 +205,10 @@ const host: GameViews['host'] = {
         <div class="bh-teams">${order.map((t) => `<div class="bh-final"><strong style="color:${TEAM_COLORS[t]}">${p.scores[t]}</strong>${teamCard(c.players, p, t)}</div>`).join('')}</div></div>`;
     } else {
       el.innerHTML = `<div class="bh-screen ll-screen"><div class="ll-head"><span class="ll-cat">${esc(p.cat)}</span><span class="ll-worth"></span></div>
-        <div class="ll-main">${p.flurry ? '' : vaneHtml(p.times)}<div class="ll-lines">${lineHtml(p.words)}</div></div>
+        <div class="ll-main">${p.flurry ? '' : wheelHtml(p.times)}<div class="ll-lines">${lineHtml(p.words)}</div></div>
         <div class="bh-status ll-status"></div>${p.flurry ? '' : '<div class="ll-letters"></div>'}<div class="bh-bar"></div></div>`;
-      const arrow = el.querySelector<SVGElement>('.ll-arrow');
-      if (arrow) arrow.style.transform = `rotate(${petalAngle(p.vane)}deg)`;
+      const wheel = el.querySelector<SVGElement>('.ll-wheel svg');
+      if (wheel) wheel.style.transform = `rotate(${wheelAngle(p.vane)}deg)`;
       el.dataset.spins = String(p.vane.spins);
     }
     host.update!(el, c);
@@ -215,11 +223,12 @@ const host: GameViews['host'] = {
       return;
     }
     if (el.dataset.spins !== String(p.vane.spins)) {
-      // A new spin: turn the arrow, and hold everything else until it stops.
+      // A new spin: bring the wheel up big, turn it, and hold everything else until it stops.
       el.dataset.spins = String(p.vane.spins);
-      const arrow = el.querySelector<SVGElement>('.ll-arrow');
-      if (arrow) {
-        arrow.style.transform = `rotate(${petalAngle(p.vane)}deg)`;
+      const wheel = el.querySelector<SVGElement>('.ll-wheel svg');
+      if (wheel) {
+        wheel.style.transform = `rotate(${wheelAngle(p.vane)}deg)`;
+        wheel.parentElement!.classList.add('big');
         el.querySelectorAll('.ll-petal.on').forEach((x) => x.classList.remove('on'));
         put(el.querySelector('.ll-status'), `<h2>Round it goes…</h2>`);
         c.sfx.whoosh();
@@ -240,9 +249,13 @@ const host: GameViews['host'] = {
     }
     sounds(c);
     pegUp(el, p.words);
-    el.querySelectorAll<HTMLElement>('.ll-petal').forEach((x) => x.classList.toggle('on', ['letter', 'oops'].includes(p.phase) && Number(x.dataset.i) === p.vane.at));
+    el.querySelector('.ll-wheel')?.classList.remove('big');
+    el.querySelectorAll<SVGElement>('.ll-petal').forEach((x) => x.classList.toggle('on', ['letter', 'oops'].includes(p.phase) && Number(x.dataset.i) === p.vane.at));
+    // Drawn last, so its outline isn't under the next space.
+    const landed = el.querySelector('.ll-petal.on');
+    if (landed) el.querySelector('.ll-wheel .hub')!.before(landed);
     el.querySelector('.ll-screen')!.classList.toggle('told', p.phase === 'reveal');
-    put(el.querySelector('.ll-worth'), p.phase === 'reveal' ? '' : `${p.last ? 'Double points! ' : ''}Solve it for <b>${p.worth}</b>`);
+    put(el.querySelector('.ll-worth'), p.phase === 'reveal' ? '' : `${p.last ? 'Double points! ' : ''}Solve it for <b>${p.worth}</b>${p.flurry ? '' : ' or your pot'}`);
     put(el.querySelector('.ll-status'), statusHtml(P, p));
     put(el.querySelector('.ll-letters'), lettersHtml(p));
     put(el.querySelector('.bh-bar'), teamBar(P, p));
@@ -285,18 +298,18 @@ const pad: GameViews['pad'] = ({ pub: p, priv: h, players: P }): Pad => {
       };
     case 'turn':
       return {
-        title: `${nameT(p, p.control)}: ${goesLeft(p.goes)}`,
+        title: `${nameT(p, p.control)} are up, ${p.prizes[p.control]} for solving`,
         secret,
         tip: `${up} can do this on ${p.standIn ? `${who(P, p.standIn)?.name}'s` : 'their'} phone, or call it out and you tap it here.`,
         groups: [
           {
             cols: 2,
             buttons: [
-              { id: 'spin', label: '🌀 Spin', sub: p.noConsonants ? 'No consonants left' : undefined, tone: 'on', disabled: !p.goes || p.noConsonants },
+              { id: 'spin', label: '🌀 Spin', sub: p.noConsonants ? 'No consonants left' : undefined, tone: 'on', disabled: p.noConsonants },
               { id: 'solve', label: '💡 Solve' },
             ],
           },
-          ...(p.goes ? [{ title: p.vowelPrice ? `Buy a vowel for ${p.vowelPrice}` : 'Vowels are free at zero', cols: 5, small: true, buttons: VOWELS.map((l) => key('vowel', l, p)) }] : []),
+          { title: p.vowelPrice ? `Buy a vowel for ${p.vowelPrice}` : 'Vowels are free with an empty pot', cols: 5, small: true, buttons: VOWELS.map((l) => key('vowel', l, p)) },
           ...buzzers('Another team jumps in'),
           { cols: 2, small: true, buttons: [{ id: 'pass', label: 'Pass the turn on' }, { id: 'giveup', label: 'Show the phrase' }] },
         ],
@@ -306,12 +319,12 @@ const pad: GameViews['pad'] = ({ pub: p, priv: h, players: P }): Pad => {
       return {
         title: `${up} calls a consonant`,
         secret,
-        tip: `Let the arrow stop first. ${PETALS[p.vane.at] === 'magpie' ? 'It’s the magpie: the points come off the leaders.' : `It’s ${petalName(PETALS[p.vane.at], p.times)} a letter.`}`,
+        tip: `Let the wheel stop first. ${petalSays(PETALS[p.vane.at], p.times)}.`,
         groups: [{ cols: 7, small: true, buttons: CONSONANTS.map((l) => key('letter', l, p)) }, ...buzzers('Another team jumps in')],
         next: 'Nothing? Pass the turn on',
       };
     case 'oops':
-      return { title: p.news.what === 'gust' ? '💨 A gust!' : '🪢 A tangle!', tip: `Let the arrow stop, then break it to ${nameT(p, p.control)}.`, next: `${nameT(p, (p.control + 1) % p.teams.length)} are up` };
+      return { title: p.news.what === 'gust' ? '💨 A gust!' : '🪢 A tangle!', tip: `Let the wheel stop, then break it to ${nameT(p, p.control)}.`, next: `${nameT(p, (p.control + 1) % p.teams.length)} are up` };
     case 'answer':
       return {
         title: `${p.solver.key ? `${who(P, p.solver.key)?.name}, ` : ''}${nameT(p, p.solver.team)}: what's the phrase?`,
@@ -375,24 +388,23 @@ const phone: GameViews['phone'] = {
         return on('.bh-buzzer', () => ({ t: 'buzz' }), 'pointerdown');
       case 'turn':
         if (mine) {
-          el.innerHTML = `<div class="screen ll-turn"><p class="kicker center-t">Your turn · ${goesLeft(p.goes)}</p>${mini(p)}
-            ${p.goes ? `<button class="btn primary huge" data-spin ${p.noConsonants ? 'disabled' : ''}>🌀 ${p.noConsonants ? 'Only vowels left' : 'Spin'}</button><p class="center-t">or buy a vowel${p.vowelPrice ? ` for <b>${p.vowelPrice}</b>` : ', free at zero'}</p>${keys(VOWELS, p, 'vowel')}` : ''}
-            <button class="btn huge ${p.goes ? '' : 'primary'}" data-solve>💡 Solve it</button>${p.goes ? '' : '<button class="btn huge" data-pass>Pass</button>'}</div>`;
+          el.innerHTML = `<div class="screen ll-turn"><p class="kicker center-t">Your turn · ${p.pot[t] ? `${p.pot[t]} in the pot` : 'keep going until you miss'}</p>${mini(p)}
+            <button class="btn primary huge" data-spin ${p.noConsonants ? 'disabled' : ''}>🌀 ${p.noConsonants ? 'Only vowels left' : 'Spin'}</button><p class="center-t">or buy a vowel${p.vowelPrice ? ` for <b>${p.vowelPrice}</b>` : ', free with an empty pot'}</p>${keys(VOWELS, p, 'vowel')}
+            <button class="btn huge" data-solve>💡 Solve it for ${p.prizes[t]}</button></div>`;
           on('[data-spin]', () => ({ t: 'spin' }));
           on('[data-vowel]', (b) => ({ t: 'vowel', l: b.dataset.vowel }));
-          on('[data-solve]', () => ({ t: 'solve' }));
-          return on('[data-pass]', () => ({ t: 'pass' }));
+          return on('[data-solve]', () => ({ t: 'solve' }));
         }
         break;
       case 'letter':
         if (mine) {
           const petal = PETALS[p.vane.at];
-          el.innerHTML = `<div class="screen ll-turn"><div class="ll-after"><p class="kicker center-t">${petal === 'magpie' ? 'Magpie! Points come off the leaders' : `${petalName(petal, p.times)} a letter`}</p>${mini(p)}<h1 class="big center-t">Call a consonant</h1>${keys(CONSONANTS, p, 'letter')}</div><div class="ll-wait"><h1 class="big">Round it goes…</h1></div></div>`;
+          el.innerHTML = `<div class="screen ll-turn"><div class="ll-after"><p class="kicker center-t">${petalSays(petal, p.times)}</p>${mini(p)}<h1 class="big center-t">Call a consonant</h1>${keys(CONSONANTS, p, 'letter')}</div><div class="ll-wait"><h1 class="big">Round it goes…</h1></div></div>`;
           return on('[data-letter]', (b) => ({ t: 'letter', l: b.dataset.letter }));
         }
         break;
       case 'oops':
-        return void (el.innerHTML = lookAtTv('Round it goes…', 'Watch the arrow.'));
+        return void (el.innerHTML = lookAtTv('Round it goes…', 'Watch the wheel.'));
       case 'answer':
         if (p.solver.key === c.me.key) return void (el.innerHTML = `<div class="screen center">${mini(p)}<h1 class="big">It's yours!</h1><p>Say the whole phrase out loud.</p></div>`);
         return void (el.innerHTML = p.solver.team === t ? lookAtTv(p.solver.key ? `Help ${who(P, p.solver.key)?.name}!` : 'Your team is up!', 'Say the whole phrase out loud.') : lookAtTv(`${nameT(p, p.solver.team)} think they know it`, p.flurry ? 'If they miss, you can still buzz.' : 'Fingers crossed.'));
@@ -407,7 +419,7 @@ const phone: GameViews['phone'] = {
       }
     }
     // Somebody else is up, in the turn or letter phase.
-    if (p.control === t) return void (el.innerHTML = lookAtTv(`Help ${who(P, p.picker)?.name ?? 'your partner'}!`, 'Next turn, it’s somebody else’s go at the vane.'));
+    if (p.control === t) return void (el.innerHTML = lookAtTv(`Help ${who(P, p.picker)?.name ?? 'your partner'}!`, 'You’re up next time.'));
     if (p.jumped[t]) return void (el.innerHTML = lookAtTv(`${nameT(p, p.control)} are up`, 'You’ve used your jump on this phrase.'));
     el.innerHTML = `<div class="screen bh-buzz"><p class="kicker">${html(p, p.control)} are up</p>${mini(p)}<button class="bh-buzzer ll-jump">Jump in!</button><p class="center-t">Only if you know it. Once a phrase, and a miss costs ${JUMP_MISS}.</p></div>`;
     on('.bh-buzzer', () => ({ t: 'buzz' }));
@@ -440,7 +452,7 @@ const share: GameViews['share'] = ({ pub: p, priv, mine, players: P, send }) => 
   return p.phase === 'teams' ? { do: 'tv', title: 'Find your team', sub: 'The teams are on the TV.' } : { do: 'tv' };
 };
 
-/** A teammate's turn at the vane. Nothing secret about it. */
+/** A teammate's turn at the wheel. Nothing secret about it. */
 const lend: GameViews['lend'] = ({ pub: p, mine }) => ((p.phase === 'turn' || p.phase === 'letter') && mine.includes(p.standIn) && !mine.includes(p.picker) ? { to: p.picker, from: p.standIn, secret: false } : null);
 
 export const looseViews: GameViews = { host, pad, phone, share, lend };
