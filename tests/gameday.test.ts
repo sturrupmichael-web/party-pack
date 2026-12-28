@@ -12,12 +12,12 @@ import { hostTable } from './hosted';
 describe('the menu after a game', () => {
   it('moves on to a game nobody has played', () => {
     expect(nextUp('halls', ['halls'])).toBe('stocking');
-    expect(nextUp('poster', ['halls', 'poster'])).toBe('stocking');
-    expect(nextUp('poster', ['halls', 'stocking', 'poster'])).toBeNull();
+    expect(nextUp('loose', ['halls', 'loose'])).toBe('stocking');
+    expect(nextUp('loose', ['halls', 'stocking', 'loose'])).toBeNull();
   });
   it('knows when the picking order is what is left', () => {
     expect(countedAll(['halls', 'stocking'])).toBe(false);
-    expect(countedAll(['poster', 'halls', 'stocking'])).toBe(true);
+    expect(countedAll(['loose', 'halls', 'stocking'])).toBe(true);
   });
 });
 

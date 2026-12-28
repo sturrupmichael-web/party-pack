@@ -34,6 +34,8 @@ import { majorityViews } from './majority/views';
 import { themed } from '../core/theme';
 import { hallsLogic } from './halls/logic';
 import { hallsViews } from './halls/views';
+import { looseLogic } from './loose/logic';
+import { looseViews } from './loose/views';
 import { posterLogic } from './poster/logic';
 import { posterViews } from './poster/views';
 import { phishLogic } from './phish/logic';
@@ -53,11 +55,12 @@ const LISTED: GameModule[] = [
   { logic: tumbleLogic, views: tumbleViews, accent: '#4cc9f0', icon: '🎲', available: true },
   { logic: hallsLogic, views: hallsViews, get accent() { return themed({ normal: '#4cc9f0', christmas: '#3ddc97', newyear: '#ffd166' }); }, get icon() { return themed({ normal: '💡', christmas: '🔔', newyear: '🥂' }); }, available: true, isNew: true, featured: true, festive: 'pine' },
   { logic: stockingLogic, views: stockingViews, get accent() { return themed({ normal: '#ffb703', christmas: '#ff6b6b', newyear: '#ff7ab6' }); }, get icon() { return themed({ normal: '💬', christmas: '🧦', newyear: '🎈' }); }, available: true, isNew: true, featured: true, festive: 'pine' },
+  { logic: looseLogic, views: looseViews, accent: '#6cc8ff', get icon() { return themed({ normal: '🧺', christmas: '🧣', newyear: '🎩' }); }, available: true, isNew: true, featured: true, festive: 'pine' },
   { logic: oddoneLogic, views: oddoneViews, accent: '#ff6b6b', icon: '🤨', available: true, isNew: true, festive: 'berry' },
   { logic: mostLogic, views: mostViews, accent: '#ffb703', icon: '👉', available: true, isNew: true, festive: 'berry' },
   { logic: brainLogic, views: brainViews, accent: '#5fd98f', icon: '🧠', available: true, isNew: true, festive: 'pine' },
   { logic: majorityLogic, views: majorityViews, accent: '#ffd166', icon: '📣', available: true, isNew: true, festive: 'pine' },
-  { logic: posterLogic, views: posterViews, accent: '#ff6b6b', icon: '🖍️', available: true, isNew: true, featured: true, festive: 'berry' },
+  { logic: posterLogic, views: posterViews, accent: '#ff6b6b', icon: '🖍️', available: true, isNew: true, festive: 'berry' },
   { logic: phishLogic, views: phishViews, accent: '#ff4d6d', icon: '🎣', available: true },
 ];
 

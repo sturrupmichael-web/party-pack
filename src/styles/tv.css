@@ -806,3 +806,64 @@ body.tv { overflow: hidden; background: radial-gradient(ellipse at 50% 0%, #2a1d
 .su-team h2.named { font-size: 25px; min-height: 53px; }
 .su-team h2.named span { min-width: 0; overflow-wrap: anywhere; line-height: 1.1; }
 .su-intro .su-team h2.named { font-size: 32px; }
+
+/* ---- Loose Letters: a washing line and a parasol that spins ---- */
+.ll-screen { --rope: #e9d9b0; --peg: #c98d4b; --cloth: #fffaf0; --cloth-ink: #2b1a5c; gap: 12px; }
+.ll-head { flex: none; display: flex; align-items: center; justify-content: center; gap: 28px; }
+.ll-cat { padding: 6px 34px; border-radius: 99px; background: var(--gold); color: var(--bg); font-size: 40px; font-weight: 900; }
+.ll-worth { font-size: 32px; font-weight: 700; color: var(--muted); }
+.ll-worth:empty { display: none; }
+.ll-worth b { color: var(--ink); }
+.ll-main { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; gap: 36px; }
+.ll-lines { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; }
+/* The rope runs behind each row, and every card hangs from it by a peg. */
+.ll-row { position: relative; width: 100%; display: flex; justify-content: center; gap: 56px; padding-top: 14px; }
+.ll-row::before { content: ''; position: absolute; left: 0; right: 0; top: 12px; height: 6px; border-radius: 6px; background: var(--rope); }
+.ll-word { display: flex; gap: 8px; }
+.ll-word i { position: relative; width: 72px; height: 98px; display: grid; place-items: center; font-style: normal; font-size: 64px; font-weight: 900; }
+.ll-word .ll-mark { width: 34px; }
+.ll-card { border: 4px dashed color-mix(in srgb, var(--muted) 65%, transparent); background: rgba(0, 0, 0, .18); border-top-color: transparent; border-radius: 6px 6px 16px 16px; }
+.ll-card::before { content: ''; position: absolute; z-index: 1; left: calc(50% - 6px); top: -16px; width: 12px; height: 28px; border-radius: 4px; background: var(--peg); }
+.ll-card b { opacity: 0; }
+.ll-card.up { border: 0; background: var(--cloth); color: var(--cloth-ink); box-shadow: 0 8px 0 rgba(0, 0, 0, .25); transform-origin: 50% 0; animation: ll-peg .7s var(--d, 0s) cubic-bezier(.2, .9, .3, 1.2) backwards; }
+.ll-card.up b { opacity: 1; }
+@keyframes ll-peg { 0% { opacity: 0; transform: translate(-160px, -60px) rotate(-50deg); } 60% { opacity: 1; transform: rotate(14deg); } 80% { transform: rotate(-7deg); } }
+.ll-screen.told .ll-card.up { background: var(--gold); color: var(--bg); }
+
+.ll-wheel { --c0: #ff8a5c; --c1: #fff3d6; --c2: #27b3a7; --c3: #ffd15c; flex: none; position: relative; z-index: 3; width: 540px; height: 540px; transition: transform .5s cubic-bezier(.3, .8, .3, 1); }
+/* While it turns, it fills the middle of the screen. */
+.ll-wheel.big { transform: translate(630px, 90px) scale(1.55); }
+/* The countdown would sit on the peg. */
+.stage:has(.ll-wheel.big) .tv-timer { display: none; }
+.ll-wheel svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 8px 14px rgba(0, 0, 0, .45)); transition: transform 3.9s cubic-bezier(.12, .7, .1, 1); }
+.ll-petal { --ink: #2a1840; }
+.ll-petal path { fill: var(--fill); stroke: rgba(30, 15, 50, .55); stroke-width: .7; stroke-linejoin: round; }
+.ll-petal text { fill: var(--ink); text-anchor: middle; font-size: 9px; font-weight: 900; }
+.ll-petal .long { font-size: 7.2px; }
+.ll-petal .icon { font-size: 10px; }
+.ll-petal .word { font-size: 4.4px; }
+.ll-petal.c0 { --fill: var(--c0); } .ll-petal.c1 { --fill: var(--c1); } .ll-petal.c2 { --fill: var(--c2); } .ll-petal.c3 { --fill: var(--c3); }
+.ll-petal.rich { --fill: #e0218a; --ink: #fff; }
+.ll-petal.magpie, .ll-petal.tailwind, .ll-petal.double { --fill: #6a4bd8; --ink: #fff; }
+.ll-petal.tangle, .ll-petal.gust { --fill: #2d3550; --ink: #fff; }
+.ll-petal.on path { stroke: #fff; stroke-width: 2.4; }
+.ll-wheel .hub { fill: var(--cloth); stroke: rgba(30, 15, 50, .55); stroke-width: .7; }
+.ll-wheel .knob { fill: var(--peg); }
+.ll-stop { position: absolute; left: calc(50% - 13px); top: -26px; width: 26px; height: 58px; border-radius: 8px 8px 13px 13px; background: var(--peg); box-shadow: 0 4px 8px rgba(0, 0, 0, .5), inset 0 -20px 0 rgba(0, 0, 0, .18); }
+.ll-pot { display: block; font-size: 26px; color: var(--gold); text-align: right; line-height: 1; }
+
+.ll-status { min-height: 130px; }
+.ll-status h2 { font-size: 50px; }
+.ll-status p { font-size: 32px; }
+.ll-status p b, .ll-status h2 b { font-weight: 900; }
+.ll-oops { animation: pop .4s both; }
+.ll-letters { flex: none; display: flex; justify-content: center; gap: 7px; }
+.ll-letters span { width: 50px; height: 50px; display: grid; place-items: center; border-radius: 10px; background: var(--panel); font-size: 32px; font-weight: 900; }
+.ll-letters span.gone { background: none; color: var(--line); }
+.ll-letters i { width: 24px; }
+.ll-tag { align-self: center; margin-left: 6px; font-style: normal; font-size: 20px; color: var(--muted); }
+/* Christmas: red knits on a green garland. New Year's: evening wear on a gold wire. */
+.tv[data-festive] .ll-screen { --rope: #3f9a6d; --peg: #ffd877; --cloth: #d42f3c; --cloth-ink: #fff; }
+.tv[data-festive] .ll-wheel { --c0: #e8505b; --c1: #fff6e6; --c2: #3fae76; --c3: #ffd877; }
+.tv[data-theme=newyear] .ll-screen { --rope: #ffd166; --peg: #ff7ab6; --cloth: #f6f1ff; --cloth-ink: #171c4d; }
+.tv[data-theme=newyear] .ll-wheel { --c0: #ff9ac4; --c1: #f6f1ff; --c2: #7fc4ff; --c3: #ffd166; }

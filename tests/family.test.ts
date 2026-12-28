@@ -169,7 +169,7 @@ describe.each(COUNTED.map((g) => [g.logic.title, g.logic.id]))('%s with people c
         }
         const pub = h.pub();
         const inIt = teams().flatMap((t) => t.keys);
-        const up = id === 'halls' ? (pub.picker ?? pub.buzz?.key) : id === 'stocking' ? pub.up : ['pick', 'ready', 'draw'].includes(pub.phase) ? pub.seats[pub.drawer] : null;
+        const up = id === 'halls' ? (pub.picker ?? pub.buzz?.key) : id === 'loose' ? (pub.solver?.key ?? pub.picker) : id === 'stocking' ? pub.up : ['pick', 'ready', 'draw'].includes(pub.phase) ? pub.seats[pub.drawer] : null;
         if (up) expect(inIt, `${pub.phase}`).toContain(up);
         const pad = mod.views.pad!({ pub, priv: h.hostPriv(), players: people.map((p) => ({ ...p, look: 0, role: 'player', vip: false, connected: true, score: 0, joinedAt: 0 })) });
         const live = [...(pad.groups ?? []).flatMap((g) => g.buttons), ...(pad.peeks ?? []).flatMap((k) => k.choices)].filter((b) => !b.disabled && b.id && !/^(undo|skip|back|shuffle|mode|teams|reopen)/.test(b.id));
