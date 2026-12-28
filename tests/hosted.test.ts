@@ -73,6 +73,11 @@ function play(mod: GameModule, seats: Seat[], seed: number, phoneless = false, r
         const [, c, r] = any(once(/^pick/)).id.split(':').map(Number);
         expect(h.send(pub.picker, { t: 'pick', c, r })).toBe(true);
       }
+    } else if (once(/^daily/).length) {
+      h.wait((8 + h.rand() * 8) * 1000);
+      const b = any(once(/^daily/));
+      if (phoneless) tap(b);
+      else expect(h.send(pub.picker, { t: 'daily', n: Number(b.id.slice(6)) })).toBe(true);
     } else if (once(/^won/).length && h.rand() < 0.5) {
       h.wait((12 + h.rand() * 30) * 1000);
       tap(any(once(/^won/)));

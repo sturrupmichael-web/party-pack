@@ -1,9 +1,10 @@
 /**
- * Player looks: a bold colour and a little picture, either office hardware or (while the
- * pack is dressed for Christmas) something festive. All drawn here as inline SVG (no
+ * Player looks: a bold colour and a little picture, which goes with the theme: Christmas ones
+ * here, game night and New Year's ones in looks.ts, and office hardware for the older games. All drawn here as inline SVG (no
  * image files). There are 18 colours, so 18 players can always be told apart.
  */
 import { esc } from './dom';
+import { MIDNIGHT, PARTY } from './looks';
 
 export const COLORS = ['#ff4d6d', '#ffb703', '#3ddc97', '#4cc9f0', '#b388ff', '#ff8c42', '#f15bb5', '#a3e635', '#f4efe6', '#5b8cff', '#ffe45c', '#c9a27a', '#1fb5ad', '#ffb3a7', '#c65fe0', '#9fb3c8', '#7ee0ff', '#d9f99d'];
 export const LOOK_NAMES = ['Monitor', 'Floppy', 'Server', 'Mouse', 'Router', 'Printer', 'Laptop', 'Bug'];
@@ -75,9 +76,12 @@ const FESTIVE: string[] = [
 ];
 
 /** Which set avatar() draws. ui/festive.ts switches it along with the rest of the page. */
-let festive = false;
-export function useFestiveIcons(on: boolean): void {
-  festive = on;
+export type IconSet = 'office' | 'festive' | 'party' | 'midnight';
+const zip = (names: string[], art: string[]): Array<[string, string]> => names.map((n, i) => [n, art[i]]);
+const SETS: Record<IconSet, Array<[string, string]>> = { office: zip(LOOK_NAMES, ICONS), festive: zip(FESTIVE_NAMES, FESTIVE), party: PARTY, midnight: MIDNIGHT };
+let set: IconSet = 'office';
+export function useIcons(which: IconSet): void {
+  set = which;
 }
 
 export function color(look: number): string {
@@ -86,7 +90,7 @@ export function color(look: number): string {
 
 /** Round avatar badge as an SVG string. */
 export function avatar(look: number, size = 64, title = ''): string {
-  const [icons, names] = festive ? [FESTIVE, FESTIVE_NAMES] : [ICONS, LOOK_NAMES];
-  const i = ((look % icons.length) + icons.length) % icons.length;
-  return `<svg class="avatar" width="${size}" height="${size}" viewBox="0 0 64 64" role="img" aria-label="${esc(title || names[i])}"><circle cx="32" cy="32" r="31" fill="${color(look)}"/>${icons[i]}</svg>`;
+  const icons = SETS[set];
+  const [name, art] = icons[((look % icons.length) + icons.length) % icons.length];
+  return `<svg class="avatar" width="${size}" height="${size}" viewBox="0 0 64 64" role="img" aria-label="${esc(title || name)}"><circle cx="32" cy="32" r="31" fill="${color(look)}"/>${art}</svg>`;
 }

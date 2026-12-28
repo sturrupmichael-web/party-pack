@@ -21,9 +21,12 @@ import { type Undo, remember, takeBack } from '../../core/hosted';
 import { type Ledger, credit, movePlayer, newLedger, roundDone, share as shareOut } from '../../core/ledger';
 import { shuffle } from '../../core/rng';
 import { MAX_PLAYERS } from '../../core/room';
-import { CREW_NAMES, CROWD, dealCrews } from '../../core/share';
+import { CROWD, crewName, dealCrews, standIn } from '../../core/share';
+import { type Theme, theme } from '../../core/theme';
 import { loadSeen, saveSeen } from '../oddone/seen';
-import content from './content.json';
+import christmas from './christmas.json';
+import newyear from './newyear.json';
+import normal from './normal.json';
 
 export interface Topic {
   text: string;
@@ -31,13 +34,11 @@ export interface Topic {
   pts: number;
 }
 
-const LEVELS: Array<[Record<string, string[]>, number]> = [
-  [content.easy, 100],
-  [content.medium, 200],
-  [content.hard, 300],
-];
+type Raw = Record<'easy' | 'medium' | 'hard', Record<string, string[]>>;
 /** One list per level, easiest first. */
-export const TOPICS: Topic[][] = LEVELS.map(([kinds, pts]) => Object.entries(kinds).flatMap(([kind, list]) => list.map((text) => ({ text, kind, pts }))));
+const read = (raw: Raw): Topic[][] =>
+  ([[raw.easy, 100], [raw.medium, 200], [raw.hard, 300]] as const).map(([kinds, pts]) => Object.entries(kinds).flatMap(([kind, list]) => list.map((text) => ({ text, kind, pts }))));
+export const TOPICS: Record<Theme, Topic[][]> = { normal: read(normal), christmas: read(christmas), newyear: read(newyear) };
 
 /** With more players than this it's always teams. Below it, teams are a choice. */
 export const MAX_SOLO = 10;
@@ -118,9 +119,11 @@ const keysOf = (s: PosterState, seats: number[]): string[] => seats.map((i) => s
 const drawTeam = (s: PosterState): number | null => (s.teams ? s.turn % s.teams.length : null);
 /** Whoever takes turns: the teams, or everyone. */
 const lapOf = (s: PosterState): number => s.teams?.length ?? s.here.length;
-const teamName = (s: PosterState, t: number): string => s.crews?.[t] ?? CREW_NAMES[t];
+const teamName = (s: PosterState, t: number): string => s.crews?.[t] ?? crewName(t);
 /** Few enough to play either way, and enough for teams. */
 const canChoose = (s: PosterState): boolean => !s.crews && s.here.length <= MAX_SOLO && s.here.length >= MIN_TEAM_PLAYERS;
+/** The teammate who may pass their phone to the artist. */
+const lender = (s: PosterState, ctx: GameCtx): string | null => (s.teams && s.phase === 'pick' ? standIn(keysOf(s, s.teams[drawTeam(s)!]), s.seats[s.drawer].key, ctx) : null);
 const byTeams = (s: PosterState): boolean => s.here.length > MAX_SOLO || (canChoose(s) && (s.wantTeams ?? (s.rehearse || s.here.length >= CROWD)));
 
 /** Each scorer's points, worked out from the rounds so a wrong tap can be undone. */
@@ -143,7 +146,7 @@ function deal(s: PosterState, rand: () => number): void {
 /** Topics this TV hasn't used come first, then the ones used longest ago. */
 function freshDecks(rand: () => number): Topic[][] {
   const seen = loadSeen('poster');
-  return TOPICS.map((list) => [
+  return TOPICS[theme()].map((list) => [
     ...shuffle(list.filter((t) => !seen.includes(t.text)), rand),
     ...list.filter((t) => seen.includes(t.text)).sort((a, b) => seen.indexOf(a.text) - seen.indexOf(b.text)),
   ]);
@@ -308,9 +311,9 @@ export const posterLogic: GameLogic<PosterState> = {
   },
 
   // The artist picks a topic on their own phone. Guesses are shouted.
-  onInput(s, who, data) {
+  onInput(s, who, data, ctx) {
     const d = (data ?? {}) as { t?: string; i?: number; turn?: number };
-    return d.t === 'choose' && d.turn === s.turn && who.key === s.seats[drawerOf(s)].key && choose(s, Number(d.i));
+    return d.t === 'choose' && d.turn === s.turn && (who.key === s.seats[drawerOf(s)].key || who.key === lender(s, ctx)) && choose(s, Number(d.i));
   },
 
   tick: () => false,
@@ -384,7 +387,7 @@ export const posterLogic: GameLogic<PosterState> = {
     return Object.fromEntries(s.seats.map((p, i) => [p.key, pts[s.teams ? s.teams.findIndex((t) => t.includes(i)) : i] ?? 0]));
   },
 
-  publicState(s) {
+  publicState(s, ctx) {
     const over = s.phase === 'result' || s.phase === 'over' || s.phase === 'done';
     return {
       phase: s.phase,
@@ -402,6 +405,7 @@ export const posterLogic: GameLogic<PosterState> = {
       lapEnds: (s.turn + 1) % lapOf(s) === 0,
       lastLap: s.lastLap,
       drawer: drawerOf(s),
+      standIn: lender(s, ctx),
       scores: scores(s),
       // While they draw, the room gets the kind of thing, its length and its value, never the topic.
       hint: s.topic ? { kind: s.topic.kind, pts: s.topic.pts, words: s.topic.text.split(/\s+/).length } : null,

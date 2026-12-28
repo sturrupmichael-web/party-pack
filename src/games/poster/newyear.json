@@ -1,0 +1,190 @@
+{
+ "easy": {
+  "Thing": [
+   "Champagne",
+   "Fireworks",
+   "Party hat",
+   "Confetti",
+   "Disco ball",
+   "Countdown clock",
+   "Balloon drop",
+   "Noisemaker",
+   "Top hat",
+   "Calendar",
+   "Hangover",
+   "Party horn",
+   "Sequin dress",
+   "Red carpet",
+   "Sparkler",
+   "Photo booth"
+  ],
+  "Place": [
+   "Times Square",
+   "Dance floor",
+   "Rooftop party",
+   "The gym in January",
+   "Nightclub",
+   "Beach at sunrise",
+   "Open bar",
+   "Diner at 3 a.m."
+  ],
+  "Person": [
+   "DJ",
+   "Security guard",
+   "Baby New Year",
+   "Father Time",
+   "Bartender",
+   "Uber driver",
+   "Party crasher",
+   "Go-go dancer"
+  ],
+  "Action": [
+   "Making a toast",
+   "Midnight kiss",
+   "Popping a cork",
+   "Conga line",
+   "Doing shots",
+   "Twerking",
+   "Falling asleep on the couch",
+   "Passing out",
+   "Moonwalking"
+  ],
+  "Film or TV": [
+   "Cinderella",
+   "Saturday Night Fever",
+   "The Great Gatsby",
+   "Back to the Future",
+   "Rocky",
+   "Titanic",
+   "Friends"
+  ],
+  "Saying": [
+   "Party animal",
+   "Happy New Year",
+   "Bottoms up",
+   "Last call",
+   "Night owl"
+  ]
+ },
+ "medium": {
+  "Situation": [
+   "Champagne cork to the eye",
+   "Losing your friends in the crowd",
+   "Falling asleep before midnight",
+   "Having nobody to kiss at midnight",
+   "Spilling a drink on your boss",
+   "Waiting an hour for a taxi",
+   "Texting your ex at midnight",
+   "Dancing on the table",
+   "Wearing the same dress as somebody else",
+   "Losing a shoe on the dance floor",
+   "Holding your friend's hair back",
+   "Dropping your phone in the toilet",
+   "Waking up with glitter everywhere"
+  ],
+  "Thing": [
+   "New Year's resolution",
+   "Gym membership",
+   "Ball drop",
+   "Designated driver",
+   "Karaoke machine",
+   "Walk of shame",
+   "Time zone",
+   "Juice cleanse",
+   "Goody bag",
+   "Dry January",
+   "Coat check",
+   "Beer goggles",
+   "Noise complaint",
+   "Leap year"
+  ],
+  "Person": [
+   "Wedding singer",
+   "Sloppy drunk",
+   "Fortune teller",
+   "Life of the party",
+   "Angry neighbor",
+   "Personal trainer",
+   "Ryan Seacrest",
+   "Mariah Carey"
+  ],
+  "Film or TV": [
+   "When Harry Met Sally",
+   "Sleepless in Seattle",
+   "Bridget Jones's Diary",
+   "Sex and the City",
+   "The Hangover",
+   "Ocean's Eleven",
+   "Dirty Dancing",
+   "Groundhog Day"
+  ],
+  "Saying": [
+   "Turn over a new leaf",
+   "Hair of the dog",
+   "Paint the town red",
+   "Out with the old",
+   "Time flies",
+   "Dance like nobody's watching"
+  ]
+ },
+ "hard": {
+  "Situation": [
+   "Breaking your resolution on January 2nd",
+   "Pretending to know the words to Auld Lang Syne",
+   "A kiss that goes on too long",
+   "Saying \"see you next year\" on New Year's Eve",
+   "Writing the wrong year on a check",
+   "Bad reception at midnight",
+   "Being the only sober one at the party",
+   "An awkward hug that should have been a handshake",
+   "Leaving a party without saying goodbye",
+   "Remembering what you did last night",
+   "Making small talk with a stranger",
+   "Staying up past your bedtime"
+  ],
+  "Thing": [
+   "Fresh start",
+   "Second chance",
+   "Midlife crisis",
+   "Time travel",
+   "Bucket list",
+   "Fear of missing out",
+   "Blackout",
+   "Self-improvement",
+   "Crystal ball",
+   "Procrastination",
+   "Leap of faith",
+   "Vision board",
+   "Déjà vu",
+   "New Year's baby"
+  ],
+  "Person": [
+   "Social butterfly",
+   "Wallflower",
+   "Third wheel",
+   "Light sleeper",
+   "Cheap date",
+   "Lightweight",
+   "Early bird",
+   "Fair-weather friend"
+  ],
+  "Film or TV": [
+   "Eyes Wide Shut",
+   "About Time",
+   "13 Going on 30",
+   "New Year's Rockin' Eve",
+   "Four Weddings and a Funeral",
+   "The Curious Case of Benjamin Button"
+  ],
+  "Saying": [
+   "No pain, no gain",
+   "Rome wasn't built in a day",
+   "Third time's the charm",
+   "Old habits die hard",
+   "Better late than never",
+   "The night is still young",
+   "Living on borrowed time",
+   "New year, new me"
+  ]
+ }
+}

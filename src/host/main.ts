@@ -6,6 +6,7 @@
 import '../styles/base.css';
 import '../styles/tv.css';
 import '../styles/festive.css';
+import '../styles/themes.css';
 import '../styles/slides.css';
 import QRCode from 'qrcode';
 import type { GameCtx, GameModule, View, HostViewCtx, Who } from '../core/game';
@@ -45,11 +46,12 @@ import {
 import { MAX_CAPTAINS, MIN_CAPTAINS, TEAM_NAME_MAX, cleanTeam, crewOf, follow, forget, move, parseCaptains, pick, pool, restart, setCaptains, settle, undoPick, upNow } from '../core/draft';
 import { hostInput } from '../core/hosted';
 import { grade } from '../core/ledger';
-import { type Night, addPeople, clearPoints, findPerson, introDue, newNight, parseNames, pickingOrder, rulesDue, tally } from '../core/night';
+import { type Night, addPeople, changeTheme, clearPoints, findPerson, introDue, newNight, parseNames, pickingOrder, ranked, rulesDue, tally } from '../core/night';
 import { phoneOf } from '../core/share';
 import { BUILD } from '../core/build';
 import { censor } from '../core/profanity';
 import { mulberry32, shuffle } from '../core/rng';
+import { type Theme, asTheme, hasGifts, setTheme, theme, themeOptions } from '../core/theme';
 import { GAMES, canShare, countedAll, gameById, nextUp, pickerGames, seatsFor, shownPick } from '../games';
 import { trackPresence } from '../net/presence';
 import { type Transport, createTransport, hasSupabase } from '../net/transport';
@@ -57,7 +59,8 @@ import { avatar, color } from '../ui/avatars';
 import { keepAwake } from '../ui/awake';
 import { draftScreen } from '../ui/draft';
 import { el, esc, fitStage, store } from '../ui/dom';
-import { dressUp, packName } from '../ui/festive';
+import { type Finisher, crownScreen } from '../ui/crown';
+import { dressUp, endLabel, packName } from '../ui/festive';
 import { elephantRecap, elephantScreen } from '../ui/elephant';
 import { introScreen, preloadIntro } from '../ui/intro';
 import { peopleHtml, wirePeople } from '../ui/people';
@@ -84,6 +87,11 @@ function loadSaved(): Saved | null {
   }
   return null;
 }
+
+/** The theme this laptop was last on, for the next room. */
+const THEME_KEY = 'partypack.theme';
+setTheme(asTheme(store.get(THEME_KEY)));
+dressUp();
 
 // The family list and the evening's points (core/night.ts): this browser only, and not tied to a room.
 const NIGHT_KEY = 'partypack.family.v1';
@@ -154,7 +162,7 @@ fitStage(stage);
 const header = el('header', 'tv-head');
 const brand = el('div', 'brand');
 function setBrand(): void {
-  const n = packName(room?.pub.settings.older);
+  const n = packName();
   const html = `<span class="logo">${n.logo}</span><span>${n.first} <b>${n.second}</b></span>`;
   brand.classList.toggle('long', `${n.first} ${n.second}`.length > 18);
   if (brand.innerHTML !== html) brand.innerHTML = html;
@@ -243,7 +251,14 @@ function ctx(): GameCtx {
       .map((p) => p.key),
     lastTeams: room.lastTeams,
     crews: room.pub.family && night.draft?.done ? night.draft.crews : undefined,
+    phones: phonesNow(),
   };
+}
+
+/** The connected phone each player is on. The host's isn't one to pass round: it has the answers. */
+function phonesNow(): Record<string, string> {
+  const on = room.pub.players.filter((p) => !p.phone && !p.bot && p.connected && !p.vip && p.key !== room.pub.mc && (!p.listed || p.held)).map((p) => p.key);
+  return Object.fromEntries(room.pub.players.filter((p) => on.includes(phoneOf(p))).map((p) => [p.key, phoneOf(p)]));
 }
 
 function whoOf(p: Player): Who {
@@ -424,8 +439,24 @@ function showTotals(): void {
   if (room.pub.order) setOrder(true);
 }
 
+/** Who picks a gift when, or at a party without gifts, who won. */
 function setOrder(on: boolean): void {
-  room.pub.order = on ? pickingOrder(night).map((t) => t.person.id) : null;
+  room.pub.order = !on ? null : hasGifts() ? pickingOrder(night).map((t) => t.person.id) : finishers().map((r) => r.key);
+}
+
+/** Everyone who played, best first. With a family list, that's the evening's points, and otherwise the room's. */
+function finishers(): Finisher[] {
+  if (room.pub.family)
+    return ranked(night).map((t) => ({ key: t.person.id, name: t.person.name, look: playerByKey(room, t.person.id)?.look ?? 0, total: t.total, games: t.games.map((g, i) => ({ ...g, icon: gameById(night.games[i].id)?.icon ?? '🎲' })) }));
+  return standings(room.pub.players.filter((p) => !(p.vip && !p.score))).map(({ p }) => ({ key: p.key, name: p.name, look: p.look, total: p.score }));
+}
+
+/** Dress the evening as something else. Each theme keeps its own points on a family list. */
+function wear(t: Theme): void {
+  room.pub.settings.theme = t;
+  setTheme(t);
+  store.set(THEME_KEY, t);
+  changeTheme(night, t);
 }
 
 /** Load the list into the room: at the start, and whenever it changes. */
@@ -617,15 +648,25 @@ function doAction(a: VipAction, fromKey?: string): void {
       return doPeople(a, say);
     case 'order':
       if (room.pub.phase === 'results') toLobby();
-      if (room.pub.phase !== 'lobby' || !room.pub.family) return;
+      if (room.pub.phase !== 'lobby' || (hasGifts() && !room.pub.family)) return;
       setOrder(a.on === true);
       if (room.pub.order) sfx.fanfare();
       return broadcast();
     case 'flip':
-      if (!room.pub.order) return;
+      if (!room.pub.order || !hasGifts()) return;
       night.winnerLast = !night.winnerLast;
       setOrder(true);
       return broadcast();
+    case 'theme': {
+      const t = asTheme(a.theme);
+      if (room.pub.phase !== 'lobby' || t === theme()) return;
+      wear(t);
+      setOrder(false);
+      room.pub.played = [];
+      showTotals();
+      sfx.whoosh();
+      return broadcast();
+    }
     case 'older':
       if (room.pub.phase !== 'lobby') return;
       room.pub.settings.older = a.on === true;
@@ -703,7 +744,7 @@ function openCaptains(): void {
 /** The slides that open the evening, once each: meet the host, pick the teams, explain the gifts, play. */
 function showOpening(slide: Opening['slide'], then: Opening['then']): void {
   const start = `Start ${gameById(room.pub.picked)?.logic.title ?? 'the game'}`;
-  const next = then === 'draft' ? 'Next: pick the teams' : slide === 'host' && rulesDue(night, Date.now()) ? 'Next: the gift exchange' : start;
+  const next = then === 'draft' ? 'Next: pick the teams' : slide === 'host' && hasGifts() && rulesDue(night, Date.now()) ? 'Next: the gift exchange' : start;
   room.pub.intro = { slide, then, next };
   sfx.fanfare();
   broadcast();
@@ -732,7 +773,7 @@ function startGame(say: (t: string) => void): void {
   // Before the family's first game of the evening: whoever is hosting, unless the draft opened with them, and the gifts.
   if (room.pub.family && mod.logic.hosted) {
     if (introDue(night, Date.now())) return showOpening('host', 'game');
-    if (rulesDue(night, Date.now())) return showOpening('rules', 'game');
+    if (hasGifts() && rulesDue(night, Date.now())) return showOpening('rules', 'game');
   }
   benchExtras(room, players.slice(maxPlayers));
   const seats = players.slice(0, maxPlayers).map((p) => ({ key: p.key, name: p.name, ...(p.phone ? { phone: p.phone } : {}) }));
@@ -766,7 +807,7 @@ function finishGame(): void {
     // Only the games that keep a ledger count toward the evening.
     const g = tools && grade(tools.ledger(game.state));
     if (!g) {
-      showToast(tools ? 'That game stopped before the first round was over, so it doesn’t count.' : `${title} doesn’t count toward the picking order.`, 6000);
+      showToast(tools ? 'That game stopped before the first round was over, so it doesn’t count.' : `${title} doesn’t count toward the evening’s points.`, 6000);
       return toLobby();
     }
     night.games.push({ id, title, ...g });
@@ -804,7 +845,7 @@ document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') closeModal();
     return;
   }
-  if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+  if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) return;
   if (room.pub.order) {
     if (e.key === 'Escape') doAction({ act: 'order', on: false });
     return;
@@ -1017,9 +1058,9 @@ function renderLobby(): void {
     </section>
     <section class="lobby-right">
       <h2>Players <span class="muted">${family ? players.filter((p) => p.listed).length : `${players.length}/${MAX_PLAYERS}`}</span>${resting.length ? ` <span class="aud">Sitting out: ${esc(resting.map((p) => p.name).join(', '))}</span>` : ''}${aud.length ? ` <span class="aud">+ ${aud.length} in the audience</span>` : ''}
-        ${family ? `<span class="bot-ctl"><button class="btn small" data-act="people">👥 People</button><button class="btn small" data-act="draft">🧢 ${night.draft?.done ? 'Teams' : 'Draft teams'}</button><button class="btn small ${countedAll(night.games.map((g) => g.id)) ? 'primary' : ''}" data-act="order" ${night.games.length ? '' : 'disabled title="Play a game first"'}>🎁 Picking order</button></span>` : `<span class="bot-ctl"><button class="btn small" data-act="addBot" ${players.length >= BOT_SEATS ? 'disabled' : ''}>🤖 Add bot</button>${nBots ? '<button class="btn small" data-act="removeBot">Remove bot</button>' : ''}</span>`}</h2>
+        ${family ? `<span class="bot-ctl"><button class="btn small" data-act="people">👥 People</button><button class="btn small" data-act="draft">🧢 ${night.draft?.done ? 'Teams' : 'Draft teams'}</button><button class="btn small ${countedAll(night.games.map((g) => g.id)) ? 'primary' : ''}" data-act="order" ${night.games.length ? '' : 'disabled title="Play a game first"'}>${endLabel()}</button></span>` : `<span class="bot-ctl">${hasGifts() || !room.pub.played.length ? '' : `<button class="btn small ${countedAll(room.pub.played) ? 'primary' : ''}" data-act="order">${endLabel()}</button>`}<button class="btn small" data-act="addBot" ${players.length >= BOT_SEATS ? 'disabled' : ''}>🤖 Add bot</button>${nBots ? '<button class="btn small" data-act="removeBot">Remove bot</button>' : ''}</span>`}</h2>
       <div class="slots ${players.length > 8 ? 'many' : ''}" style="--wide:${wide}">${slots}</div>
-      <h2>Pick a game <button class="switch" role="switch" aria-checked="${older}" data-act="older">Show more games<i></i></button></h2>
+      <h2>Pick a game <label class="theme-pick">Theme <select data-wear>${themeOptions(theme())}</select></label><button class="switch" role="switch" aria-checked="${older}" data-act="older">Show more games<i></i></button></h2>
       <div class="gcards">${cards}</div>
       <div class="lobby-go">
         <span class="muted">${vip ? `<b style="color:${color(vip.look)}">${picked.logic.hosted ? '🎤' : '👑'} ${esc(vip.name)}</b> ${picked.logic.hosted ? 'is the host. They run the game' : 'picks and starts'} on their phone, or use <kbd>←</kbd> <kbd>→</kbd> and <kbd>Enter</kbd>` : family ? 'Whoever taps “I’m the host” on their phone runs the games.' : 'The first player to join is the VIP and runs the show.'}</span>
@@ -1029,6 +1070,7 @@ function renderLobby(): void {
   </div>`;
   main.querySelectorAll<HTMLButtonElement>('[data-game]').forEach((b) => b.addEventListener('click', () => doAction({ act: 'pick', gameId: b.dataset.game! })));
   main.querySelector('[data-act=start]')?.addEventListener('click', () => doAction({ act: 'start' }));
+  main.querySelector<HTMLSelectElement>('[data-wear]')?.addEventListener('change', (e) => doAction({ act: 'theme', theme: (e.target as HTMLSelectElement).value as Theme }));
   main.querySelector('[data-act=people]')?.addEventListener('click', () => openPeople());
   main.querySelector('[data-act=draft]')?.addEventListener('click', () => doAction({ act: 'draft', op: 'open' }));
   main.querySelector('[data-act=order]')?.addEventListener('click', () => doAction({ act: 'order', on: true }));
@@ -1063,8 +1105,19 @@ function renderDraft(): void {
 const hostRow = () => room.pub.players.find((p) => p.vip && !night.people.some((q) => q.id === p.key));
 const hostName = () => hostRow()?.name ?? 'Mike';
 
+const WORTH = 'Every game is worth up to 1,000: half for your team, half for what you scored yourself.';
+
+/** The evening's winner, when there are no gifts to pick. */
+function renderCrown(): void {
+  const rows = finishers();
+  main.innerHTML = crownScreen(rows, room.pub.family ? `${WORTH}${rows.some((r) => r.games?.some((g) => g.sat)) ? ' * Missed it, so they get the middle score.' : ''}` : '');
+  main.querySelector('[data-act=back]')?.addEventListener('click', () => doAction({ act: 'order', on: false }));
+  footer.innerHTML = '';
+}
+
 /** White elephant: who picks when, and the points behind it. */
 function renderOrder(): void {
+  if (!hasGifts()) return renderCrown();
   const rows = pickingOrder(night);
   const icon = (id: string) => gameById(id)?.icon ?? '🎲';
   main.innerHTML = `<div class="order">
@@ -1079,7 +1132,7 @@ function renderOrder(): void {
           .join('')}</span><b class="tot">${t.total}</b></li>`;
       })
       .join('')}<li style="--pc:var(--gold);animation-delay:${0.07 * rows.length}s"><b class="pl">${rows.length + 1}</b>${avatar(hostRow()?.look ?? 0, 56)}<span class="nm">${esc(hostName())}</span><span class="gs"><i>Your host picks last</i></span></li></ol>
-    <div class="order-foot"><p class="muted">Every game is worth up to 1,000: half for your team, half for what you scored yourself.${rows.some((t) => t.games.some((g) => g.sat)) ? ' * Missed it, so they get the middle score.' : ''}</p>
+    <div class="order-foot"><p class="muted">${WORTH}${rows.some((t) => t.games.some((g) => g.sat)) ? ' * Missed it, so they get the middle score.' : ''}</p>
       <button class="btn" data-act="flip">${night.winnerLast ? 'Highest score picks first instead' : 'Highest score picks last instead'}</button><button class="btn primary" data-act="back">Back to the games</button></div>
   </div>`;
   main.querySelector('[data-act=flip]')?.addEventListener('click', () => doAction({ act: 'flip' }));
@@ -1179,7 +1232,7 @@ function renderResults(): void {
           <span class="got">${got ? `+${got}` : ''}</span><b class="tot">${p.score}</b></li>`;
       })
       .join('')}</ol>
-    ${room.pub.family ? `<p class="muted">Every game is worth up to 1,000: half for your team, half for what you scored yourself.${countedAll(night.games.map((g) => g.id)) ? ' <b>That’s all three. Next up: the picking order!</b>' : ''}</p>` : ''}
+    ${room.pub.family ? `<p class="muted">${WORTH}${countedAll(night.games.map((g) => g.id)) ? ` <b>That’s all three. Next up: ${hasGifts() ? 'the picking order' : 'crowning the winner'}!</b>` : ''}</p>` : ''}
     <p class="muted">${vipHint()} Continue on your phone, or press <kbd>Enter</kbd> for the menu.</p>
   </div>`;
   footer.innerHTML = '';
@@ -1388,6 +1441,8 @@ async function boot(): Promise<void> {
       t.close();
     }
   }
+  // A room from before there were themes, or a new one, takes this laptop's.
+  wear(asTheme(room.pub.settings.theme ?? store.get(THEME_KEY)));
   history.replaceState(null, '', `${location.pathname}?room=${room.pub.room}`);
   trackPresence('host');
   keepAwake(() => true);

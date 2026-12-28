@@ -1,0 +1,190 @@
+{
+ "easy": {
+  "Thing": [
+   "Snow globe",
+   "Ugly sweater",
+   "Fruitcake",
+   "Mistletoe",
+   "Eggnog",
+   "Candy cane",
+   "Advent calendar",
+   "Gingerbread house",
+   "Snowball fight",
+   "Tree skirt",
+   "Wrapping paper",
+   "Christmas ham",
+   "Icicle",
+   "Yule log",
+   "Hot chocolate"
+  ],
+  "Place": [
+   "Santa's workshop",
+   "North Pole",
+   "Ice rink",
+   "Ski lodge",
+   "Toy store",
+   "Post office line",
+   "Chimney",
+   "Tree farm"
+  ],
+  "Person": [
+   "Mall Santa",
+   "Mrs. Claus",
+   "Ice sculptor",
+   "Caroler",
+   "The Grinch",
+   "Snowman",
+   "Shoplifter",
+   "Ebenezer Scrooge"
+  ],
+  "Action": [
+   "Decorating the tree",
+   "Ice skating",
+   "Kissing under the mistletoe",
+   "Building a snowman",
+   "Wrapping a present",
+   "Shoveling snow",
+   "Sledding",
+   "Lighting a candle"
+  ],
+  "Film or TV": [
+   "Home Alone",
+   "Elf",
+   "Die Hard",
+   "Frozen",
+   "The Polar Express",
+   "Bad Santa",
+   "Gremlins",
+   "The Nutcracker"
+  ],
+  "Song": [
+   "Jingle Bells",
+   "Silent Night",
+   "Deck the Halls",
+   "Frosty the Snowman",
+   "Let It Snow"
+  ]
+ },
+ "medium": {
+  "Situation": [
+   "Tangled Christmas lights",
+   "Burning the turkey",
+   "Falling off the roof",
+   "Hiding a present",
+   "Getting snowed in",
+   "Missing your flight home",
+   "Getting drunk at the office party",
+   "Re-wrapping a gift you got last year",
+   "Dropping the pie",
+   "Cat attacking the Christmas tree",
+   "Assembling a toy with one screw missing",
+   "Opening the wrong present"
+  ],
+  "Thing": [
+   "White elephant",
+   "Secret Santa",
+   "Stocking stuffer",
+   "Gift receipt",
+   "Lump of coal",
+   "Matching pajamas",
+   "Spiked eggnog",
+   "Naughty list",
+   "Partridge in a pear tree",
+   "Dead batteries",
+   "Christmas bonus",
+   "Inflatable Santa"
+  ],
+  "Person": [
+   "Last-minute shopper",
+   "Drunk uncle",
+   "Delivery driver",
+   "Santa's little helper",
+   "Reindeer trainer",
+   "Elf on the Shelf",
+   "Tiny Tim",
+   "Overexcited in-law"
+  ],
+  "Film or TV": [
+   "It's a Wonderful Life",
+   "Love Actually",
+   "A Christmas Story",
+   "Miracle on 34th Street",
+   "Jingle All the Way",
+   "The Santa Clause",
+   "The Holiday"
+  ],
+  "Song": [
+   "Rudolph the Red-Nosed Reindeer",
+   "Santa Baby",
+   "Winter Wonderland",
+   "All I Want for Christmas Is You",
+   "Grandma Got Run Over by a Reindeer"
+  ],
+  "Saying": [
+   "Dashing through the snow",
+   "Stirring the pot",
+   "Cold turkey",
+   "Bah, humbug!",
+   "Chestnuts roasting on an open fire"
+  ]
+ },
+ "hard": {
+  "Situation": [
+   "Pretending to love a terrible sweater",
+   "Politics at the dinner table",
+   "Finding out Santa isn't real",
+   "Waiting for the relatives to leave",
+   "Forgetting to buy your partner a gift",
+   "Sleeping on the air mattress",
+   "Splitting the holidays with your in-laws",
+   "Getting the same gift twice",
+   "Setting off the smoke alarm on Christmas morning",
+   "A gift card with no money left on it"
+  ],
+  "Thing": [
+   "Christmas spirit",
+   "Seasonal depression",
+   "Post-holiday credit card bill",
+   "Black Friday",
+   "Figgy pudding",
+   "Family newsletter",
+   "Return policy",
+   "Food baby",
+   "Peace on Earth",
+   "Christmas miracle",
+   "Frankincense",
+   "Holiday weight"
+  ],
+  "Person": [
+   "Ghost of Christmas Past",
+   "Three wise men",
+   "Good King Wenceslas",
+   "Regifter",
+   "Christmas Eve babysitter",
+   "Black sheep of the family",
+   "Neighbor with too many lights"
+  ],
+  "Film or TV": [
+   "The Nightmare Before Christmas",
+   "A Charlie Brown Christmas",
+   "National Lampoon's Christmas Vacation",
+   "Four Christmases",
+   "The Muppet Christmas Carol",
+   "White Christmas"
+  ],
+  "Song": [
+   "The Twelve Days of Christmas",
+   "I Saw Mommy Kissing Santa Claus",
+   "Baby, It's Cold Outside",
+   "Do They Know It's Christmas?",
+   "I'll Be Home for Christmas"
+  ],
+  "Saying": [
+   "It's the thought that counts",
+   "'Tis the season",
+   "He sees you when you're sleeping",
+   "Better to give than to receive",
+   "Batteries not included"
+  ]
+ }
+}

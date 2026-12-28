@@ -1,7 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { GAMES, pickerGames, shownPick } from '../src/games';
 import { packName } from '../src/ui/festive';
-import { COLORS, FESTIVE_NAMES, avatar, useFestiveIcons } from '../src/ui/avatars';
+import { setTheme } from '../src/core/theme';
+import { COLORS, avatar, useIcons } from '../src/ui/avatars';
+
+afterEach(() => setTheme('normal'));
 
 describe('game picker order', () => {
   it('puts every new game before the older ones', () => {
@@ -15,13 +18,13 @@ describe('game picker order', () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it('dresses only the Christmas 2026 games for Christmas', () => {
+  it('dresses only the newer games in the theme', () => {
     const festive = GAMES.filter((g) => g.festive).map((g) => g.logic.id);
     expect(festive.sort()).toEqual(['brain', 'halls', 'majority', 'most', 'oddone', 'poster', 'stocking']);
   });
 
   it('lists only the three featured games until the rest are switched on', () => {
-    expect(pickerGames().map((g) => g.logic.title)).toEqual(['Christmas Jeopardy', 'Christmas Family Feud', 'Pictionary']);
+    expect(pickerGames().map((g) => g.logic.id)).toEqual(['halls', 'stocking', 'poster']);
     expect(GAMES.slice(0, 3)).toEqual(pickerGames());
     expect(pickerGames(true)).toEqual(GAMES);
   });
@@ -33,18 +36,22 @@ describe('game picker order', () => {
     expect(shownPick('poster')).toBe('poster');
   });
 
-  it('goes by its Christmas name only while the other games are hidden', () => {
-    expect(packName().first).toBe('Christmas Family');
-    expect(packName(true).first).toBe('Game Night');
+  it.each([
+    ['normal', 'Family', ['Jeopardy', 'Family Feud', 'Pictionary']],
+    ['christmas', 'Christmas Family', ['Christmas Jeopardy', 'Christmas Family Feud', 'Pictionary']],
+    ['newyear', 'New Year’s Family', ['New Year’s Jeopardy', 'New Year’s Family Feud', 'Pictionary']],
+  ] as const)('%s renames the pack and its games', (t, first, titles) => {
+    setTheme(t);
+    expect(packName().first).toBe(first);
+    expect(pickerGames().map((g) => g.logic.title)).toEqual(titles);
   });
 });
 
 describe('player icons', () => {
-  it('gives 18 players different looks, in either set', () => {
+  it('gives 18 players different looks, in every set', () => {
     expect(new Set(COLORS).size).toBe(18);
-    expect(new Set(FESTIVE_NAMES).size).toBe(18);
-    for (const on of [true, false]) {
-      useFestiveIcons(on);
+    for (const set of ['office', 'festive', 'party', 'midnight'] as const) {
+      useIcons(set);
       expect(new Set(Array.from({ length: 18 }, (_, i) => avatar(i))).size).toBe(18);
     }
   });

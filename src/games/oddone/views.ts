@@ -1,6 +1,6 @@
 import type { GameViews, HostViewCtx, Pad, PadPeek, PhoneViewCtx, ShareStep } from '../../core/game';
 import type { Player } from '../../core/room';
-import { CREW_NAMES } from '../../core/share';
+import { crewName } from '../../core/share';
 import { avatar, color } from '../../ui/avatars';
 import { listNames, lookAtTv, plural } from '../../ui/common';
 import { pickList, sentScreen } from '../../ui/components';
@@ -17,7 +17,7 @@ const chip = (P: Player[], k: string | null | undefined, size = 64) => {
   return p ? `<span class="pchip" style="--pc:${color(p.look)}">${avatar(p.look, size)}<b>${esc(p.name)}</b></span>` : '';
 };
 const spot = (c: HostViewCtx, size = 72) => `<div class="lock-row oo-spot">${(c.pub.panel as string[]).map((k) => chip(c.players, k, size)).join('')}</div>`;
-const round = (p: any) => `<div class="kicker">Round ${p.round + 1}${p.team === null ? '' : ` · ${CREW_NAMES[p.team]} on the spot`}</div>`;
+const round = (p: any) => `<div class="kicker">Round ${p.round + 1}${p.team === null ? '' : ` · ${crewName(p.team)} on the spot`}</div>`;
 
 function chips(c: HostViewCtx, done: string[], keys: string[]): string {
   return keys
@@ -63,13 +63,13 @@ const host: GameViews['host'] = {
     else c.sfx.whoosh();
     switch (p.phase) {
       case 'teams':
-        el.innerHTML = meet('🤨 Odd One In', P, p.teams ? (p.teams as string[][]).map((keys, i) => ({ name: CREW_NAMES[i], color: TEAM_COLORS[i], keys })) : [{ color: TEAM_COLORS[0], keys: p.seats }]);
+        el.innerHTML = meet('🤨 Odd One In', P, p.teams ? (p.teams as string[][]).map((keys, i) => ({ name: crewName(i), color: TEAM_COLORS[i], keys })) : [{ color: TEAM_COLORS[0], keys: p.seats }]);
         return;
       case 'rules':
         el.innerHTML = `<div class="intro"><h1 class="title-l">🤨 Odd One In</h1>${rules(p)}</div>`;
         return;
       case 'ready':
-        el.innerHTML = `<div class="intro"><div class="intro-badge">🤨</div><div class="kicker">Round ${p.round + 1}</div><h1 class="title-l">${CREW_NAMES[p.team]}, you're on the spot!</h1>${spot(c)}</div>`;
+        el.innerHTML = `<div class="intro"><div class="intro-badge">🤨</div><div class="kicker">Round ${p.round + 1}</div><h1 class="title-l">${crewName(p.team)}, you're on the spot!</h1>${spot(c)}</div>`;
         return;
       case 'answer':
         el.innerHTML = `<div class="intro">${round(p)}<h1 class="title-l">Read your question in secret</h1>
@@ -80,7 +80,7 @@ const host: GameViews['host'] = {
           <p class="oo-say">${p.kind === 'who' ? "Point at your answer, all at once. It's somebody in this room." : "One at a time, say your answer out loud. Don't explain it yet."}</p>${spot(c)}</div>`;
         return;
       case 'talk':
-        el.innerHTML = `<div class="intro">${question}<p class="oo-say"><b>${p.team === null ? 'Explain your answers.' : `Interrogate the ${CREW_NAMES[p.team]}.`}</b> One of ${p.team === null ? 'you' : 'them'} was asked something else.</p>${spot(c)}</div>`;
+        el.innerHTML = `<div class="intro">${question}<p class="oo-say"><b>${p.team === null ? 'Explain your answers.' : `Interrogate the ${crewName(p.team)}.`}</b> One of ${p.team === null ? 'you' : 'them'} was asked something else.</p>${spot(c)}</div>`;
         return;
       case 'vote':
         el.innerHTML = `<div class="intro">${question}<p class="oo-say"><b>Who had the different question?</b> ${p.team === null ? 'Vote' : 'The other teams vote'} in secret.</p><div class="lock-row ml-row">${chips(c, p.voted, p.voters)}</div></div>`;
@@ -126,7 +126,7 @@ const host: GameViews['host'] = {
 const pad: GameViews['pad'] = ({ pub: p, priv: h, players: P }): Pad => {
   const handed = (h.handed ?? []) as Array<{ key: string; question: string | null }>;
   const secret = h.odd ? { text: `${rawName(P, h.odd)} is the odd one`, note: `Their question: ${h.oddQuestion} The others: ${h.main}` } : undefined;
-  const nextTeam = p.teams ? CREW_NAMES[(p.round + 1) % p.teams.length] : '';
+  const nextTeam = p.teams ? crewName((p.round + 1) % p.teams.length) : '';
   const left = (done: string[], keys: string[]) => {
     const n = keys.filter((k) => !done.includes(k)).length;
     return n ? `Waiting for ${n} of ${keys.length}. You can move on without them.` : 'Everyone is in.';
@@ -137,7 +137,7 @@ const pad: GameViews['pad'] = ({ pub: p, priv: h, players: P }): Pad => {
     case 'rules':
       return { title: 'Go through the rules', tip: 'Your phone tells you who the odd one is. Keep a straight face.', next: 'Start the game' };
     case 'ready':
-      return { title: `${CREW_NAMES[p.team]} are on the spot`, next: 'Send them their questions' };
+      return { title: `${crewName(p.team)} are on the spot`, next: 'Send them their questions' };
     case 'answer':
       return {
         title: 'They read their questions',
@@ -209,12 +209,12 @@ const phone: GameViews['phone'] = {
       case 'teams':
       case 'rules': {
         const t = p.teams ? (p.teams as string[][]).findIndex((x) => x.includes(c.me.key)) : -1;
-        return void (el.innerHTML = t < 0 ? lookAtTv() : lookAtTv(`You're with the ${CREW_NAMES[t]}`, `With ${listNames((p.teams[t] as string[]).filter((k) => k !== c.me.key).map((k) => rawName(P, k)))}`));
+        return void (el.innerHTML = t < 0 ? lookAtTv() : lookAtTv(`You're with the ${crewName(t)}`, `With ${listNames((p.teams[t] as string[]).filter((k) => k !== c.me.key).map((k) => rawName(P, k)))}`));
       }
       case 'ready':
-        return void (el.innerHTML = lookAtTv(onSpot ? "You're on the spot!" : `The ${CREW_NAMES[p.team]} are up`, onSpot ? 'Your question is coming. Keep it to yourself.' : 'You vote on them. Watch their faces.'));
+        return void (el.innerHTML = lookAtTv(onSpot ? "You're on the spot!" : `The ${crewName(p.team)} are up`, onSpot ? 'Your question is coming. Keep it to yourself.' : 'You vote on them. Watch their faces.'));
       case 'answer':
-        if (!onSpot) return void (el.innerHTML = lookAtTv(`The ${CREW_NAMES[p.team]} are reading`, 'You vote on them. Watch their faces.'));
+        if (!onSpot) return void (el.innerHTML = lookAtTv(`The ${crewName(p.team)} are reading`, 'You vote on them. Watch their faces.'));
         if (sent) return void (el.innerHTML = sentScreen('Hold that thought', 'Keep your question to yourself.'));
         el.innerHTML = `<div class="screen center"><p class="kicker">Your question. Keep it secret!</p><div class="oo-ask">${esc(pr.question)}</div><p class="muted">Think of your answer. You'll ${p.kind === 'who' ? 'point' : 'say it out loud'} in a moment.</p><button class="btn primary huge" data-ready>Got my answer</button></div>`;
         return el.querySelector('[data-ready]')!.addEventListener('click', () => send({ t: 'ready' }));
@@ -254,7 +254,7 @@ const share: GameViews['share'] = ({ pub: p, priv, mine, players }): ShareStep =
   const seated = mine.filter((k) => p.seats.includes(k));
   const asked = seated.filter((k) => p.panel.includes(k));
   if (p.phase === 'answer') {
-    if (!asked.length) return { do: 'tv', title: `The ${CREW_NAMES[p.team]} are reading`, sub: 'You vote on them. Watch their faces.' };
+    if (!asked.length) return { do: 'tv', title: `The ${crewName(p.team)} are reading`, sub: 'You vote on them. Watch their faces.' };
     const keys = asked.filter((k) => !p.ready.includes(k));
     return keys.length ? { do: 'pass', keys } : { do: 'tv', title: 'All set!', sub: 'Keep your questions to yourselves.' };
   }

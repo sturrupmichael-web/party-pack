@@ -13,6 +13,7 @@ export interface Crew {
   name: string;
   /** Player keys. */
   keys: string[];
+  captain?: string;
 }
 
 export interface Draft {

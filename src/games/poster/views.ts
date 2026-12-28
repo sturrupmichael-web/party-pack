@@ -1,7 +1,7 @@
 import type { GameViews, HostViewCtx, Pad, PadButton, PhoneViewCtx } from '../../core/game';
 import { color } from '../../ui/avatars';
 import { DRAFT_COLORS } from '../../core/draft';
-import { CREW_NAMES } from '../../core/share';
+import { crewName } from '../../core/share';
 import { listNames, lookAtTv, plural } from '../../ui/common';
 import { clock } from '../../ui/components';
 import { esc } from '../../ui/dom';
@@ -12,7 +12,7 @@ import { type Award, TEAM_DRAW_MS, type Topic } from './logic';
 const list = (names: string[]): string => listNames(names.map(esc));
 const TEAM_COLORS = ['#ff6b6b', '#6cc8ff', '#5fd98f'];
 /** Drafted teams keep their name and colour from the draft. */
-const nameT = (p: any, t: number): string => p.crews?.[t] ?? CREW_NAMES[t];
+const nameT = (p: any, t: number): string => p.crews?.[t] ?? crewName(t);
 const tint = (p: any, t: number): string => (p.crews ? DRAFT_COLORS : TEAM_COLORS)[t];
 /** The name inside a sentence. */
 const theT = (p: any, t: number): string => (p.crews ? nameT(p, t) : `the ${nameT(p, t)}`);
@@ -120,7 +120,7 @@ const pad: GameViews['pad'] = ({ pub: p, priv: h }): Pad => {
     case 'pick':
       return {
         title: `${me} picks a topic`,
-        tip: `It's on ${me}'s phone. No phone? Pass them yours.`,
+        tip: p.standIn ? `It's on ${p.names[p.seats.indexOf(p.standIn)]}'s phone, to pass to ${me}. Or pass them yours.` : `It's on ${me}'s phone. No phone? Pass them yours.`,
         peeks: [{ key: String(p.drawer), name: me, kicker: 'Pick one to draw. Keep it secret!', choices: ((h.choices ?? []) as Topic[]).map((t, i) => ({ id: `pick:${i}`, label: t.text, sub: `${t.kind} · ${t.pts} points` })) }],
         groups: [{ cols: 1, small: true, buttons: [{ id: 'skip', label: `Skip ${me}` }] }],
       };
@@ -187,9 +187,16 @@ const share: GameViews['share'] = ({ pub: p, mine }) => {
   return { do: 'tv', title: p.phase === 'teams' && p.teams ? 'Find your team' : undefined };
 };
 
+/** The captain's phone always offers to go to the artist, who may not have one. */
+const lend: GameViews['lend'] = ({ pub: p, mine }) => {
+  const artist = p.seats[p.drawer];
+  return p.phase === 'pick' && mine.includes(p.standIn) && !mine.includes(artist) ? { to: artist, from: p.standIn, secret: true } : null;
+};
+
 export const posterViews: GameViews = {
   pad,
   share,
+  lend,
   host: {
     key: (c) => `${c.pub.step}:${JSON.stringify([c.pub.teams, c.pub.here, c.pub.last?.by])}`,
     slide: ({ pub: p }) => {

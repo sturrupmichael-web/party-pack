@@ -8,6 +8,7 @@
 import type { Draft } from './draft';
 import { type Grade } from './ledger';
 import { NAME_MAX, cleanName } from './room';
+import type { Theme } from './theme';
 
 export interface Relative {
   /** Also their player key in the room. */
@@ -37,6 +38,28 @@ export interface Night {
   introduced?: number;
   /** When the gift exchange was last explained on the TV. */
   explained?: number;
+  /** Whose points these are. Before there were themes, every night was Christmas. */
+  theme?: Theme;
+  /** The other themes' points, put away until somebody goes back to them. */
+  kept?: Partial<Record<Theme, Points>>;
+}
+
+/** The part of a night that belongs to one theme, so Christmas points never count at New Year's. */
+type Points = Pick<Night, 'games' | 'fixes' | 'introduced' | 'explained'>;
+
+/** Put this theme's points away and get the other's out. The people and their teams stay. */
+export function changeTheme(n: Night, to: Theme): void {
+  const from = n.theme ?? 'christmas';
+  n.theme = to;
+  if (from === to) return;
+  const { games, fixes, introduced, explained } = n;
+  n.kept = { ...n.kept, [from]: { games, fixes, introduced, explained } };
+  const back = n.kept[to];
+  delete n.kept[to];
+  n.games = back?.games ?? [];
+  n.fixes = back?.fixes ?? {};
+  n.introduced = back?.introduced;
+  n.explained = back?.explained;
 }
 
 /** Longer than any one evening, so the next one starts with the introduction again. */
@@ -103,6 +126,9 @@ export function ranked(n: Night): Tally[] {
   const best = (t: Tally) => Math.max(0, ...t.games.filter((g) => !g.sat).map((g) => g.points));
   return tally(n).sort((a, b) => b.total - a.total || best(b) - best(a) || b.person.luck - a.person.luck);
 }
+
+/** Best first, sharing a place when the points are level. A coin toss is fine for gifts but not for a crown. */
+export const places = (totals: number[]): number[] => totals.map((x) => 1 + totals.filter((y) => y > x).length);
 
 export function pickingOrder(n: Night): Tally[] {
   const list = ranked(n);

@@ -255,6 +255,174 @@
           {"q":"In 1939, this wartime president moved Thanksgiving to make Christmas shopping season longer.","a":"Franklin Roosevelt","also":["FDR"]}
         ]
       }
+    },
+    {
+      "id": "lyrics",
+      "name": "Finish the Lyric",
+      "short": "Lyrics",
+      "icon": "🎤",
+      "clues": {
+        "100": [
+          {"q":"\"Dashing through the snow, in a one-horse open\" this.","a":"Sleigh","note":"Sing the rest."},
+          {"q":"\"Deck the halls with boughs of\" this.","a":"Holly"}
+        ],
+        "200": [
+          {"q":"\"With a corncob pipe and a button\" this, \"and two eyes made out of coal\".","a":"Nose"},
+          {"q":"\"Said the night wind to the little\" this, \"Do you see what I see?\"","a":"Lamb"}
+        ],
+        "300": [
+          {"q":"\"City sidewalks, busy sidewalks, dressed in holiday\" this.","a":"Style"},
+          {"q":"\"Oh, the weather outside is\" this, \"but the fire is so delightful\".","a":"Frightful"}
+        ],
+        "400": [
+          {"q":"\"Hark! The herald\" these \"sing\".","a":"Angels"},
+          {"q":"\"Now bring us some\" this, \"and a cup of good cheer\".","a":"Figgy pudding"}
+        ],
+        "500": [
+          {"q":"In Away in a Manger, \"the cattle are\" doing this, and \"the baby awakes\".","a":"Lowing"},
+          {"q":"Dr. Seuss's \"mean one\" has a brain full of spiders and this in his soul.","a":"Garlic"}
+        ]
+      }
+    },
+    {
+      "id": "cartoons",
+      "name": "Christmas Cartoons",
+      "short": "Cartoons",
+      "icon": "📺",
+      "clues": {
+        "100": [
+          {"q":"This green grouch steals every present in Whoville.","a":"The Grinch","also":["Grinch"]},
+          {"q":"Put a magic hat on this snowman and he says \"Happy birthday!\"","a":"Frosty","also":["Frosty the Snowman"]}
+        ],
+        "200": [
+          {"q":"A Charlie-in-the-Box and a train with square wheels live here.","a":"Island of Misfit Toys","also":["The Island of Misfit Toys"]},
+          {"q":"Dr. Seuss's Christmas thief ties a horn on this poor dog.","a":"Max"}
+        ],
+        "300": [
+          {"q":"This tiny girl from Whoville asks why her tree is being taken.","a":"Cindy Lou Who","also":["Cindy Lou"]},
+          {"q":"He tells the Christmas story in the Peanuts special, blanket in hand.","a":"Linus"}
+        ],
+        "400": [
+          {"q":"This prospector hunts for silver and gold in the Rudolph special.","a":"Yukon Cornelius"},
+          {"q":"In the Rudolph special, Hermey the elf has this career plan that isn't toys.","a":"Dentistry","also":["Dentist"]}
+        ],
+        "500": [
+          {"q":"This jazz pianist wrote the music for the Peanuts Christmas special.","a":"Vince Guaraldi","also":["Guaraldi"]},
+          {"q":"This horror star narrated the 1966 Dr. Seuss Christmas cartoon.","a":"Boris Karloff","also":["Karloff"]}
+        ]
+      }
+    },
+    {
+      "id": "toys",
+      "name": "Toys of Christmas Past",
+      "short": "Toys",
+      "icon": "🧸",
+      "clues": {
+        "100": [
+          {"q":"This little robot owl with big ears talked all night in 1998.","a":"Furby","note":"Whose did you want to throw out the window?"},
+          {"q":"You only find these Danish bricks when you step on one barefoot.","a":"Lego","also":["Legos"]}
+        ],
+        "200": [
+          {"q":"Shoppers fought over this giggling Sesame Street toy in 1996.","a":"Tickle Me Elmo","also":["Elmo"]},
+          {"q":"This metal spring walks down the stairs by itself.","a":"Slinky"}
+        ],
+        "300": [
+          {"q":"\"You'll shoot your eye out\" if you get this for Christmas.","a":"BB gun","also":["Red Ryder","Air rifle"]},
+          {"q":"This 2006 Nintendo had whole families bowling in the living room.","a":"Wii","also":["Nintendo Wii"]}
+        ],
+        "400": [
+          {"q":"In 1952, kids had to bring their own vegetable to play with this toy.","a":"Mr. Potato Head","also":["Potato Head"]},
+          {"q":"This wobbly two-wheeled ride was the hot gift of 2015, sometimes on fire.","a":"Hoverboard"}
+        ],
+        "500": [
+          {"q":"This storytelling 1980s teddy had a cassette player in his back.","a":"Teddy Ruxpin"},
+          {"q":"In 1975, people paid four dollars for this lump in a box with air holes.","a":"Pet Rock"}
+        ]
+      }
+    },
+    {
+      "id": "dickens",
+      "name": "Bah, Humbug!",
+      "short": "Humbug",
+      "icon": "👻",
+      "clues": {
+        "100": [
+          {"q":"He's the miser in A Christmas Carol.","a":"Ebenezer Scrooge","also":["Scrooge"]},
+          {"q":"\"God bless us, every one!\" says this little boy.","a":"Tiny Tim"}
+        ],
+        "200": [
+          {"q":"He wrote A Christmas Carol.","a":"Charles Dickens","also":["Dickens"]},
+          {"q":"The first spirit takes Scrooge to see this.","a":"The past","also":["Christmas past","His past"]}
+        ],
+        "300": [
+          {"q":"This dead business partner turns up rattling his chains.","a":"Jacob Marley","also":["Marley"]},
+          {"q":"He's Scrooge's freezing, underpaid clerk.","a":"Bob Cratchit","also":["Cratchit"]}
+        ],
+        "400": [
+          {"q":"Bill Murray plays a mean TV boss with ghosts in this 1988 comedy.","a":"Scrooged"},
+          {"q":"The last spirit shows Scrooge his own name on this.","a":"A gravestone","also":["Tombstone","Grave","Headstone"]}
+        ],
+        "500": [
+          {"q":"A Christmas Carol was first published in this decade.","a":"The 1840s","also":["1840s","1843"]},
+          {"q":"Scrooge's jolly first boss threw great Christmas parties. Name him.","a":"Fezziwig"}
+        ]
+      }
+    },
+    {
+      "id": "snow",
+      "name": "Snow & Ice",
+      "short": "Snow",
+      "icon": "❄️",
+      "clues": {
+        "100": [
+          {"q":"In winter, cities scatter this on icy roads.","a":"Salt","also":["Road salt"]},
+          {"q":"This hairy monster supposedly lives in the Himalayas.","a":"Yeti","also":["Abominable Snowman"]}
+        ],
+        "200": [
+          {"q":"This house is built from blocks of snow.","a":"An igloo","also":["Igloo"]},
+          {"q":"Polar bears never eat these birds, because they live at opposite poles.","a":"Penguins","also":["Penguin"]}
+        ],
+        "300": [
+          {"q":"This machine smooths the ice at a hockey game.","a":"Zamboni"},
+          {"q":"The Matterhorn is on the border of Italy and this country.","a":"Switzerland"}
+        ],
+        "400": [
+          {"q":"In this Olympic sport, you go down an ice track headfirst.","a":"Skeleton"},
+          {"q":"Jamaica's team in this Olympic sport inspired Cool Runnings.","a":"Bobsled","also":["Bobsleigh"]}
+        ],
+        "500": [
+          {"q":"The biathlon is cross-country skiing and this.","a":"Shooting","also":["Rifle shooting"]},
+          {"q":"In this Olympic sport, you slide a 40-pound stone toward a target called the house.","a":"Curling"}
+        ]
+      }
+    },
+    {
+      "id": "tv",
+      "name": "Christmas on TV",
+      "short": "TV",
+      "icon": "🎁",
+      "clues": {
+        "100": [
+          {"q":"The Simpsons brought home this greyhound in their first Christmas episode.","a":"Santa's Little Helper"},
+          {"q":"Michael Scott ruins the gift swap with a $400 iPod on this sitcom.","a":"The Office","also":["Office"]}
+        ],
+        "200": [
+          {"q":"Lucy from Peanuts says she never gets this, her real Christmas wish.","a":"Real estate","also":["Property"],"note":"Same, Lucy. Same."},
+          {"q":"Paul Hollywood gives this to his favorite bakers, even at Christmas.","a":"Handshake","also":["A handshake"]}
+        ],
+        "300": [
+          {"q":"Ross teaches his son about Hanukkah dressed as this \"holiday\" animal.","a":"Armadillo","also":["The Holiday Armadillo"]},
+          {"q":"This British time traveler has a Christmas special, and a phone box.","a":"Doctor Who","also":["The Doctor"]}
+        ],
+        "400": [
+          {"q":"Mr. Hankey, a talking Christmas poo, comes from this cartoon.","a":"South Park"},
+          {"q":"This movie series had a 1978 holiday special so bad that it aired only once.","a":"Star Wars"}
+        ],
+        "500": [
+          {"q":"British viewers watched Matthew die on Christmas Day 2012 on this drama.","a":"Downton Abbey"},
+          {"q":"Darlene Love sang for this late-night host every Christmas for almost 30 years.","a":"David Letterman","also":["Letterman"]}
+        ]
+      }
     }
   ],
   "finals": [

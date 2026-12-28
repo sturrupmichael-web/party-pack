@@ -6,6 +6,7 @@
  */
 import type { GameCtx, Seat } from './game';
 import { shuffle } from './rng';
+import { themed } from './theme';
 
 /** The phone a seat is played from: its own, unless it's a name on someone else's. */
 export const phoneOf = (s: { key: string; phone?: string }): string => s.phone ?? s.key;
@@ -43,13 +44,32 @@ export function dealTeams(seats: Seat[], count: number, rand: () => number): str
   return teams;
 }
 
+/**
+ * Whose phone gets passed to `up`, whose turn it is to pick something. With captains, it's always
+ * the captain's, even when `up` has a phone too. Without one, it's the first teammate's with a
+ * phone, but only if `up` hasn't got one. Null when `up` is already on that phone, or nobody on the
+ * team has one: then they use the host's.
+ */
+export function standIn(team: string[], up: string | null, ctx: GameCtx): string | null {
+  const phones = ctx.phones;
+  if (!phones || !up || !team.includes(up)) return null;
+  const captain = ctx.crews?.map((c) => c.captain).find((k) => k && team.includes(k));
+  if (captain && phones[captain]) return phones[captain] === phones[up] ? null : captain;
+  return phones[up] ? null : (team.find((k) => phones[k]) ?? null);
+}
+
 /** From this many players, games built for a handful switch to teams of about five. */
 export const CROWD = 9;
 /** Fewest who can rehearse that: two teams of two. */
 const MIN_CROWD = 4;
 export const isCrowd = (players: number, ctx: GameCtx): boolean => players >= (ctx.rehearse ? MIN_CROWD : CROWD);
 export const MAX_CREWS = 3;
-export const CREW_NAMES = ['Reindeer', 'Snowmen', 'Elves'];
+const CREW_NAMES = {
+  normal: ['Hotshots', 'Underdogs', 'Wildcards'],
+  christmas: ['Reindeer', 'Snowmen', 'Elves'],
+  newyear: ['Poppers', 'Sparklers', 'Fireworks'],
+};
+export const crewName = (t: number): string => themed(CREW_NAMES)[t];
 
 /** Two or three teams of about five, or one for each phone when every team has its own. */
 export function dealCrews(seats: Seat[], rand: () => number): string[][] {
