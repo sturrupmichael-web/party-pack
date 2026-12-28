@@ -25,6 +25,37 @@ function secretMove(id: string, pub: any, key: string, any: <T>(xs: T[]) => T): 
   return pub.phase === 'vote' ? { t: 'vote', target: any(pub.panel.filter((k: string) => k !== key)) } : { t: 'ready' };
 }
 
+/** One move in Loose Letters, and how long it took: people solve once most of the phrase is showing. */
+function looseMove(h: ReturnType<typeof hostTable>, pub: any, live: PadButton[], phoneless: boolean): number {
+  const any = <T,>(xs: T[]): T => xs[Math.floor(h.rand() * xs.length)];
+  const hidden = pub.words.flat().filter((c: string | null) => c === null).length / pub.words.flat().length;
+  const act = (id: string) => {
+    const [t, l] = id.split(':');
+    const by = t === 'buzz' ? pub.teams[Number(l)][0] : pub.picker;
+    expect(phoneless ? h.act(id) : h.send(by, { t, l }), `loose ${pub.phase} ${id}`).toBe(true);
+  };
+  const one = (re: RegExp) => live.filter((b) => re.test(b.id)).map((b) => b.id);
+  const jump = one(/^buzz/);
+  if (pub.phase === 'oops') return h.tap({ t: 'next' }), 9000;
+  if (pub.phase === 'flurry') {
+    if (jump.length && h.rand() < (1 - hidden) * 0.25) act(any(jump));
+    else h.tap({ t: 'next' });
+    return 4500;
+  }
+  if (jump.length && hidden < 0.45 && h.rand() < 0.05) return act(any(jump)), 5000;
+  if (pub.phase === 'letter') {
+    // Good guesses more often than not.
+    const text = h.hostPriv().answer.toUpperCase();
+    const letters = one(/^letter/);
+    const good = letters.filter((id) => text.includes(id.slice(7)));
+    return act(any(good.length && h.rand() < 0.7 ? good : letters)), 12_000 + h.rand() * 6000;
+  }
+  if (h.rand() < (hidden < 0.2 ? 0.9 : hidden < 0.45 ? 0.35 : 0)) return act('solve'), 6000;
+  if (!pub.goes) return phoneless ? h.act('pass') : h.send(pub.picker, { t: 'pass' }), 5000;
+  if (one(/^spin/).length && h.rand() < 0.75) return act('spin'), 6000;
+  return act(any(one(/^vowel/).length ? one(/^vowel/) : ['solve'])), 8000;
+}
+
 /**
  * One whole game at a plausible pace. The host taps through their pad; players
  * buzz, pick and bet on phones where the game lets them. `phoneless` has every
@@ -49,7 +80,7 @@ function play(mod: GameModule, seats: Seat[], seed: number, phoneless = false, r
     let secs = 4 + h.rand() * 3;
     if (pub.phase === 'teams') secs = 25;
     else if (pub.phase === 'rules') secs = 35;
-    else if (['reveal', 'over'].includes(pub.phase)) secs = (mod.logic.id === 'halls' ? 9 : 25) + h.rand() * 8;
+    else if (['reveal', 'over'].includes(pub.phase)) secs = (['halls', 'loose'].includes(mod.logic.id) ? 9 : 25) + h.rand() * 8;
     else if (pub.phase === 'bets') secs = 10 + h.rand() * 10;
     // Secret things go round the phones: one hand-over a name, all phones at once.
     const passes = shares.map((x) => (x.do === 'pass' ? x.keys : [])).filter((x) => x.length);
@@ -66,6 +97,8 @@ function play(mod: GameModule, seats: Seat[], seed: number, phoneless = false, r
       h.wait((6 + h.rand() * 9 + (pub.phase === 'steal' ? 15 : 0)) * 1000);
       const good = rulings.filter((b) => /^(hit|right)/.test(b.id));
       tap(good.length && h.rand() < 0.6 ? good[0] : rulings.find((b) => /^(miss|wrong)/.test(b.id)) ?? any(rulings));
+    } else if (mod.logic.id === 'loose' && ['flurry', 'turn', 'letter', 'oops'].includes(pub.phase)) {
+      h.wait(looseMove(h, pub, live, phoneless));
     } else if (once(/^pick/).length) {
       h.wait((5 + h.rand() * 6) * 1000);
       if (phoneless) tap(any(once(/^pick/)));
@@ -147,7 +180,7 @@ describe.each(HOSTED.map((g) => [g.logic.title, g.logic.id]))('%s with a host', 
     expect(seen[1]).toBe('rules');
   });
 
-  it.runIf(['halls', 'stocking', 'majority'].includes(id))('only the host is told the answers before they go up', () => {
+  it.runIf(['halls', 'stocking', 'majority', 'loose'].includes(id))('only the host is told the answers before they go up', () => {
     const h = hostTable(mod.logic, seatsOn([2, 2, 2]));
     let checked = 0;
     for (let i = 0; i < 200 && !mod.logic.isOver(h.s); i++) {

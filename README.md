@@ -18,7 +18,7 @@ Served at **https://michaelsturrup.com/party-pack/**:
 The **Theme** drop-down in the lobby (on the TV and on the host's phone) switches the whole evening between **Normal**,
 **Christmas** and **New Year's**. The TV remembers it, and a new laptop starts in Normal.
 
-- **Questions, clues and topics** change in the three main games: Jeopardy, Family Feud and Pictionary. Each has a
+- **Questions, clues and topics** change in the main games, Jeopardy, Family Feud and Loose Letters, and in Pictionary. Each has a
   `normal.json`, `christmas.json` and `newyear.json`.
 - **The look** changes everywhere except the ten oldest games: colours, scenery, player icons, team names and game names. The four other newer
   games (Odd One In, Most Likely To, Same Brain, Two-Team Feud) keep their questions.
@@ -42,6 +42,7 @@ The theme itself is `src/core/theme.ts`; the looks are `src/styles/themes.css` (
 | ✏️ **Doodle Relay**: everyone gets a secret prompt and draws it on their phone. Books pass along: guess the drawing, draw the guess, and so on (up to 6 steps). Then each book replays on the TV. A guess that matches what was being drawn scores 100 for guesser and drawer; a book that ends back on its prompt scores 100 for everyone in it. Prompts live in `src/games/doodle/content.json`. | Draw-and-guess chain | 3–8 | ✅ |
 | 🎲 **Tumble Steps**: everyone gets 4 dice and turns go around one die at a time until everyone is out; flick from your phone (drag back to aim and set power, let go). Dice re-roll every time they tumble down a step and knock each other around. Dice are 3D and really roll: the face they land on comes from how they rolled. The ×4 step is three pockets with holes between them; drop in a hole and the die is out. Dice only ever go down a level: knocks and bounces can't push them back up a step. Once all dice are thrown each die scores face × its step (×1 to ×4); off the end or stuck on the launch pad scores nothing. Board points ×25 to the scoreboard. | Dexterity / physics | 2–8 | ✅ |
 | 🧦 **Family Feud** (changes with the theme): three teams and a host. Five stockings (or tiles, or balloons) hide five popular answers. One player from each team faces off. The host reads the question and opens the buzzers, any phone on a team can buzz for whoever is up, and the first right answer wins the stockings for their team, which guesses out loud until it has three strikes (lumps of coal at Christmas). Then each of the other teams gets one guess to steal the pot. Two teams with five players or fewer, or if the host prefers. The teams from Jeopardy carry over. The first question to start after 19 minutes is the last, for double points. | Survey guessing with a host | 2–15 + host | ✅ |
+| 🧺 **Loose Letters** (changes with the theme): the wind has blown a phrase off the washing line. Two to four teams (eight people are four pairs) and a host. A turn is two goes: spin the weathervane and call a consonant, scoring for each one found, or buy a vowel for 100. A gust takes the points your letters made in this phrase, a tangle ends your turn, and the magpie takes its points from the leaders. Solving is worth 600. Any other team can **jump in** and solve once a phrase, for −250 if they're wrong. Every third phrase is a **Flurry**: letters blow back one at a time and anyone can buzz, for less the longer it takes. The first phrase to start after 17 minutes is the last, for double: about 22 to 30 minutes in all. | Spin, guess letters, solve, with a host | 4–17 + host | ✅ |
 | 🤨 **Odd One In**: everyone reads the same question on a phone, except one player whose question was slightly different, and nobody is told, not even them. They say their answers out loud, then see the question most people had, and the odd one has to talk their way out of it. Everyone votes with a tap: 300 for spotting them; the odd one gets 100 per player fooled, plus 500 if they aren't the clear top vote. The host sees who the odd one is. It ends after the full lap closest to 23 minutes. With nine or more there are up to three teams: one team at a time is on the spot, only the others vote, fooling someone is worth 50, and the odd one's team gets 150 each if they're caught. | Hidden question, group argument, with a host | 3–15 + host | ✅ |
 | 👉 **Most Likely To**: everyone secretly picks who fits the prompt best (yourself included). Matching the most popular pick scores 300, or 150 in a tie. With their vote, anyone can secretly bet that they'll be the top pick: right wins 500 (250 in a tie), wrong loses 200, and the TV shows the bets after the votes. The first round to start after 20 minutes is the last, then everyone's record goes on the TV. | Secret vote + bets, with a host | 3–15 + host | ✅ |
 | 🧠 **Same Brain**: teams of two (one of three when the number is odd), or up to three big teams with nine or more. Two people go up, the host reads a prompt and counts them in, and both say their answer out loud at once. The host decides if it's the same: 300. Every third round asks “which of you…?” and they point, for 150. The first round to start after 21 minutes is the last, for double points. The winning team gets +500. | Partner matching with a host | 4–15 + host | ✅ |
@@ -93,9 +94,9 @@ The theme itself is `src/core/theme.ts`; the looks are `src/styles/themes.css` (
   - **Captains draft the teams** (🧢 on the TV or the host's phone). Two or three captains take turns in a snake (1-2-3, 3-2-1), each
     on whichever phone they joined with; the host can pick for any of them, undo or start over, and names can be clicked on the TV.
     Set captains and team names under 🧢, or with `#captains=Ann:The Ants,Bob:The Bees` on the link (after `#family=…`, join it
-    with `&`). They last for the evening, like the names. The finished teams play Jeopardy, Family Feud
-    and Pictionary, and people moved with 👥 stay moved. Without a finished draft, each game deals teams as usual (`src/core/draft.ts`).
-  - **One evening's points per person**, over those three games. Each is worth up to 1,000: half is what your team made while you
+    with `&`). They last for the evening, like the names. The finished teams play Jeopardy, Family Feud,
+    Loose Letters and Pictionary, and people moved with 👥 stay moved. Without a finished draft, each game deals teams as usual (`src/core/draft.ts`).
+  - **One evening's points per person**, over Jeopardy, Family Feud, Loose Letters and Pictionary. Each is worth up to 1,000: half is what your team made while you
     were on it, half what you made yourself, each as a share of the best in the room. Rounds you sat out count as a typical score,
     and missing a whole game gets you its middle score (`src/core/ledger.ts`, `src/core/night.ts`).
   - **🏆 Crown the winner** ends a Normal or New Year's evening with a podium and everyone's place. Ties share.
@@ -170,7 +171,7 @@ names added to a phone sit the game out.
 
 ## Adding content
 
-Each game's prompts live in `src/games/<game>/content.json`, or one file for each theme in the three main games. Edit the JSON and push; the build picks it up.
+Each game's prompts live in `src/games/<game>/content.json`, or one file for each theme in the games that change with it. Edit the JSON and push; the build picks it up.
 
 | Game | File | Format |
 | --- | --- | --- |
@@ -185,6 +186,7 @@ Each game's prompts live in `src/games/<game>/content.json`, or one file for eac
 | Odd One In | `src/games/oddone/content.json` | `pairs`: `{ "kind": "number" \| "text" \| "who", "a": "…", "b": "…" }`, plus an optional `pre` such as `"$"` for numbers. Either question can be the odd one, so an answer to one should be believable for the other. |
 | Two-Team Feud | `src/games/majority/content.json` | `questions`: `id`, `q`, `talk` (the talking point after the round) and `a`, six answers with the most popular first. Each answer is `["What the TV shows", ...other wordings that count]`. Plurals, -ing/-ed endings and small typos are handled for you. |
 | Jeopardy | `src/games/halls/{normal,christmas,newyear}.json` | twelve `categories`, each with `clues` by value (`"100"` to `"500"`): `q`, `a`, `also` (other wordings that count) and an optional `note` (something to argue about, shown with the answer). Every value needs at least two clues. `finals` holds the last clues. No clue may mention another clue's answer; `npm test` checks. |
+| Loose Letters | `src/games/loose/{normal,christmas,newyear}.json` | Categories, each with a list of phrases. Letters, spaces, `'`, `-`, `,` and `?` only, no word (or hyphenated pair) over 14 characters, and no more than four rows on the TV. `npm test` checks. |
 | Pictionary | `src/games/poster/{normal,christmas,newyear}.json` | `easy` (100), `medium` (200) and `hard` (300), each a set of kinds (shown on the TV as a hint) with a list of topics, up to 50 characters. A game uses about 15 from each level. |
 | Phish or Legit | `src/games/phish/content.json` | See below. |
 

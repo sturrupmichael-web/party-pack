@@ -469,3 +469,22 @@ h2 { margin: .2em 0; }
 .pp-list > .btn { width: 100%; background: var(--bg2); color: var(--ink); }
 /* Short phones: drop the taglines, so Start still fits under the button for typing names. */
 @media (max-height: 700px) { .vip-menu:has(> [data-people]) .glist .gbtn small { display: none; } }
+
+/* ---- Loose Letters ---- */
+.ll-mini { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; }
+.ll-mini span { display: flex; gap: 2px; }
+.ll-mini i { min-width: 17px; height: 26px; display: grid; place-items: center; font-style: normal; font-size: 18px; font-weight: 900; }
+.ll-mini i.gone { border-bottom: 3px solid var(--muted); }
+.ll-turn { position: relative; justify-content: center; }
+.ll-turn p { margin: 0; }
+.ll-keys { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.ll-keys button { height: 58px; border: 0; border-radius: 12px; background: var(--panel); font-size: 1.5em; font-weight: 900; box-shadow: 0 4px 0 rgba(0, 0, 0, .35); }
+.ll-keys button:active { background: var(--gold); color: var(--bg); }
+.ll-keys button:disabled { background: none; box-shadow: none; color: var(--line); }
+.bh-buzzer.ll-jump { width: min(64vw, 38vh); font-size: 2.2em; }
+/* Nothing to tap until the arrow on the TV has stopped. */
+.ll-after { display: flex; flex-direction: column; gap: 14px; animation: ll-after .2s 3s backwards; }
+@keyframes ll-after { from { opacity: 0; visibility: hidden; } }
+.ll-wait { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; visibility: hidden; animation: ll-wait 3s; }
+@keyframes ll-wait { from, to { visibility: visible; } }
+@media (max-height: 640px) { .ll-keys button { height: 46px; } .ll-turn { gap: 8px; } }

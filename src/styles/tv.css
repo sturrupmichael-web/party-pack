@@ -806,3 +806,53 @@ body.tv { overflow: hidden; background: radial-gradient(ellipse at 50% 0%, #2a1d
 .su-team h2.named { font-size: 25px; min-height: 53px; }
 .su-team h2.named span { min-width: 0; overflow-wrap: anywhere; line-height: 1.1; }
 .su-intro .su-team h2.named { font-size: 32px; }
+
+/* ---- Loose Letters: a washing line and a weathervane ---- */
+.ll-screen { --rope: #e9d9b0; --peg: #c98d4b; --cloth: #fffaf0; --cloth-ink: #2b1a5c; gap: 12px; }
+.ll-head { flex: none; display: flex; align-items: center; justify-content: center; gap: 28px; }
+.ll-cat { padding: 6px 34px; border-radius: 99px; background: var(--gold); color: var(--bg); font-size: 40px; font-weight: 900; }
+.ll-worth { font-size: 32px; font-weight: 700; color: var(--muted); }
+.ll-worth:empty { display: none; }
+.ll-worth b { color: var(--ink); }
+.ll-main { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; gap: 36px; }
+.ll-lines { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; }
+/* The rope runs behind each row, and every card hangs from it by a peg. */
+.ll-row { position: relative; width: 100%; display: flex; justify-content: center; gap: 56px; padding-top: 14px; }
+.ll-row::before { content: ''; position: absolute; left: 0; right: 0; top: 12px; height: 6px; border-radius: 6px; background: var(--rope); }
+.ll-word { display: flex; gap: 8px; }
+.ll-word i { position: relative; width: 72px; height: 98px; display: grid; place-items: center; font-style: normal; font-size: 64px; font-weight: 900; }
+.ll-word .ll-mark { width: 34px; }
+.ll-card { border: 4px dashed color-mix(in srgb, var(--muted) 65%, transparent); background: rgba(0, 0, 0, .18); border-top-color: transparent; border-radius: 6px 6px 16px 16px; }
+.ll-card::before { content: ''; position: absolute; z-index: 1; left: calc(50% - 6px); top: -16px; width: 12px; height: 28px; border-radius: 4px; background: var(--peg); }
+.ll-card b { opacity: 0; }
+.ll-card.up { border: 0; background: var(--cloth); color: var(--cloth-ink); box-shadow: 0 8px 0 rgba(0, 0, 0, .25); transform-origin: 50% 0; animation: ll-peg .7s var(--d, 0s) cubic-bezier(.2, .9, .3, 1.2) backwards; }
+.ll-card.up b { opacity: 1; }
+@keyframes ll-peg { 0% { opacity: 0; transform: translate(-160px, -60px) rotate(-50deg); } 60% { opacity: 1; transform: rotate(14deg); } 80% { transform: rotate(-7deg); } }
+.ll-screen.told .ll-card.up { background: var(--gold); color: var(--bg); }
+
+.ll-ring { flex: none; position: relative; width: 500px; height: 500px; }
+.ll-ring::before { content: ''; position: absolute; inset: 50px; border-radius: 50%; border: 10px dotted var(--line); }
+.ll-petal { position: absolute; width: 96px; height: 96px; margin: -48px; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 50%; background: var(--panel); border: 4px solid var(--line); font-size: 32px; font-weight: 900; line-height: 1; transition: transform .25s; }
+.ll-petal i { font-style: normal; font-size: 34px; }
+.ll-petal i + span { font-size: 19px; }
+.ll-petal.rich { background: var(--gold); border-color: #fff; color: var(--bg); }
+.ll-petal.magpie { background: #fff; color: #1b1b2b; }
+.ll-petal.tangle, .ll-petal.gust { background: #39435c; border-color: #8fa0c4; color: #fff; }
+.ll-petal.on { z-index: 1; transform: scale(1.3); border-color: #fff; box-shadow: 0 0 44px var(--gold); }
+.ll-arrow { position: absolute; inset: 105px; overflow: visible; fill: var(--rope); stroke: rgba(0, 0, 0, .45); stroke-width: 2; transition: transform 3s cubic-bezier(.12, .7, .1, 1); }
+.ll-arrow .tip { fill: var(--gold); }
+.ll-arrow .bird { fill: var(--bad); }
+
+.ll-status { min-height: 130px; }
+.ll-status h2 { font-size: 50px; }
+.ll-status p { font-size: 32px; }
+.ll-status p b, .ll-status h2 b { font-weight: 900; }
+.ll-oops { animation: pop .4s both; }
+.ll-letters { flex: none; display: flex; justify-content: center; gap: 7px; }
+.ll-letters span { width: 50px; height: 50px; display: grid; place-items: center; border-radius: 10px; background: var(--panel); font-size: 32px; font-weight: 900; }
+.ll-letters span.gone { background: none; color: var(--line); }
+.ll-letters i { width: 24px; }
+.ll-tag { align-self: center; margin-left: 6px; font-style: normal; font-size: 20px; color: var(--muted); }
+/* Christmas: red knits on a green garland. New Year's: evening wear on a gold wire. */
+.tv[data-festive] .ll-screen { --rope: #3f9a6d; --peg: #ffd877; --cloth: #d42f3c; --cloth-ink: #fff; }
+.tv[data-theme=newyear] .ll-screen { --rope: #ffd166; --peg: #ff7ab6; --cloth: #f6f1ff; --cloth-ink: #171c4d; }

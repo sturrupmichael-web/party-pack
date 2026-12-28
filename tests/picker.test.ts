@@ -20,11 +20,11 @@ describe('game picker order', () => {
 
   it('dresses only the newer games in the theme', () => {
     const festive = GAMES.filter((g) => g.festive).map((g) => g.logic.id);
-    expect(festive.sort()).toEqual(['brain', 'halls', 'majority', 'most', 'oddone', 'poster', 'stocking']);
+    expect(festive.sort()).toEqual(['brain', 'halls', 'loose', 'majority', 'most', 'oddone', 'poster', 'stocking']);
   });
 
   it('lists only the three featured games until the rest are switched on', () => {
-    expect(pickerGames().map((g) => g.logic.id)).toEqual(['halls', 'stocking', 'poster']);
+    expect(pickerGames().map((g) => g.logic.id)).toEqual(['halls', 'stocking', 'loose']);
     expect(GAMES.slice(0, 3)).toEqual(pickerGames());
     expect(pickerGames(true)).toEqual(GAMES);
   });
@@ -33,13 +33,14 @@ describe('game picker order', () => {
     expect(shownPick('mole', true)).toBe('mole');
     expect(shownPick('mole')).toBe('halls');
     expect(shownPick('most')).toBe('halls');
-    expect(shownPick('poster')).toBe('poster');
+    expect(shownPick('poster')).toBe('halls');
+    expect(shownPick('loose')).toBe('loose');
   });
 
   it.each([
-    ['normal', 'Family', ['Jeopardy', 'Family Feud', 'Pictionary']],
-    ['christmas', 'Christmas Family', ['Christmas Jeopardy', 'Christmas Family Feud', 'Pictionary']],
-    ['newyear', 'New Year’s Family', ['New Year’s Jeopardy', 'New Year’s Family Feud', 'Pictionary']],
+    ['normal', 'Family', ['Jeopardy', 'Family Feud', 'Loose Letters']],
+    ['christmas', 'Christmas Family', ['Christmas Jeopardy', 'Christmas Family Feud', 'Loose Letters']],
+    ['newyear', 'New Year’s Family', ['New Year’s Jeopardy', 'New Year’s Family Feud', 'Loose Letters']],
   ] as const)('%s renames the pack and its games', (t, first, titles) => {
     setTheme(t);
     expect(packName().first).toBe(first);
