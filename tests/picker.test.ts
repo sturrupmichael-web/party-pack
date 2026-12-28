@@ -38,9 +38,9 @@ describe('game picker order', () => {
   });
 
   it.each([
-    ['normal', 'Family', ['Jeopardy', 'Family Feud', 'Loose Letters']],
-    ['christmas', 'Christmas Family', ['Christmas Jeopardy', 'Christmas Family Feud', 'Loose Letters']],
-    ['newyear', 'New Year’s Family', ['New Year’s Jeopardy', 'New Year’s Family Feud', 'Loose Letters']],
+    ['normal', 'Family', ['Jeopardy', 'Family Feud', 'Wheel of Fortune']],
+    ['christmas', 'Christmas Family', ['Christmas Jeopardy', 'Christmas Family Feud', 'Wheel of Fortune']],
+    ['newyear', 'New Year’s Family', ['New Year’s Jeopardy', 'New Year’s Family Feud', 'Wheel of Fortune']],
   ] as const)('%s renames the pack and its games', (t, first, titles) => {
     setTheme(t);
     expect(packName().first).toBe(first);

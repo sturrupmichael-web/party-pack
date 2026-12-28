@@ -25,7 +25,7 @@ function secretMove(id: string, pub: any, key: string, any: <T>(xs: T[]) => T): 
   return pub.phase === 'vote' ? { t: 'vote', target: any(pub.panel.filter((k: string) => k !== key)) } : { t: 'ready' };
 }
 
-/** One move in Loose Letters, and how long it took: people solve once most of the phrase is showing. */
+/** One move in Wheel of Fortune, and how long it took: people solve once most of the phrase is showing. */
 function looseMove(h: ReturnType<typeof hostTable>, pub: any, live: PadButton[], phoneless: boolean): number {
   const any = <T,>(xs: T[]): T => xs[Math.floor(h.rand() * xs.length)];
   const hidden = pub.words.flat().filter((c: string | null) => c === null).length / pub.words.flat().length;

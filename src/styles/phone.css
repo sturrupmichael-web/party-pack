@@ -470,7 +470,7 @@ h2 { margin: .2em 0; }
 /* Short phones: drop the taglines, so Start still fits under the button for typing names. */
 @media (max-height: 700px) { .vip-menu:has(> [data-people]) .glist .gbtn small { display: none; } }
 
-/* ---- Loose Letters ---- */
+/* ---- Wheel of Fortune ---- */
 .ll-mini { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; }
 .ll-mini span { display: flex; gap: 2px; }
 .ll-mini i { min-width: 17px; height: 26px; display: grid; place-items: center; font-style: normal; font-size: 18px; font-weight: 900; }
