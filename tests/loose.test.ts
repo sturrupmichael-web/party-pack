@@ -1,4 +1,4 @@
-/** Loose Letters: turns, jumping in, the wheel, Flurries and the phrases themselves. */
+/** Wheel of Fortune: turns, jumping in, the wheel, Flurries and the phrases themselves. */
 import { describe, expect, it } from 'vitest';
 import { THEMES } from '../src/core/theme';
 import { CONTENT, FLURRY, JUMP_MISS, LAST_AFTER_MS, PETALS, type Petal, ROW, SOLVE, SPECIAL, VOWEL_COST, looseLogic, puzzle, teamLimit } from '../src/games/loose/logic';

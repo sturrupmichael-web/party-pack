@@ -807,7 +807,7 @@ body.tv { overflow: hidden; background: radial-gradient(ellipse at 50% 0%, #2a1d
 .su-team h2.named span { min-width: 0; overflow-wrap: anywhere; line-height: 1.1; }
 .su-intro .su-team h2.named { font-size: 32px; }
 
-/* ---- Loose Letters: a washing line and a parasol that spins ---- */
+/* ---- Wheel of Fortune: a washing line and a parasol that spins ---- */
 .ll-screen { --rope: #e9d9b0; --peg: #c98d4b; --cloth: #fffaf0; --cloth-ink: #2b1a5c; gap: 12px; }
 .ll-head { flex: none; display: flex; align-items: center; justify-content: center; gap: 28px; }
 .ll-cat { padding: 6px 34px; border-radius: 99px; background: var(--gold); color: var(--bg); font-size: 40px; font-weight: 900; }

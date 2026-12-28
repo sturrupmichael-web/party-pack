@@ -1,5 +1,5 @@
 /**
- * Loose Letters: the wind has blown the letters off a washing line, and teams put a phrase back
+ * Wheel of Fortune (id `loose`): the wind has blown the letters off a washing line, and teams put a phrase back
  * together. Run by a host. Eight people play as four pairs.
  *
  * The wheel is a big parasol the wind spins. On its turn a team spins and calls a consonant, which adds
@@ -382,7 +382,7 @@ const mayPick = (s: LooseState, key: string, ctx: GameCtx): boolean => !!s.picke
 
 export const looseLogic: GameLogic<LooseState> = {
   id: 'loose',
-  title: 'Loose Letters',
+  title: 'Wheel of Fortune',
   get tagline() {
     return themed({ normal: '', christmas: 'Christmas phrases. ', newyear: 'New Year’s phrases. ' }) + 'Spin the wheel, find the letters, solve the phrase.';
   },
