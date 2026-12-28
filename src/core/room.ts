@@ -82,6 +82,8 @@ export interface RoomPublic {
   played: string[];
   /** The room has a family list: phones pick a name from it, and scores are the evening's. */
   family?: boolean;
+  /** How many names were on the list before, if the host might want them back. */
+  before?: number;
   /** How the evening ends, while it's on the TV: the gift picking order at Christmas, first to pick first, or else the final standings, best first. Player keys. */
   order?: string[] | null;
   /** The captains and their teams (core/draft.ts), once there are captains. */
@@ -102,6 +104,8 @@ export interface HostRoom {
   /** Kicked devices (pids) and seats (keys). */
   banned: string[];
   lastSeen: Record<string, number>;
+  /** Phones (pids) whose name the host took off the list. They have to pick again, not just come back. */
+  dropped?: string[];
   /** Who was on which team in the last Jeopardy, so Family Feud can keep them. */
   lastTeams?: string[][];
 }
@@ -294,6 +298,8 @@ export function release(r: HostRoom, key: string): void {
 /** Give everyone on the family list a seat, and drop whoever is no longer on it. */
 export function seatFamily(r: HostRoom, people: Array<{ id: string; name: string; out?: boolean }>, now: number): void {
   const gone = r.pub.players.filter((p) => p.listed && !people.some((x) => x.id === p.key));
+  const pids = Object.keys(r.pids).filter((pid) => gone.some((p) => p.key === r.pids[pid]));
+  r.dropped = [...(r.dropped ?? []).filter((pid) => !pids.includes(pid)), ...pids];
   for (const p of gone) release(r, p.key);
   r.pub.players = r.pub.players.filter((p) => !gone.includes(p));
   r.pub.family = people.length > 0;
@@ -315,6 +321,21 @@ export function seatFamily(r: HostRoom, people: Array<{ id: string; name: string
     r.pub.players.push({ key: x.id, name: x.name, look: freeLook(r), role, vip: false, connected: true, score: 0, joinedAt: now + i, listed: true });
   });
   ensureVip(r);
+}
+
+/** A host who was on the list keeps their phone and the job when the list goes. */
+export function unlistHost(r: HostRoom, keyFor: (pid: string) => string): void {
+  const p = r.pub.players.find((q) => q.vip && q.listed);
+  const pid = p && Object.keys(r.pids).find((k) => r.pids[k] === p.key);
+  if (!p || !pid) return;
+  const old = p.key;
+  p.key = keyFor(pid);
+  delete p.listed;
+  delete p.held;
+  for (const q of r.pub.players) if (q.phone === old) q.phone = p.key;
+  r.pids[pid] = p.key;
+  r.lastSeen[p.key] = r.lastSeen[old] ?? 0;
+  delete r.lastSeen[old];
 }
 
 /** "I'm the host" on a room with a family list. They get a seat of their own, off the list. */

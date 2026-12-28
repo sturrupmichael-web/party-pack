@@ -81,16 +81,19 @@ The theme itself is `src/core/theme.ts`; the looks are `src/styles/themes.css` (
   judged. If the host's phone dies, ⚙ → *Make host* hands the game to another phone in Jeopardy, Family Feud and
   Pictionary; whoever takes over stops playing, and goes back to their team when the host is handed back. Fifteen people work best as three phones with five
   names each, plus the host's. To write one: `hosted: true` in the logic, and `pad` in the views (`src/core/hosted.ts`).
-- **A family list** (👥 on the TV). Type or paste everyone's names once, or open the TV page with `#family=Ann,Bob,Cy` on the
-  end. Everyone on it has a seat straight away; on their phones they tap their name instead of typing (or several names, to share
-  a phone), and the person running things taps **I'm the host**. The names and points are kept in that laptop's browser, through a
+- **A list of names.** The host joins first, taps **✏️ Type everyone's names** on their phone and types who's playing (one at a time or
+  with commas); 👥 on the TV does the same, and so does opening the TV page with `#family=Ann,Bob,Cy` on the end. Anyone who had
+  already joined goes on the list too. Everyone on it has a seat straight away; on their phones they tap their name instead of typing (or several names, to share
+  a phone), and the person running things taps **I'm the host**. The names and points are kept in that laptop's browser for the evening, through a
   refresh or a new room code, and never go in this repo or a request to the server that serves the page. Phones in the room do get them.
+  - **Every night starts without a list.** Twelve hours after anyone last did something, the names, points and teams are cleared the next
+    time the TV page opens. 👥 → **Start a new list** does it sooner. Either way, **Use last time's names** brings back just the names.
   - The host (👥 on their phone, or on the TV) can take people out and put them back, add someone, or move them to another team,
     even in the middle of Jeopardy, Family Feud or Pictionary. If it was their turn, a teammate takes over.
   - **Captains draft the teams** (🧢 on the TV or the host's phone). Two or three captains take turns in a snake (1-2-3, 3-2-1), each
     on whichever phone they joined with; the host can pick for any of them, undo or start over, and names can be clicked on the TV.
     Set captains and team names under 🧢, or with `#captains=Ann:The Ants,Bob:The Bees` on the link (after `#family=…`, join it
-    with `&`). They stay in the laptop's browser like the names. The finished teams play Jeopardy, Family Feud
+    with `&`). They last for the evening, like the names. The finished teams play Jeopardy, Family Feud
     and Pictionary, and people moved with 👥 stay moved. Without a finished draft, each game deals teams as usual (`src/core/draft.ts`).
   - **One evening's points per person**, over those three games. Each is worth up to 1,000: half is what your team made while you
     were on it, half what you made yourself, each as a share of the best in the room. Rounds you sat out count as a typical score,

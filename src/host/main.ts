@@ -42,11 +42,12 @@ import {
   standings,
   sweep,
   touch,
+  unlistHost,
 } from '../core/room';
 import { MAX_CAPTAINS, MIN_CAPTAINS, TEAM_NAME_MAX, cleanTeam, crewOf, follow, forget, move, parseCaptains, pick, pool, restart, setCaptains, settle, undoPick, upNow } from '../core/draft';
 import { hostInput } from '../core/hosted';
 import { grade } from '../core/ledger';
-import { type Night, addPeople, changeTheme, clearPoints, findPerson, introDue, newNight, parseNames, pickingOrder, ranked, rulesDue, tally } from '../core/night';
+import { type Night, addPeople, changeTheme, clearPoints, findPerson, introDue, lapsed, newNight, parseNames, pickingOrder, ranked, rulesDue, startOver, tally } from '../core/night';
 import { phoneOf } from '../core/share';
 import { BUILD } from '../core/build';
 import { censor } from '../core/profanity';
@@ -105,6 +106,9 @@ function loadNight(): Night {
   return newNight();
 }
 const night = loadNight();
+/** The list was from another night, so this one starts without it. */
+const newEvening = lapsed(night, Date.now());
+if (newEvening) startOver(night);
 
 /** Everyone on the list, plus the host, has to fit. */
 const FAMILY_MAX = MAX_PLAYERS - 1;
@@ -120,6 +124,7 @@ function namesFromLink(): boolean {
     /* a mangled link */
   }
   history.replaceState(null, '', location.pathname + location.search);
+  night.at = Date.now();
   const had = night.people.length;
   addPeople(night, names.filter((n) => !findPerson(night, n)).slice(0, Math.max(0, FAMILY_MAX - had)), Math.random);
   captainsFromLink(hash);
@@ -330,11 +335,15 @@ function onMessage(raw: unknown): void {
     return;
   }
   const woke = touch(room, pid, now);
+  // A heartbeat from a phone somebody left in the room isn't an evening going on.
+  if (msg.type !== 'hello') night.at = now;
   switch (msg.type) {
     case 'hello':
       if (woke || msg.payload?.sync) broadcast();
       return;
     case 'join': {
+      if (msg.payload?.again && room.dropped?.includes(pid) && !room.pids[pid]) return sendTo('err', pidKey(pid), 'The host changed the list of names. Who are you?');
+      room.dropped = room.dropped?.filter((p) => p !== pid);
       const res = letIn(pid, String(msg.payload?.name ?? ''), msg.payload?.host === true, now);
       if (!res.ok) return sendTo('err', pidKey(pid), res.error);
       if (!res.rejoined) sfx.join();
@@ -463,6 +472,7 @@ function wear(t: Theme): void {
 function applyFamily(): void {
   seatFamily(room, night.people, Date.now());
   room.pub.draft = night.draft ?? null;
+  room.pub.before = night.last?.length ?? 0;
   if (!night.draft) room.pub.drafting = false;
   showTotals();
 }
@@ -484,8 +494,66 @@ function homeTeam(g: NonNullable<ReturnType<typeof openGame>>, p: Player): numbe
   return beside >= 0 ? beside : teams.reduce((best, t, i) => (t.keys.length < teams[best].keys.length ? i : best), 0);
 }
 
+/** The host's first name turns the room into one with a list. Whoever has already joined goes on it. */
+function startList(names: string[], say: (t: string) => void): void {
+  if (room.pub.phase !== 'lobby') return say('Finish this game first, then add the names.');
+  while (removeBot(room));
+  const here = [...seated(room), ...room.pub.players.filter((p) => p.role === 'audience')].filter((p) => !p.vip).map((p) => p.name);
+  addPeople(night, here.slice(0, FAMILY_MAX), Math.random);
+  resetScores(room);
+  setOrder(false);
+  applyFamily();
+  // An empty list counts as none, so say so for the first name to have somewhere to go.
+  room.pub.family = true;
+  addNames(names, say);
+  // Nothing usable was typed and nobody else is here, so it's still an ordinary room.
+  room.pub.family = night.people.length > 0;
+}
+
+function addNames(names: string[], say: (t: string) => void): void {
+  for (const raw of names) {
+    const name = tidy(raw);
+    if (findPerson(night, name)) {
+      say(`${name} is already on the list.`);
+      continue;
+    }
+    if (room.pub.players.some((p) => p.vip && p.name.toLowerCase() === name.toLowerCase())) {
+      say(`${name} is hosting, so they don’t go on the list.`);
+      continue;
+    }
+    const wrong = ensureListed(name);
+    const id = findPerson(night, name)?.id;
+    if (wrong || !id) {
+      say(wrong ?? `${name} is already here.`);
+      continue;
+    }
+    doPeople({ act: 'people', op: 'in', key: id }, say);
+  }
+}
+
+/** Everyone off the list, with their points and teams, for a different group. */
+function clearList(say: (t: string) => void): void {
+  if (room.pub.phase !== 'lobby') return say('Finish this game first.');
+  startOver(night);
+  unlistHost(room, pidKey);
+  resetScores(room);
+  delete room.lastTeams;
+  Object.assign(room.pub, { order: null, drafting: false });
+  applyFamily();
+  broadcast();
+}
+
 function doPeople(a: PeopleAction, say: (t: string) => void): void {
+  night.at = Date.now();
+  if (a.op === 'add' || a.op === 'again') {
+    const names = a.op === 'again' ? (night.last ?? []) : parseNames(String(a.name ?? '').slice(0, 600));
+    if (!names.length) return say('Enter a name.');
+    if (room.pub.family) addNames(names, say);
+    else startList(names, say);
+    return broadcast();
+  }
   if (!room.pub.family) return;
+  if (a.op === 'new') return clearList(say);
   const g = openGame();
   const place = (p: Player, team: number | null): boolean => {
     if (!g) return true;
@@ -493,15 +561,6 @@ function doPeople(a: PeopleAction, say: (t: string) => void): void {
     if (wrong) say(wrong);
     return !wrong;
   };
-  if (a.op === 'add') {
-    const name = tidy(String(a.name ?? ''));
-    if (findPerson(night, name)) return say(`${name} is already on the list.`);
-    const wrong = ensureListed(name);
-    if (wrong) return say(wrong);
-    const id = findPerson(night, name)?.id;
-    if (!id) return say(name ? `${name} is already here.` : 'Enter a name.');
-    return doPeople({ act: 'people', op: 'in', key: id }, say);
-  }
   const p = playerByKey(room, String(a.key));
   const person = night.people.find((x) => x.id === a.key);
   if (!p || !person) return;
@@ -604,6 +663,7 @@ function afterChange(): void {
 
 function doAction(a: VipAction, fromKey?: string): void {
   const say = (t: string) => (fromKey ? sendTo('err', fromKey, t) : showToast(t));
+  night.at = Date.now();
   if (room.pub.intro) {
     // Only its own button moves on, so a double tap can't skip a slide.
     if (a?.act === 'intro') {
@@ -1053,7 +1113,7 @@ function renderLobby(): void {
       <div class="kicker">Room code</div>
       <div class="code">${room.pub.room}</div>
       ${qrBig ? `<img class="qr" src="${qrBig}" alt="QR code to join room ${room.pub.room}" />` : '<div class="qr"></div>'}
-      <p class="join-tip">${family ? '<b>Tap your name</b> on your phone. Hosting? Tap <b>I’m the host</b>.' : `${picked.logic.hosted ? 'The first phone to join is the <b>host</b>. ' : ''}Sharing a phone? Join once, then tap <b>Add players</b>.`}</p>
+      <p class="join-tip">${family ? `<b>Tap your name</b> on your phone.${vip ? '' : ' Hosting? Tap <b>I’m the host</b>.'}` : `${picked.logic.hosted ? `${vip ? `<b>${esc(vip.name)}</b> is the host, and can type in everyone’s names to pick from.` : 'The first phone to join is the <b>host</b>.'} ` : ''}Sharing a phone? Join once, then tap <b>Add players</b>.`}</p>
       ${offline}
     </section>
     <section class="lobby-right">
@@ -1150,8 +1210,8 @@ function openPeople(): void {
     <h2>People${teams ? ' and teams' : ''}</h2>
     ${have ? `${peopleHtml({ players: room.pub.players, teams, open: personOpen, extra })}` : '<p>Put everyone’s names in once. On their phones they just tap their name, and points add up per person across Jeopardy, Family Feud and Pictionary.</p>'}
     <form class="pp-add"><textarea rows="${have ? 1 : 6}" placeholder="${have ? 'Add a name' : 'One name per line, or with commas. Leave out the host.'}"></textarea><button class="btn primary">Add</button></form>
-    <p class="muted small">Names and points stay in this laptop’s browser, even after a refresh or a new room code.</p>
-    <div class="sheet-actions">${night.games.length ? night.games.map((g, i) => `<button class="btn small" data-drop="${i}">Don’t count ${esc(g.title)}</button>`).join('') : ''}${have ? '<button class="btn small danger" data-fresh>Clear all points</button>' : ''}<button class="btn primary" data-act="close">Done</button></div>
+    <p class="muted small">The host can type names on their phone too. Names and points stay in this laptop’s browser for the evening, even after a refresh or a new room code.</p>
+    <div class="sheet-actions">${night.games.length ? night.games.map((g, i) => `<button class="btn small" data-drop="${i}">Don’t count ${esc(g.title)}</button>`).join('') : ''}${have ? '<button class="btn small danger" data-fresh>Clear all points</button>' : ''}${have && room.pub.phase === 'lobby' ? '<button class="btn small danger" data-new>Start a new list</button>' : ''}${!have && night.last ? `<button class="btn" data-again>Use last time’s ${night.last.length} names</button>` : ''}<button class="btn primary" data-act="close">Done</button></div>
   </div>`;
   modal.classList.remove('hidden');
   const again = () => (broadcast(), openPeople());
@@ -1171,8 +1231,7 @@ function openPeople(): void {
     const names = parseNames(box.value).filter((n) => !findPerson(night, n) && !room.pub.players.some((p) => p.vip && p.name.toLowerCase() === n.toLowerCase()));
     if (!names.length) return box.focus();
     if (night.people.length + names.length > FAMILY_MAX) return showToast(`That’s more than ${FAMILY_MAX} people and a host.`, 5000);
-    if (!room.pub.family) room.pub.family = true;
-    for (const name of names) doPeople({ act: 'people', op: 'add', name }, (t) => showToast(t, 5000));
+    doPeople({ act: 'people', op: 'add', name: names.join() }, (t) => showToast(t, 5000));
     again();
   };
   modal.querySelector('form')!.addEventListener('submit', (e) => (e.preventDefault(), add()));
@@ -1199,6 +1258,14 @@ function openPeople(): void {
     night.games.splice(Number(b.dataset.drop), 1);
     showTotals();
     again();
+  });
+  sure('[data-new]', 'Clear the names and points?', () => {
+    doPeople({ act: 'people', op: 'new' }, (t) => showToast(t, 5000));
+    openPeople();
+  });
+  modal.querySelector('[data-again]')?.addEventListener('click', () => {
+    doPeople({ act: 'people', op: 'again' }, (t) => showToast(t, 5000));
+    openPeople();
   });
   sure('[data-fresh]', 'Clear everyone’s points?', () => {
     wipePoints();
@@ -1408,7 +1475,7 @@ const linkNews = (): string => `${night.people.length} names are on the list${ni
 // ---- Boot ----------------------------------------------------------------------------------
 async function boot(): Promise<void> {
   await phoneGuard();
-  const saved = params.has('new') ? null : loadSaved();
+  const saved = params.has('new') || newEvening ? null : loadSaved();
   const want = normalizeRoomCode(params.get('room') ?? '');
   if (saved && (!want || want === saved.room.pub.room)) {
     room = saved.room;
