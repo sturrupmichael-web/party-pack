@@ -29,7 +29,6 @@
 /* Capitals in a slab take more room than the sizes in tv.css were drawn for. */
 .brand { font-size: 28px; }
 .brand b { font-weight: 400; }
-.brand.long { font-size: 24px; }
 .title-xl { font-size: 104px; }
 .title-l { font-size: 62px; line-height: 1.15; }
 .title-m { font-size: 46px; }

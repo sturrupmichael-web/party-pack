@@ -106,7 +106,7 @@ export interface HostRoom {
   lastSeen: Record<string, number>;
   /** Phones (pids) whose name the host took off the list. They have to pick again, not just come back. */
   dropped?: string[];
-  /** Who was on which team in the last Jeopardy, so Family Feud can keep them. */
+  /** Who was on which team in the last Jeopardy, so Feud can keep them. */
   lastTeams?: string[][];
 }
 

@@ -49,7 +49,7 @@
 .bh-board.deal .bh-col > :nth-child(5) { --r: 0.2s; }
 .bh-board.deal .bh-col > :nth-child(6) { --r: 0.25s; }
 
-/* Christmas Family Feud: the stockings are hung one by one, and each new line under them slides in. */
+/* Christmas Feud: the stockings are hung one by one, and each new line under them slides in. */
 .su-socks.hang .su-sock { animation: sl-hang .6s calc(.8s + var(--i) * .1s) cubic-bezier(.2, .9, .3, 1.2) both; }
 @keyframes sl-hang { from { transform: translateY(-160px) rotate(-14deg); opacity: 0; } 60% { transform: rotate(6deg); opacity: 1; } }
 .su-new { animation: sl-up .35s ease-out both; }

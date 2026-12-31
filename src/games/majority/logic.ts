@@ -1,5 +1,5 @@
 /**
- * Family Feud: two teams, one question, six hidden answers ranked from most
+ * Feud: two teams, one question, six hidden answers ranked from most
  * to least popular, and a host who has the answers on their phone. One player
  * from each team races to buzz and say an answer out loud, and the team with the
  * better one plays the board, taking turns. Three misses and the other team
@@ -284,7 +284,7 @@ export const majorityLogic: GameLogic<MajorityState> = {
   id: 'majority',
   /** The themed Feud takes the plain name in Normal. */
   get title() {
-    return themed({ normal: 'Two-Team Feud', christmas: 'Family Feud', newyear: 'Family Feud' });
+    return themed({ normal: 'Two-Team Feud', christmas: 'Feud', newyear: 'Feud' });
   },
   tagline: 'Two teams. Guess the most popular answers.',
   minPlayers: 4,

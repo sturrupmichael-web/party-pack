@@ -1,6 +1,6 @@
 /**
  * What the evening is dressed as. The host picks it from a drop-down in the lobby, and it changes
- * the look, the words, and the questions of the main games (Jeopardy, Family Feud and Loose
+ * the look, the words, and the questions of the main games (Jeopardy, Feud and Loose
  * Letters) and Pictionary. The structure of the night is the same in all three.
  *
  * It lives in the room's settings. The TV and every phone copy it here before they draw

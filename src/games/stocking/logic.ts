@@ -1,5 +1,5 @@
 /**
- * Family Feud (Christmas Family Feud and New Year's Family Feud in those themes): two or
+ * Feud (Christmas Feud and New Year's Feud in those themes): two or
  * three teams, with a host who has the answers on their phone. Five popular answers hide on a
  * board, or in stockings on the mantel at Christmas, or in balloons at New Year's. The code
  * calls them stockings, and a miss coal.
@@ -14,7 +14,7 @@
  * Nothing moves on until the host taps. The clock only decides which question is
  * the last: the first to start after LAST_CALL_MS. It's worth double.
  *
- * Every question was really asked on Family Feud, and scores the show's own points for its top five
+ * Every question was really asked on the TV show Family Feud, and scores the show's own points for its top five
  * answers. One of our own would leave out `aired`, and the TV wouldn't say it's from the show.
  */
 import type { GameCtx, GameLogic, Seat, TimerInfo } from '../../core/game';
@@ -367,7 +367,7 @@ function deal(s: StockingState, count: number, ctx: GameCtx): boolean {
 export const stockingLogic: GameLogic<StockingState> = {
   id: 'stocking',
   get title() {
-    return themed({ normal: 'Family Feud', christmas: 'Christmas Family Feud', newyear: 'New Year’s Family Feud' });
+    return themed({ normal: 'Feud', christmas: 'Christmas Feud', newyear: 'New Year’s Feud' });
   },
   get tagline() {
     return `Three teams. Guess the top ${themed({ normal: 'answers', christmas: 'Christmas answers', newyear: 'answers' })}, or steal them.`;

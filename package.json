@@ -1,7 +1,7 @@
 {
   "name": "party-pack",
   "version": "0.1.0",
-  "description": "An IT-themed party pack: a TV hosts, 3-8 players join and play on their phones.",
+  "description": "Game Night: a TV hosts, 3-8 players join and play on their phones.",
   "private": true,
   "type": "module",
   "scripts": {
