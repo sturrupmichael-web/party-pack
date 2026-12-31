@@ -8,6 +8,7 @@ import '../styles/tv.css';
 import '../styles/festive.css';
 import '../styles/themes.css';
 import '../styles/slides.css';
+import '../styles/fonts.css';
 import QRCode from 'qrcode';
 import type { GameCtx, GameModule, View, HostViewCtx, Who } from '../core/game';
 import { type HostMsg, type PeopleAction, type PhoneMsg, type StatePayload, type VipAction, isRoomCode, makeRoomCode, normalizeRoomCode, pidKey, wire } from '../core/protocol';

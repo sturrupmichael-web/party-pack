@@ -11,6 +11,7 @@ import '../styles/base.css';
 import '../styles/phone.css';
 import '../styles/festive.css';
 import '../styles/themes.css';
+import '../styles/fonts.css';
 import type { PhoneViewCtx, View } from '../core/game';
 import { type HostMsg, type PhoneMsg, type StatePayload, type VipAction, isRoomCode, normalizeRoomCode, pidKey, wire } from '../core/protocol';
 import { BOT_SEATS, MAX_PLAYERS, NAME_MAX, type Player, cleanName, onPhone, standings } from '../core/room';
