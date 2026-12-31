@@ -1,6 +1,6 @@
 /**
  * One evening with a list of names: who's coming, and their points from every
- * game that counts, added up to a picking order. It lives in the laptop's
+ * game that counts, added up. It lives in the laptop's
  * browser, apart from the room, so it survives a refresh or a new room code.
  * The names are never in the code; somebody types them in (or opens a link
  * with them after the #, which browsers don't send anywhere).
@@ -30,14 +30,10 @@ export interface Night {
   games: NightGame[];
   /** Points added or taken off by hand. */
   fixes: Record<string, number>;
-  /** The winner picks last instead of first. */
-  winnerLast?: boolean;
   /** The captains and their teams (core/draft.ts). */
   draft?: Draft;
   /** When the host was last introduced on the TV. */
   introduced?: number;
-  /** When the gift exchange was last explained on the TV. */
-  explained?: number;
   /** Whose points these are. Before there were themes, every night was Christmas. */
   theme?: Theme;
   /** When anybody last did anything, so an old list doesn't turn up on another night. */
@@ -49,38 +45,35 @@ export interface Night {
 }
 
 /** The part of a night that belongs to one theme, so Christmas points never count at New Year's. */
-type Points = Pick<Night, 'games' | 'fixes' | 'introduced' | 'explained'>;
+type Points = Pick<Night, 'games' | 'fixes' | 'introduced'>;
 
 /** Put this theme's points away and get the other's out. The people and their teams stay. */
 export function changeTheme(n: Night, to: Theme): void {
   const from = n.theme ?? 'christmas';
   n.theme = to;
   if (from === to) return;
-  const { games, fixes, introduced, explained } = n;
-  n.kept = { ...n.kept, [from]: { games, fixes, introduced, explained } };
+  const { games, fixes, introduced } = n;
+  n.kept = { ...n.kept, [from]: { games, fixes, introduced } };
   const back = n.kept[to];
   delete n.kept[to];
   n.games = back?.games ?? [];
   n.fixes = back?.fixes ?? {};
   n.introduced = back?.introduced;
-  n.explained = back?.explained;
 }
 
 /** Longer than any one evening, so the next one starts with the introduction again. */
 const EVENING_MS = 12 * 3600 * 1000;
 /** The host hasn't been introduced yet this evening. */
 export const introDue = (n: Night, now: number): boolean => !n.introduced || now - n.introduced > EVENING_MS;
-/** Nor has the gift exchange been explained. */
-export const rulesDue = (n: Night, now: number): boolean => !n.explained || now - n.explained > EVENING_MS;
 
 /** The list is from another evening. */
-export const lapsed = (n: Night, now: number): boolean => n.people.length > 0 && now - (n.at ?? Math.max(n.introduced ?? 0, n.explained ?? 0)) > EVENING_MS;
+export const lapsed = (n: Night, now: number): boolean => n.people.length > 0 && now - (n.at ?? n.introduced ?? 0) > EVENING_MS;
 
 /** A new evening: no names, teams or points. Only the theme stays, and the old names in case they're wanted. */
 export function startOver(n: Night): void {
   if (n.people.length) n.last = n.people.map((p) => p.name);
   Object.assign(n, newNight());
-  for (const k of ['draft', 'kept', 'winnerLast', 'introduced', 'explained'] as const) delete n[k];
+  for (const k of ['draft', 'kept', 'introduced'] as const) delete n[k];
 }
 
 export const newNight = (): Night => ({ people: [], games: [], fixes: {} });
@@ -117,7 +110,6 @@ export function clearPoints(n: Night, rand: () => number): void {
   n.games = [];
   n.fixes = {};
   delete n.introduced;
-  delete n.explained;
   for (const p of n.people) p.luck = rand();
 }
 
@@ -141,10 +133,5 @@ export function ranked(n: Night): Tally[] {
   return tally(n).sort((a, b) => b.total - a.total || best(b) - best(a) || b.person.luck - a.person.luck);
 }
 
-/** Best first, sharing a place when the points are level. A coin toss is fine for gifts but not for a crown. */
+/** Best first, sharing a place when the points are level. Nobody loses a crown to a coin toss. */
 export const places = (totals: number[]): number[] => totals.map((x) => 1 + totals.filter((y) => y > x).length);
-
-export function pickingOrder(n: Night): Tally[] {
-  const list = ranked(n);
-  return n.winnerLast ? list.reverse() : list;
-}

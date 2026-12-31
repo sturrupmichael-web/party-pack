@@ -48,12 +48,12 @@ import {
 import { MAX_CAPTAINS, MIN_CAPTAINS, TEAM_NAME_MAX, cleanTeam, crewOf, follow, forget, move, parseCaptains, pick, pool, restart, setCaptains, settle, undoPick, upNow } from '../core/draft';
 import { hostInput } from '../core/hosted';
 import { grade } from '../core/ledger';
-import { type Night, addPeople, changeTheme, clearPoints, findPerson, introDue, lapsed, newNight, parseNames, pickingOrder, ranked, rulesDue, startOver, tally } from '../core/night';
+import { type Night, addPeople, changeTheme, clearPoints, findPerson, introDue, lapsed, newNight, parseNames, ranked, startOver, tally } from '../core/night';
 import { phoneOf } from '../core/share';
 import { BUILD } from '../core/build';
 import { censor } from '../core/profanity';
 import { mulberry32, shuffle } from '../core/rng';
-import { type Theme, asTheme, hasGifts, setTheme, theme, themeOptions } from '../core/theme';
+import { type Theme, asTheme, setTheme, theme, themeOptions } from '../core/theme';
 import { GAMES, canShare, countedAll, gameById, nextUp, pickerGames, seatsFor, shownPick } from '../games';
 import { trackPresence } from '../net/presence';
 import { type Transport, createTransport, hasSupabase } from '../net/transport';
@@ -62,8 +62,7 @@ import { keepAwake } from '../ui/awake';
 import { draftScreen } from '../ui/draft';
 import { el, esc, fitStage, store } from '../ui/dom';
 import { type Finisher, crownScreen } from '../ui/crown';
-import { dressUp, endLabel, packName } from '../ui/festive';
-import { elephantRecap, elephantScreen } from '../ui/elephant';
+import { dressUp, packName } from '../ui/festive';
 import { introScreen, preloadIntro } from '../ui/intro';
 import { peopleHtml, wirePeople } from '../ui/people';
 import { Sfx } from '../ui/sfx';
@@ -448,9 +447,9 @@ function showTotals(): void {
   if (room.pub.order) setOrder(true);
 }
 
-/** Who picks a gift when, or at a party without gifts, who won. */
+/** Who won, for the end of the evening. */
 function setOrder(on: boolean): void {
-  room.pub.order = !on ? null : hasGifts() ? pickingOrder(night).map((t) => t.person.id) : finishers().map((r) => r.key);
+  room.pub.order = on ? finishers().map((r) => r.key) : null;
 }
 
 /** Everyone who played, best first. With a family list, that's the evening's points, and otherwise the room's. */
@@ -665,10 +664,8 @@ function doAction(a: VipAction, fromKey?: string): void {
   const say = (t: string) => (fromKey ? sendTo('err', fromKey, t) : showToast(t));
   night.at = Date.now();
   if (room.pub.intro) {
-    // Only its own button moves on, so a double tap can't skip a slide.
-    if (a?.act === 'intro') {
-      if (!a.step || a.step === room.pub.intro.slide) endOpening(say);
-    } else if (a?.act === 'menu') {
+    if (a?.act === 'intro') endOpening(say);
+    else if (a?.act === 'menu') {
       room.pub.intro = null;
       broadcast();
     }
@@ -708,14 +705,9 @@ function doAction(a: VipAction, fromKey?: string): void {
       return doPeople(a, say);
     case 'order':
       if (room.pub.phase === 'results') toLobby();
-      if (room.pub.phase !== 'lobby' || (hasGifts() && !room.pub.family)) return;
+      if (room.pub.phase !== 'lobby') return;
       setOrder(a.on === true);
       if (room.pub.order) sfx.fanfare();
-      return broadcast();
-    case 'flip':
-      if (!room.pub.order || !hasGifts()) return;
-      night.winnerLast = !night.winnerLast;
-      setOrder(true);
       return broadcast();
     case 'theme': {
       const t = asTheme(a.theme);
@@ -763,7 +755,7 @@ function doDraft(op: string, say: (t: string) => void): void {
     }
     setOrder(false);
     // The host comes first, then the teams.
-    if (!d.done && introDue(night, Date.now())) return showOpening('host', 'draft');
+    if (!d.done && introDue(night, Date.now())) return showOpening('draft');
     settle(d, room.pub.players);
     room.pub.drafting = true;
   } else if (op === 'close') room.pub.drafting = false;
@@ -801,19 +793,19 @@ function openCaptains(): void {
   });
 }
 
-/** The slides that open the evening, once each: meet the host, pick the teams, explain the gifts, play. */
-function showOpening(slide: Opening['slide'], then: Opening['then']): void {
+/** The slide that opens the evening: meet the host, then pick the teams or play. */
+function showOpening(then: Opening['then']): void {
   const start = `Start ${gameById(room.pub.picked)?.logic.title ?? 'the game'}`;
-  const next = then === 'draft' ? 'Next: pick the teams' : slide === 'host' && hasGifts() && rulesDue(night, Date.now()) ? 'Next: the gift exchange' : start;
-  room.pub.intro = { slide, then, next };
+  const next = then === 'draft' ? 'Next: pick the teams' : start;
+  room.pub.intro = { then, next };
   sfx.fanfare();
   broadcast();
 }
 
 function endOpening(say: (t: string) => void): void {
-  const { slide, then } = room.pub.intro!;
+  const { then } = room.pub.intro!;
   room.pub.intro = null;
-  night[slide === 'rules' ? 'explained' : 'introduced'] = Date.now();
+  night.introduced = Date.now();
   if (then === 'draft') return doDraft('open', say);
   startGame(say);
   // Somebody may have left meanwhile, and then it's back to the lobby.
@@ -830,11 +822,8 @@ function startGame(say: (t: string) => void): void {
   const { minPlayers, maxPlayers, title } = mod.logic;
   if (!players.some((p) => !p.bot)) return say('Someone needs to join on a phone first.');
   if (players.length < minPlayers) return say(`${title} needs at least ${minPlayers} players${mod.logic.hosted ? ' and a host' : leftOut(mod)}.`);
-  // Before the family's first game of the evening: whoever is hosting, unless the draft opened with them, and the gifts.
-  if (room.pub.family && mod.logic.hosted) {
-    if (introDue(night, Date.now())) return showOpening('host', 'game');
-    if (hasGifts() && rulesDue(night, Date.now())) return showOpening('rules', 'game');
-  }
+  // Before the family's first game of the evening: whoever is hosting, unless the draft opened with them.
+  if (room.pub.family && mod.logic.hosted && introDue(night, Date.now())) return showOpening('game');
   benchExtras(room, players.slice(maxPlayers));
   const seats = players.slice(0, maxPlayers).map((p) => ({ key: p.key, name: p.name, ...(p.phone ? { phone: p.phone } : {}) }));
   game = { mod, state: mod.logic.setup(seats, ctx()) };
@@ -981,12 +970,11 @@ function render(p: StatePayload): void {
   stage.classList.toggle('introducing', !!room.pub.intro);
   if (room.pub.intro) {
     const host = room.pub.players.find((p) => p.vip)?.name ?? 'Michael';
-    const { slide, next } = room.pub.intro;
-    const now = `intro:${host}:${slide}:${next}`;
+    const { next } = room.pub.intro;
+    const now = `intro:${host}:${next}`;
     if (now === lastPlayers) return;
     lastPlayers = now;
-    const go = () => doAction({ act: 'intro', step: slide });
-    main.replaceChildren(slide === 'rules' ? elephantScreen(hostName(), !!night.winnerLast, next, go) : introScreen(host, next, go));
+    main.replaceChildren(introScreen(host, next, () => doAction({ act: 'intro' })));
     footer.innerHTML = '';
     return;
   }
@@ -995,7 +983,7 @@ function render(p: StatePayload): void {
   lastPlayers = sig;
   lastShell = ph;
   if (ph === 'lobby' && room.pub.drafting && room.pub.draft) renderDraft();
-  else if (ph === 'lobby' && room.pub.order) renderOrder();
+  else if (ph === 'lobby' && room.pub.order) renderCrown();
   else if (ph === 'lobby') renderLobby();
   else renderResults();
 }
@@ -1118,7 +1106,7 @@ function renderLobby(): void {
     </section>
     <section class="lobby-right">
       <h2>Players <span class="muted">${family ? players.filter((p) => p.listed).length : `${players.length}/${MAX_PLAYERS}`}</span>${resting.length ? ` <span class="aud">Sitting out: ${esc(resting.map((p) => p.name).join(', '))}</span>` : ''}${aud.length ? ` <span class="aud">+ ${aud.length} in the audience</span>` : ''}
-        ${family ? `<span class="bot-ctl"><button class="btn small" data-act="people">👥 People</button><button class="btn small" data-act="draft">🧢 ${night.draft?.done ? 'Teams' : 'Draft teams'}</button><button class="btn small ${countedAll(night.games.map((g) => g.id)) ? 'primary' : ''}" data-act="order" ${night.games.length ? '' : 'disabled title="Play a game first"'}>${endLabel()}</button></span>` : `<span class="bot-ctl">${hasGifts() || !room.pub.played.length ? '' : `<button class="btn small ${countedAll(room.pub.played) ? 'primary' : ''}" data-act="order">${endLabel()}</button>`}<button class="btn small" data-act="addBot" ${players.length >= BOT_SEATS ? 'disabled' : ''}>🤖 Add bot</button>${nBots ? '<button class="btn small" data-act="removeBot">Remove bot</button>' : ''}</span>`}</h2>
+        ${family ? `<span class="bot-ctl"><button class="btn small" data-act="people">👥 People</button><button class="btn small" data-act="draft">🧢 ${night.draft?.done ? 'Teams' : 'Draft teams'}</button><button class="btn small ${countedAll(night.games.map((g) => g.id)) ? 'primary' : ''}" data-act="order" ${night.games.length ? '' : 'disabled title="Play a game first"'}>🏆 Crown the winner</button></span>` : `<span class="bot-ctl">${!room.pub.played.length ? '' : `<button class="btn small ${countedAll(room.pub.played) ? 'primary' : ''}" data-act="order">🏆 Crown the winner</button>`}<button class="btn small" data-act="addBot" ${players.length >= BOT_SEATS ? 'disabled' : ''}>🤖 Add bot</button>${nBots ? '<button class="btn small" data-act="removeBot">Remove bot</button>' : ''}</span>`}</h2>
       <div class="slots ${players.length > 8 ? 'many' : ''}" style="--wide:${wide}">${slots}</div>
       <h2>Pick a game <label class="theme-pick">Theme <select data-wear>${themeOptions(theme())}</select></label><button class="switch" role="switch" aria-checked="${older}" data-act="older">Show more games<i></i></button></h2>
       <div class="gcards">${cards}</div>
@@ -1161,41 +1149,12 @@ function renderDraft(): void {
   footer.innerHTML = '';
 }
 
-/** The host picks last. If somebody on the list is only standing in, it's still Mike. */
-const hostRow = () => room.pub.players.find((p) => p.vip && !night.people.some((q) => q.id === p.key));
-const hostName = () => hostRow()?.name ?? 'Mike';
-
 const WORTH = 'Every game is worth up to 1,000: half for your team, half for what you scored yourself.';
 
-/** The evening's winner, when there are no gifts to pick. */
+/** The evening's winner and everyone's final score. */
 function renderCrown(): void {
   const rows = finishers();
   main.innerHTML = crownScreen(rows, room.pub.family ? `${WORTH}${rows.some((r) => r.games?.some((g) => g.sat)) ? ' * Missed it, so they get the middle score.' : ''}` : '');
-  main.querySelector('[data-act=back]')?.addEventListener('click', () => doAction({ act: 'order', on: false }));
-  footer.innerHTML = '';
-}
-
-/** White elephant: who picks when, and the points behind it. */
-function renderOrder(): void {
-  if (!hasGifts()) return renderCrown();
-  const rows = pickingOrder(night);
-  const icon = (id: string) => gameById(id)?.icon ?? '🎲';
-  main.innerHTML = `<div class="order">
-    <div class="kicker">🎁 White elephant</div>
-    <h1 class="title-l">${rows[0] ? `${esc(rows[0].person.name)} picks first!` : 'Nobody on the list'}</h1>
-    ${elephantRecap(hostName(), !!night.winnerLast)}
-    <ol style="--rows:${Math.ceil((rows.length + 1) / 2)}">${rows
-      .map((t, i) => {
-        const p = playerByKey(room, t.person.id);
-        return `<li style="--pc:${color(p?.look ?? 0)};animation-delay:${0.07 * i}s"><b class="pl">${i + 1}</b>${avatar(p?.look ?? 0, 56)}<span class="nm">${esc(t.person.name)}</span><span class="gs">${t.games
-          .map((g, j) => `<i class="${g.sat ? 'sat' : ''}">${icon(night.games[j].id)} ${g.points}${g.sat ? '*' : ''}</i>`)
-          .join('')}</span><b class="tot">${t.total}</b></li>`;
-      })
-      .join('')}<li style="--pc:var(--gold);animation-delay:${0.07 * rows.length}s"><b class="pl">${rows.length + 1}</b>${avatar(hostRow()?.look ?? 0, 56)}<span class="nm">${esc(hostName())}</span><span class="gs"><i>Your host picks last</i></span></li></ol>
-    <div class="order-foot"><p class="muted">${WORTH}${rows.some((t) => t.games.some((g) => g.sat)) ? ' * Missed it, so they get the middle score.' : ''}</p>
-      <button class="btn" data-act="flip">${night.winnerLast ? 'Highest score picks first instead' : 'Highest score picks last instead'}</button><button class="btn primary" data-act="back">Back to the games</button></div>
-  </div>`;
-  main.querySelector('[data-act=flip]')?.addEventListener('click', () => doAction({ act: 'flip' }));
   main.querySelector('[data-act=back]')?.addEventListener('click', () => doAction({ act: 'order', on: false }));
   footer.innerHTML = '';
 }
@@ -1299,7 +1258,7 @@ function renderResults(): void {
           <span class="got">${got ? `+${got}` : ''}</span><b class="tot">${p.score}</b></li>`;
       })
       .join('')}</ol>
-    ${room.pub.family ? `<p class="muted">${WORTH}${countedAll(night.games.map((g) => g.id)) ? ` <b>That’s all three. Next up: ${hasGifts() ? 'the picking order' : 'crowning the winner'}!</b>` : ''}</p>` : ''}
+    ${room.pub.family ? `<p class="muted">${WORTH}${countedAll(night.games.map((g) => g.id)) ? ` <b>That’s all three. Next up: crowning the winner!</b>` : ''}</p>` : ''}
     <p class="muted">${vipHint()} Continue on your phone, or press <kbd>Enter</kbd> for the menu.</p>
   </div>`;
   footer.innerHTML = '';

@@ -26,8 +26,8 @@ import { draftPhone } from '../ui/draft';
 import { peopleHtml, wirePeople } from '../ui/people';
 import { el, esc, store } from '../ui/dom';
 import { places } from '../core/night';
-import { type Theme, hasGifts, theme, themeOptions } from '../core/theme';
-import { dressUp, endLabel, packName } from '../ui/festive';
+import { type Theme, theme, themeOptions } from '../core/theme';
+import { dressUp, packName } from '../ui/festive';
 import { BUILD } from '../core/build';
 import { hostPad } from './pad';
 import { sharedPhone } from './shared';
@@ -495,8 +495,8 @@ function play(room: string, myName: string, asHost = false, resumed = false): vo
     timer(null);
     shared.reset();
     pad.reset();
-    /** Every game that counts is done, so the picking order is what's left. */
-    const allDone = (!!r.family || !hasGifts()) && countedAll(r.played);
+    /** Every game that counts is done, so crowning the winner is what's left. */
+    const allDone = countedAll(r.played);
     if (r.phase === 'results') {
       const got = Math.round(r.result?.points[me.key] ?? 0);
       const key = `results:${theme()}:${r.played.length}:${me.vip}:${me.role}:${me.score}`;
@@ -504,7 +504,7 @@ function play(room: string, myName: string, asHost = false, resumed = false): vo
       return mountScreen(
         key,
         me.vip
-          ? `<div class="screen center"><h1 class="big">Scores are up!</h1><p class="muted">${esc(sub)}</p>${allDone ? '<button class="btn primary huge" data-order>${endLabel()}</button><button class="btn" data-go>Back to the games</button>' : '<button class="btn primary huge" data-go>Continue</button>'}</div>`
+          ? `<div class="screen center"><h1 class="big">Scores are up!</h1><p class="muted">${esc(sub)}</p>${allDone ? '<button class="btn primary huge" data-order>🏆 Crown the winner</button><button class="btn" data-go>Back to the games</button>' : '<button class="btn primary huge" data-go>Continue</button>'}</div>`
           : lookAtTv('Scores are up!', sub),
         (b) => {
           b.querySelector('[data-go]')?.addEventListener('click', () => vip({ act: 'start' }));
@@ -514,16 +514,13 @@ function play(room: string, myName: string, asHost = false, resumed = false): vo
     }
     // Lobby / menu.
     if (r.intro) {
-      const { slide: step, next } = r.intro;
-      const rules = step === 'rules';
-      if (!me.vip) return mountScreen(`intro:${step}`, lookAtTv('Look at the TV!', rules ? 'Here’s how the gift exchange works.' : 'Time to meet your host.'));
+      const { next } = r.intro;
+      if (!me.vip) return mountScreen('intro', lookAtTv('Look at the TV!', 'Time to meet your host.'));
       return mountScreen(
-        `intro:host:${step}:${next}`,
-        rules
-          ? `<div class="screen center"><div class="result-face">🎁</div><h1 class="big">Explain the gift exchange</h1><p class="muted">The rules are on the TV. Read them out, then start when everyone’s ready.</p><button class="btn primary huge" data-bow>${esc(next)}</button><button class="link" data-back>Back to the menu</button></div>`
-          : `<div class="screen center"><div class="result-face">🎤</div><h1 class="big">You’re on, ${esc(me.name)}!</h1><p class="muted">Your introduction is on the TV. Take a bow, then move on when you’re ready.</p><button class="btn primary huge" data-bow>${esc(next)}</button><button class="link" data-back>Back to the menu</button></div>`,
+        `intro:host:${next}`,
+        `<div class="screen center"><div class="result-face">🎤</div><h1 class="big">You’re on, ${esc(me.name)}!</h1><p class="muted">Your introduction is on the TV. Take a bow, then move on when you’re ready.</p><button class="btn primary huge" data-bow>${esc(next)}</button><button class="link" data-back>Back to the menu</button></div>`,
         (b) => {
-          b.querySelector('[data-bow]')?.addEventListener('click', () => vip({ act: 'intro', step }));
+          b.querySelector('[data-bow]')?.addEventListener('click', () => vip({ act: 'intro' }));
           b.querySelector('[data-back]')?.addEventListener('click', () => vip({ act: 'menu' }));
         },
       );
@@ -558,7 +555,7 @@ function play(room: string, myName: string, asHost = false, resumed = false): vo
       });
     }
     chosen = null;
-    if (r.order && !hasGifts()) {
+    if (r.order) {
       // Level points share a place.
       const by = places(r.order.map((k) => r.players.find((p) => p.key === k)?.score ?? 0));
       const mine = crew.map((p) => ({ p, n: by[r.order!.indexOf(p.key)] })).filter((x) => x.n).sort((a, b) => a.n - b.n);
@@ -567,20 +564,6 @@ function play(room: string, myName: string, asHost = false, resumed = false): vo
         `crown:${r.order.join()}:${mine.map((x) => x.n)}:${me.vip}`,
         `<div class="screen center"><div class="result-face">${mine[0]?.n === 1 ? '👑' : '🏆'}</div>${list || '<h1 class="big">Crown the winner!</h1>'}${me.vip ? '<p class="muted">The final scores are on the TV.</p><button class="btn primary huge" data-games>Back to the games</button>' : '<p class="muted">The final scores are on the TV.</p>'}</div>`,
         (b) => b.querySelector('[data-games]')?.addEventListener('click', () => vip({ act: 'order', on: false })),
-      );
-    }
-    if (r.order) {
-      // The host isn't in the scoring, and picks after everyone who is.
-      const place = (key: string) => r.order!.indexOf(key) + 1 || (me!.vip && key === me!.key ? r.order!.length + 1 : 0);
-      const places = crew.map((p) => ({ p, n: place(p.key) })).filter((x) => x.n).sort((a, b) => a.n - b.n);
-      const mine = places.length > 1 ? `<ul class="picks-at">${places.map(({ p, n }) => `<li><b>#${n}</b> ${esc(p.name)}</li>`).join('')}</ul>` : places.length ? `<p class="kicker">You pick</p><div class="pick-n">#${places[0].n}</div>` : '';
-      return mountScreen(
-        `order:${r.order.join()}:${me.vip}:${crew.map((p) => p.key)}`,
-        `<div class="screen center"><div class="result-face">🎁</div>${mine || '<h1 class="big">The picking order is on the TV</h1>'}${me.vip ? '<button class="btn" data-flip>Flip the order</button><button class="btn primary huge" data-games>Back to the games</button>' : '<p class="muted">White elephant picking order</p>'}</div>`,
-        (b) => {
-          b.querySelector('[data-flip]')?.addEventListener('click', () => vip({ act: 'flip' }));
-          b.querySelector('[data-games]')?.addEventListener('click', () => vip({ act: 'order', on: false }));
-        },
       );
     }
     if (me.role === 'audience') {
@@ -622,7 +605,7 @@ function play(room: string, myName: string, asHost = false, resumed = false): vo
     mountScreen(
       `vip:${theme()}:${older}:${r.picked}:${seatedN}:${nBots}:${crewKey}:${listed}:${r.played.join()}:${r.draft?.done}`,
       `<div class="screen vip-menu">
-        ${r.family ? `<div class="vip-head"><button class="btn" data-people>👥 People</button><button class="btn" data-draft>🧢 ${r.draft?.done ? 'Teams' : 'Draft'}</button>${allDone ? '' : `<button class="btn" data-order ${r.played.length ? '' : 'disabled'}>${hasGifts() ? '🎁 Order' : '🏆 Winner'}</button>`}</div>` : `<div class="vip-head"><button class="btn small" data-names>👥 ${crew.length > 1 ? `${crew.length} on this phone` : 'Add players'}</button>
+        ${r.family ? `<div class="vip-head"><button class="btn" data-people>👥 People</button><button class="btn" data-draft>🧢 ${r.draft?.done ? 'Teams' : 'Draft'}</button>${allDone ? '' : `<button class="btn" data-order ${r.played.length ? '' : 'disabled'}>🏆 Winner</button>`}</div>` : `<div class="vip-head"><button class="btn small" data-names>👥 ${crew.length > 1 ? `${crew.length} on this phone` : 'Add players'}</button>
         <span class="bot-ctl"><button class="btn small" data-bot="-" ${nBots ? '' : 'disabled'}>−</button><b>🤖 ${nBots}</b><button class="btn small" data-bot="+" ${seatedN >= BOT_SEATS ? 'disabled' : ''}>+</button></span></div>`}
         ${r.family ? '' : '<button class="btn primary" data-people>✏️ Type everyone’s names</button>'}
         <label class="theme-pick">Theme <select data-wear>${themeOptions(theme())}</select></label>
@@ -630,7 +613,7 @@ function play(room: string, myName: string, asHost = false, resumed = false): vo
         <div class="glist">${pickerGames(older).filter((g) => g.available).map(
           (g) => `<button class="gbtn ${g.logic.id === r.picked ? 'on' : ''}" data-g="${g.logic.id}" ${g.available ? '' : 'disabled'} style="--ac:${g.accent}"><span>${g.icon}</span>${g.isNew && !r.played.includes(g.logic.id) ? '<i class="new">NEW</i>' : ''}<b>${esc(g.logic.title)}${g.logic.bot ? ' <i class="botok">🤖</i>' : ''}${r.played.includes(g.logic.id) ? ' <i class="done">✓</i>' : ''}</b><small>${r.played.includes(g.logic.id) ? 'Played' : g.available ? esc(g.logic.tagline) : 'Coming soon'}</small></button>`,
         ).join('')}</div>
-        ${allDone ? `<button class="btn primary huge" data-order>${endLabel()}</button>` : ''}
+        ${allDone ? `<button class="btn primary huge" data-order>🏆 Crown the winner</button>` : ''}
         <button class="btn ${allDone ? '' : 'primary huge'}" data-start ${need || !picked.available ? 'disabled' : ''}>${need || `${picked.logic.hosted ? 'Host' : 'Start'} ${esc(picked.logic.title)}`}</button>
       </div>`,
       (b) => {

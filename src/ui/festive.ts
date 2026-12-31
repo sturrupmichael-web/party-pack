@@ -1,4 +1,4 @@
-import { type Theme, asTheme, hasGifts, setTheme, theme, themed } from '../core/theme';
+import { type Theme, asTheme, setTheme, theme, themed } from '../core/theme';
 import { gameById } from '../games';
 import { type IconSet, useIcons } from './avatars';
 import type { RoomPublic } from '../core/room';
@@ -6,9 +6,6 @@ import type { RoomPublic } from '../core/room';
 /** The pack's name, the same in every theme, in two parts so pages can put the second in gold. Only the picture changes. */
 const LOGOS: Record<Theme, string> = { normal: '🎲', christmas: '🎄', newyear: '🎆' };
 export const packName = (): { logo: string; first: string; second: string } => ({ logo: themed(LOGOS), first: 'Game', second: 'Night' });
-
-/** The button that ends the evening. */
-export const endLabel = (): string => (hasGifts() ? '🎁 Picking order' : '🏆 Crown the winner');
 
 /** Which player pictures go with it. The older games keep the office set they came with. */
 const ICONS: Record<Theme, IconSet> = { normal: 'party', christmas: 'festive', newyear: 'midnight' };

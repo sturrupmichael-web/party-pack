@@ -57,7 +57,6 @@ export interface GameResult {
 }
 
 export interface Opening {
-  slide: 'host' | 'rules';
   then: 'draft' | 'game';
   /** What the button that moves on says. */
   next: string;
@@ -84,13 +83,13 @@ export interface RoomPublic {
   family?: boolean;
   /** How many names were on the list before, if the host might want them back. */
   before?: number;
-  /** How the evening ends, while it's on the TV: the gift picking order at Christmas, first to pick first, or else the final standings, best first. Player keys. */
+  /** How the evening ends, while it's on the TV: the final standings, best first. Player keys. */
   order?: string[] | null;
   /** The captains and their teams (core/draft.ts), once there are captains. */
   draft?: Draft | null;
   /** The draft is on the TV. */
   drafting?: boolean;
-  /** An opening slide on the TV: meeting the host (ui/intro.ts), or the gift exchange explained (ui/elephant.ts). */
+  /** The opening slide on the TV: meeting the host (ui/intro.ts). */
   intro?: Opening | null;
   /** Goes up when somebody joins, leaves or changes team mid-game, so phones redraw. */
   rev?: number;

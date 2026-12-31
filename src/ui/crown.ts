@@ -1,4 +1,4 @@
-/** The end of a Normal or New Year's evening: the winner, the top three, and everyone's place. */
+/** The end of the evening: the winner, the top three, and everyone's place. */
 import { places } from '../core/night';
 import { themed } from '../core/theme';
 import { avatar, color } from './avatars';
