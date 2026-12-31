@@ -9,7 +9,6 @@
   --bad: #ff4d6d;
   --gold: #ffb703;
   --blue: #4cc9f0;
-  --font: 'Rubik', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font-family: var(--font); }

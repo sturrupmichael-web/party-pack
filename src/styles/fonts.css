@@ -1,0 +1,72 @@
+/*
+ * The type, loaded last so it wins. The fonts come from Google Fonts (index.html, join/index.html).
+ *   --font-title    Alfa Slab One: titles, team names, category headers. Always capitals.
+ *   --font-body     Barlow: questions, answers, names, buttons. Always normal sentences.
+ *   --font-numbers  Barlow Semi Condensed: scores, values and clocks, with every digit the same width.
+ * The TV is a 1920×1080 stage that ui/dom.ts scales to fit any screen, so its sizes are plain
+ * pixels and still grow with the TV. Phones scale from the clamp() below.
+ */
+:root {
+  --font-body: 'Barlow', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-title: 'Alfa Slab One', Rockwell, 'Roboto Slab', Georgia, serif;
+  --font-numbers: 'Barlow Semi Condensed', 'Barlow', 'Arial Narrow', system-ui, sans-serif;
+  --font: var(--font-body);
+  /* The hard edge under the big titles. */
+  --edge: #0a0520;
+}
+[data-theme=christmas] { --edge: #04120d; }
+[data-festive=berry] { --edge: #170307; }
+[data-theme=newyear] { --edge: #03040f; }
+
+/* ---- Titles ---- */
+.brand, .title-xl, .title-l, .title-m, .lobby-right h2, .sl-ribbon b, .host-intro h1, .bh-clue.daily h1, .bh-cat, .ll-cat, .pc-shout, .stamp, .meet-side h2,
+:is(.su-team, .mj-team, .bh-team, .cv-team, .pc-team, .df-team, .pc-board) h2,
+.join h1, .bh-buzzer, .locked {
+  font-family: var(--font-title); font-weight: 400; letter-spacing: -.02em; text-transform: uppercase;
+}
+.title-xl, .title-l, .host-intro h1, .sl-ribbon b { text-shadow: 0 .035em 0 var(--edge), 0 .075em 0 var(--edge); text-wrap: balance; }
+.brand, .title-m, .lobby-right h2, .join h1, .bh-cat { text-shadow: 0 .06em 0 var(--edge); }
+/* Capitals in a slab take more room than the sizes in tv.css were drawn for. */
+.brand { font-size: 28px; }
+.brand b { font-weight: 400; }
+.brand.long { font-size: 24px; }
+.title-xl { font-size: 104px; }
+.title-l { font-size: 62px; line-height: 1.15; }
+.title-m { font-size: 46px; }
+.host-intro h1 { font-size: 128px; }
+.lobby-right h2 { font-size: 32px; }
+.bh-cat { font-size: 25px; line-height: 1.1; }
+.ll-cat { font-size: 34px; }
+:is(.su-team, .mj-team, .bh-team, .cv-team, .pc-team, .df-team, .pc-board) h2 { font-size: 30px; }
+/* What sits inside a title but isn't one: controls, small print, the players' own words. */
+:is(.title-l, .title-m, .lobby-right h2, .brand, .cv-team h2) :is(small, .btn, .switch, .theme-pick, .aud) { font-family: var(--font-body); font-weight: 600; letter-spacing: 0; text-transform: none; text-shadow: none; }
+
+/* ---- Questions and answers ---- */
+.bh-clue:not(.daily) h1, .su-q, .mj-q, .sb-prompt, .ml-prompt, .clue-big, .rules,
+.bh-ask, .su-ask, .mj-ask, .sb-ask, .oo-ask, .ml-ask .sub, .pad-say, .pad-ask { font-family: var(--font-body); font-weight: 700; letter-spacing: 0; text-transform: none; }
+.rules { font-weight: 500; }
+.rules b { font-weight: 700; }
+.bh-clue:not(.daily) h1, .bh-ask, .su-ask, .mj-ask, .sb-ask, .oo-ask, .pad-say, .pad-ask { line-height: 1.4; }
+/* Very large, or sharing the screen with a board: a little tighter. */
+.su-q, .mj-q, .sb-prompt, .ml-prompt { line-height: 1.2; }
+
+/* ---- Numbers ---- */
+.tv-timer .secs, .tbar span, .pc-clock, .sb-count b,
+.strip span, .slot .sc, .slot .tot, .topbar .score, .board .got, .board .tot, .board .pl, .crown .pl, .order .pl, .pod .step strong, .pick-n,
+.echo-score b, .echo-score span, .cv-left, .ss-scores td, .ss-scores .big, .td-chip em, .su-team h2 b, .su-pot b, .su-num, .mj-score, .mj-pot b, .mj-tile b, .mj-tile i,
+.sb-pct, .bh-cell, .bh-chip strong, .bh-final strong, .bh-pgrid button, .oo-vote em, .pc-board b, .pc-team h2 b, .ll-pot, .ll-worth, .ll-petal text {
+  font-family: var(--font-numbers); font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: 0; text-shadow: none;
+}
+/* The money on the board: big, with a hard shadow. */
+.bh-cell { font-size: 72px; line-height: 1; text-shadow: 0 5px 0 rgba(0, 0, 0, .55); }
+.bh-pgrid button { font-size: 24px; text-shadow: 0 2px 0 rgba(0, 0, 0, .55); }
+.tv-timer .secs { font-size: 60px; }
+.bh-chip strong { font-size: 68px; line-height: 1.1; }
+
+/* Game names in the picker: the narrow cut, so the long ones fit on a line. */
+.gcard b, .gbtn b { font-family: var(--font-numbers); font-weight: 700; letter-spacing: 0; }
+.gcard b { font-size: 23px; line-height: 1.1; }
+
+/* ---- Phones ---- */
+body.phone { font-size: clamp(16px, 4.6vw, 20px); }
+.join h1 { font-size: 1.45em; line-height: 1.2; }

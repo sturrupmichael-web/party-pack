@@ -26,6 +26,8 @@ The **Theme** drop-down in the lobby (on the TV and on the host's phone) switche
 - **The ending.** Normal and New Year's crown a winner (`src/ui/crown.ts`). Christmas ends with the white elephant picking order.
 - **Points** are kept for each theme separately, so switching back finds them again. The family list and drafted teams carry over.
 
+**Type** is in `src/styles/fonts.css`: Alfa Slab One for titles, Barlow for questions and Barlow Semi Condensed for numbers, in every theme.
+
 The theme itself is `src/core/theme.ts`; the looks are `src/styles/themes.css` (Normal, New Year's), `src/styles/festive.css`
 (Christmas), `src/ui/festive.ts` and `src/ui/looks.ts`.
 
