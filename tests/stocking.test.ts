@@ -24,7 +24,7 @@ const points = (h: { s: any }, ...is: number[]) => is.reduce((a, i) => a + quest
 
 const QUESTIONS = EVERY.normal;
 
-describe.each(THEMES)('Family Feud questions: %s', (t) => {
+describe.each(THEMES)('Feud questions: %s', (t) => {
   const QUESTIONS = EVERY[t];
   const IN_PLAY = BY_THEME[t];
   beforeEach(() => setTheme(t));
@@ -75,7 +75,7 @@ describe.each(THEMES)('Family Feud questions: %s', (t) => {
   });
 });
 
-describe('Family Feud', () => {
+describe('Feud', () => {
   it('one from each team faces off, and the first right answer wins the stockings', () => {
     const h = game();
     expect(h.s.teams.map((t: string[]) => t.length)).toEqual([2, 2, 2]);
@@ -220,7 +220,7 @@ describe('Family Feud', () => {
   });
 });
 
-describe('Christmas Family Feud teams', () => {
+describe('Christmas Feud teams', () => {
   const people = 'abcdefghijklmnopq'.split('').map((key) => ({ key, name: key }));
   const setup = (n: number, lastTeams?: string[][], rehearse = false) => S.setup(people.slice(0, n), { ...hostTable(S, 2).ctx(), lastTeams, rehearse });
 

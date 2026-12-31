@@ -15,7 +15,7 @@
         ],
         "200": [
           {"q":"Hugh Grant plays a dancing Prime Minister in this 2003 romcom.","a":"Love Actually","note":"The man with the cue cards: romantic, or call the police?"},
-          {"q":"Clark Griswold covers his house in 25,000 lights in this 1989 comedy.","a":"Christmas Vacation","also":["National Lampoon's"],"note":"Every family has a Cousin Eddie. Who is yours?"},
+          {"q":"Clark Griswold covers his house in 25,000 lights in this 1989 comedy.","a":"Christmas Vacation","also":["National Lampoon's"],"note":"Everyone knows a Cousin Eddie. Who is yours?"},
           {"q":"Cameron Diaz and Kate Winslet swap houses, and meet men, in this 2006 romance.","a":"The Holiday","note":"Whose house in this room would you swap for?"},
           {"q":"Ralphie's dad wins a lamp shaped like this body part in A Christmas Story.","a":"A leg"},
           {"q":"Jack Skellington tries to take over from Santa in this 1993 Tim Burton film.","a":"The Nightmare Before Christmas","also":["Nightmare Before Christmas"]}
@@ -59,7 +59,7 @@
           {"q":"On the first day of Christmas, this bird turned up in a pear tree.","a":"A partridge"},
           {"q":"Nat King Cole's \"The Christmas Song\" opens with these roasting on an open fire.","a":"Chestnuts"},
           {"q":"His song about dreaming of snow at Christmas is the best-selling single ever.","a":"Bing Crosby","also":["Crosby"]},
-          {"q":"A couple trade insults in this 1987 Christmas duet by the Pogues and Kirsty MacColl.","a":"Fairytale of New York","note":"What's the best insult ever used in this family?"},
+          {"q":"A couple trade insults in this 1987 Christmas duet by the Pogues and Kirsty MacColl.","a":"Fairytale of New York","note":"What's the best insult ever used in this group?"},
           {"q":"All is calm and all is bright in this carol, first sung in Austria in 1818.","a":"Silent Night"}
         ],
         "300": [
@@ -160,12 +160,12 @@
           {"q":"This hot rum drink shares its name with a cartoon pair who never stop chasing.","a":"Tom and Jerry"},
           {"q":"These small British pastries hold dried fruit and spice. Centuries ago, they had meat in too.","a":"Mince pies","also":["Mincemeat pies"]},
           {"q":"This German Christmas loaf is full of fruit and buried in powdered sugar.","a":"Stollen"},
-          {"q":"Czechs eat this fish at Christmas. Some keep it alive in the bathtub first.","a":"Carp","note":"Could you eat it once the family had named it?"}
+          {"q":"Czechs eat this fish at Christmas. Some keep it alive in the bathtub first.","a":"Carp","note":"Could you eat it once somebody had named it?"}
         ],
         "500": [
           {"q":"This Puerto Rican Christmas drink mixes rum, coconut milk and cinnamon.","a":"Coquito"},
           {"q":"This old word means a hot spiced drink, and also going door to door singing.","a":"Wassail","also":["Wassailing"]},
-          {"q":"This Nordic dish is dried fish soaked in lye until it wobbles.","a":"Lutefisk","note":"What's the worst thing this family has ever served?"},
+          {"q":"This Nordic dish is dried fish soaked in lye until it wobbles.","a":"Lutefisk","note":"What's the worst thing this group has ever served?"},
           {"q":"Mix yellow egg liqueur with lemonade for this British cocktail. It's also something you throw.","a":"Snowball"},
           {"q":"Some Greenlanders eat small birds fermented inside the skin of this sea animal.","a":"Seal","note":"How much money would it take?"}
         ]
@@ -179,7 +179,7 @@
       "clues": {
         "100": [
           {"q":"Icelanders give each other these on Christmas Eve and stay up late reading.","a":"Books"},
-          {"q":"On Christmas Eve, many Finnish families strip off and sweat together in this.","a":"Sauna","note":"Would you do that with this family?"},
+          {"q":"On Christmas Eve, many Finnish families strip off and sweat together in this.","a":"Sauna","note":"Would you do that with this group?"},
           {"q":"At 3 p.m. on Christmas Day, British TV shows a message from this man.","a":"King Charles","also":["The King"]},
           {"q":"The British call December 26 this, but nobody throws a punch.","a":"Boxing Day"},
           {"q":"Christmas trees as we know them started in this beer-loving country.","a":"Germany"}

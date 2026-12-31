@@ -1,6 +1,4 @@
-# Game Night Pack
-
-(Shown as "Family Game Night", "Christmas Family Game Night" or "New Year’s Family Game Night", depending on the theme the host picks.)
+# Game Night
 
 A party pack for game night. A laptop on the TV hosts, and up to 18 players (plus an audience) join on
 their phones and play. The games borrow familiar tabletop *mechanics*, but every name, rule wording, word
@@ -18,13 +16,13 @@ Served at **https://michaelsturrup.com/party-pack/**:
 The **Theme** drop-down in the lobby (on the TV and on the host's phone) switches the whole evening between **Normal**,
 **Christmas** and **New Year's**. The TV remembers it, and a new laptop starts in Normal.
 
-- **Questions, clues and topics** change in the main games, Jeopardy, Family Feud and Wheel of Fortune, and in Pictionary. Each has a
+- **Questions, clues and topics** change in the main games, Jeopardy, Feud and Wheel of Fortune, and in Pictionary. Each has a
   `normal.json`, `christmas.json` and `newyear.json`. New Year's plays a best-of list of everyday questions in the three main games, and
   New Year's topics in Pictionary.
 - **The look** changes everywhere except the ten oldest games: colours, scenery, player icons, team names and game names. The four other newer
   games (Odd One In, Most Likely To, Same Brain, Two-Team Feud) keep their questions.
 - **The ending.** Normal and New Year's crown a winner (`src/ui/crown.ts`). Christmas ends with the white elephant picking order.
-- **Points** are kept for each theme separately, so switching back finds them again. The family list and drafted teams carry over.
+- **Points** are kept for each theme separately, so switching back finds them again. The name list and drafted teams carry over.
 
 **Type** is in `src/styles/fonts.css`: Alfa Slab One for titles, Barlow for questions and Barlow Semi Condensed for numbers, in every theme.
 
@@ -44,12 +42,12 @@ The theme itself is `src/core/theme.ts`; the looks are `src/styles/themes.css` (
 | 🍱 **Snack Swap**: everyone secretly keeps one snack from their hand and passes the rest, three rounds. 🍕 4 slices = 12, 🌮 most tacos +4, 🍟 tripled by 🥣 dip, 🥨 worth your variety, 🌶️ only pays off at 3+, 🍪 saved for the end. Snack points ×50 go to the scoreboard. Cards and rules live in `src/games/snack/content.json`. | Simultaneous drafting | 3–8 | ✅ |
 | ✏️ **Doodle Relay**: everyone gets a secret prompt and draws it on their phone. Books pass along: guess the drawing, draw the guess, and so on (up to 6 steps). Then each book replays on the TV. A guess that matches what was being drawn scores 100 for guesser and drawer; a book that ends back on its prompt scores 100 for everyone in it. Prompts live in `src/games/doodle/content.json`. | Draw-and-guess chain | 3–8 | ✅ |
 | 🎲 **Tumble Steps**: everyone gets 4 dice and turns go around one die at a time until everyone is out; flick from your phone (drag back to aim and set power, let go). Dice re-roll every time they tumble down a step and knock each other around. Dice are 3D and really roll: the face they land on comes from how they rolled. The ×4 step is three pockets with holes between them; drop in a hole and the die is out. Dice only ever go down a level: knocks and bounces can't push them back up a step. Once all dice are thrown each die scores face × its step (×1 to ×4); off the end or stuck on the launch pad scores nothing. Board points ×25 to the scoreboard. | Dexterity / physics | 2–8 | ✅ |
-| 🧦 **Family Feud** (changes with the theme): three teams and a host. Five stockings (or tiles, or balloons) hide five popular answers. One player from each team faces off. The host reads the question and opens the buzzers, any phone on a team can buzz for whoever is up, and the first right answer wins the stockings for their team, which guesses out loud until it has three strikes (lumps of coal at Christmas). Then each of the other teams gets one guess to steal the pot. Two teams with five players or fewer, or if the host prefers. The teams from Jeopardy carry over. The first question to start after 19 minutes is the last, for double points. | Survey guessing with a host | 2–15 + host | ✅ |
+| 🧦 **Feud** (changes with the theme): three teams and a host. Five stockings (or tiles, or balloons) hide five popular answers. One player from each team faces off. The host reads the question and opens the buzzers, any phone on a team can buzz for whoever is up, and the first right answer wins the stockings for their team, which guesses out loud until it has three strikes (lumps of coal at Christmas). Then each of the other teams gets one guess to steal the pot. Two teams with five players or fewer, or if the host prefers. The teams from Jeopardy carry over. The first question to start after 19 minutes is the last, for double points. | Survey guessing with a host | 2–15 + host | ✅ |
 | 🧺 **Wheel of Fortune** (changes with the theme): the wind has blown a phrase off the washing line. Two to four teams (eight people are four pairs) and a host. On your turn, spin the wheel (24 spaces) and call a consonant to fill your pot, or buy a vowel for 200, and keep going until you miss. Solving banks your pot, or 1,000 if that's more, and the other pots are gone. A gust empties your pot, a tangle ends your turn, the magpie raids the biggest other pot, a double doubles yours, and a tailwind forgives a miss. Any other team can **jump in** and solve once a phrase, for −500 if they're wrong. Every third phrase is a **Flurry**: letters blow back one at a time and anyone can buzz, for less the longer it takes. The first phrase to start after 17 minutes is the last, for double: about 21 to 27 minutes in all. | Spin, guess letters, solve, with a host | 4–17 + host | ✅ |
 | 🤨 **Odd One In**: everyone reads the same question on a phone, except one player whose question was slightly different, and nobody is told, not even them. They say their answers out loud, then see the question most people had, and the odd one has to talk their way out of it. Everyone votes with a tap: 300 for spotting them; the odd one gets 100 per player fooled, plus 500 if they aren't the clear top vote. The host sees who the odd one is. It ends after the full lap closest to 23 minutes. With nine or more there are up to three teams: one team at a time is on the spot, only the others vote, fooling someone is worth 50, and the odd one's team gets 150 each if they're caught. | Hidden question, group argument, with a host | 3–15 + host | ✅ |
 | 👉 **Most Likely To**: everyone secretly picks who fits the prompt best (yourself included). Matching the most popular pick scores 300, or 150 in a tie. With their vote, anyone can secretly bet that they'll be the top pick: right wins 500 (250 in a tie), wrong loses 200, and the TV shows the bets after the votes. The first round to start after 20 minutes is the last, then everyone's record goes on the TV. | Secret vote + bets, with a host | 3–15 + host | ✅ |
 | 🧠 **Same Brain**: teams of two (one of three when the number is odd), or up to three big teams with nine or more. Two people go up, the host reads a prompt and counts them in, and both say their answer out loud at once. The host decides if it's the same: 300. Every third round asks “which of you…?” and they point, for 150. The first round to start after 21 minutes is the last, for double points. The winning team gets +500. | Partner matching with a host | 4–15 + host | ✅ |
-| 📣 **Two-Team Feud** (“Family Feud” in the other themes): two teams, six hidden answers and a host. One player from each team races to buzz, and the better answer takes the board. That team takes turns out loud; three misses and the other team gets one steal at the pot. Eight questions, the last three worth double. The rankings are the pack's own opinion. | Survey guessing with a host | 4–15 + host | ✅ |
+| 📣 **Two-Team Feud** (“Feud” in the other themes): two teams, six hidden answers and a host. One player from each team races to buzz, and the better answer takes the board. That team takes turns out loud; three misses and the other team gets one steal at the pot. Eight questions, the last three worth double. The rankings are the pack's own opinion. | Survey guessing with a host | 4–15 + host | ✅ |
 | 🔔 **Jeopardy** (changes with the theme): two or three teams and a host. Pick a clue, the host reads it out, buzz, and say the answer out loud. Right scores the clue; wrong costs half and the other teams can buzz. After about 12 minutes comes Double Jeopardy: six new categories, twice the points, and the team behind picks first. One **Daily Double** hides on the first board and two on the second; the team that finds one bets before seeing the clue and answers alone. They always turn up: if time is nearly out, the next pick is one. After about 23 minutes every team bets on one last clue and writes its answer on paper, 26 to 28 minutes in all. | Quiz with buzzers and a host | 4–15 + host | ✅ |
 | 🖍️ **Pictionary**: draw and guess on real poster board with a real marker. The artist secretly picks one of three topics (100, 200 or 300) on their phone, or on the host's. The host starts the clock and taps who guessed it first; that player and the artist both score. The TV never shows the topic until the round is over. Everyone draws equally often, and the game ends after the full lap closest to 25 minutes. **With more than 10 players (or by choice from 4) it's played in two or three teams:** only the artist's own team may guess at first, then the host opens it to steals, and the points go to the team. | Draw and guess on paper, with a host | 3–15 + host | ✅ |
 | 🎣 Phish or Legit (bonus): spot the scam email, link or text | Speed quiz | 1–8 | ✅ |
@@ -67,7 +65,7 @@ The theme itself is `src/core/theme.ts`; the looks are `src/styles/themes.css` (
    Bots play Tumble Steps, Hot Sauce and Snack Swap (marked 🤖); other games simply leave them out.
    A game adds bots by giving its logic a `bot: { wants, move }` (see `src/core/game.ts`).
 
-- **Meet the host.** With a family list, the first game of the evening opens with the host's picture and name on the TV
+- **Meet the host.** With a name list, the first game of the evening opens with the host's picture and name on the TV
   (`src/ui/intro.ts`, `src/images/host.webp`). The host starts the game from it. It comes back after 12 hours or after
   **Clear all points**.
 - **Sharing phones.** Join on one phone, tap **👥 Add players** and type everyone's names (or just your team's).
@@ -82,7 +80,7 @@ The theme itself is `src/core/theme.ts`; the looks are `src/styles/themes.css` (
   nothing moves on until they tap Next. A slip can be undone, and nobody types an answer. Names added on the host's own phone
   work too: for anything secret it says who to pass the phone to, and covers the screen in between. The TV has the same Next
   button along the bottom, with ± Scores, and never shows an answer early. <kbd>Enter</kbd> does nothing there while somebody is being
-  judged. If the host's phone dies, ⚙ → *Make host* hands the game to another phone in Jeopardy, Family Feud and
+  judged. If the host's phone dies, ⚙ → *Make host* hands the game to another phone in Jeopardy, Feud and
   Pictionary; whoever takes over stops playing, and goes back to their team when the host is handed back. Fifteen people work best as three phones with five
   names each, plus the host's. To write one: `hosted: true` in the logic, and `pad` in the views (`src/core/hosted.ts`).
 - **A list of names.** The host joins first, taps **✏️ Type everyone's names** on their phone and types who's playing (one at a time or
@@ -93,13 +91,13 @@ The theme itself is `src/core/theme.ts`; the looks are `src/styles/themes.css` (
   - **Every night starts without a list.** Twelve hours after anyone last did something, the names, points and teams are cleared the next
     time the TV page opens. 👥 → **Start a new list** does it sooner. Either way, **Use last time's names** brings back just the names.
   - The host (👥 on their phone, or on the TV) can take people out and put them back, add someone, or move them to another team,
-    even in the middle of Jeopardy, Family Feud or Pictionary. If it was their turn, a teammate takes over.
+    even in the middle of Jeopardy, Feud or Pictionary. If it was their turn, a teammate takes over.
   - **Captains draft the teams** (🧢 on the TV or the host's phone). Two or three captains take turns in a snake (1-2-3, 3-2-1), each
     on whichever phone they joined with; the host can pick for any of them, undo or start over, and names can be clicked on the TV.
     Set captains and team names under 🧢, or with `#captains=Ann:The Ants,Bob:The Bees` on the link (after `#family=…`, join it
-    with `&`). They last for the evening, like the names. The finished teams play Jeopardy, Family Feud,
+    with `&`). They last for the evening, like the names. The finished teams play Jeopardy, Feud,
     Wheel of Fortune and Pictionary, and people moved with 👥 stay moved. Without a finished draft, each game deals teams as usual (`src/core/draft.ts`).
-  - **One evening's points per person**, over Jeopardy, Family Feud, Wheel of Fortune and Pictionary. Each is worth up to 1,000: half is what your team made while you
+  - **One evening's points per person**, over Jeopardy, Feud, Wheel of Fortune and Pictionary. Each is worth up to 1,000: half is what your team made while you
     were on it, half what you made yourself, each as a share of the best in the room. Rounds you sat out count as a typical score,
     and missing a whole game gets you its middle score (`src/core/ledger.ts`, `src/core/night.ts`).
   - **🏆 Crown the winner** ends a Normal or New Year's evening with a podium and everyone's place. Ties share.
@@ -144,7 +142,7 @@ src/core/protocol.ts   Wire messages, room codes
 src/core/room.ts       Players, VIP, audience, rejoin, kick, scores (pure, unit tested)
 src/core/game.ts       The game interface, timer presets
 src/core/theme.ts      The host's theme: Normal, Christmas or New Year's
-src/core/night.ts      The family list, the evening's points and the picking order (unit tested)
+src/core/night.ts      The name list, the evening's points and the picking order (unit tested)
 src/core/ledger.ts     Who scored what in a team game, and a score out of 1,000 from it (unit tested)
 src/core/share.ts       Shared phones: who's on which, dealing teams around them, extra time (unit tested)
 src/core/profanity.ts  The name/answer filter
@@ -181,7 +179,7 @@ Each game's prompts live in `src/games/<game>/content.json`, or one file for eac
 | Mole Hunt | `src/games/mole/content.json` | `places`: `{ "name": "Ice rink", "roles": [6 roles] }`. Each game puts 20 on the board. |
 | Echo Chamber | `src/games/echo/content.json` | `words`: plain strings. Pick things people can clue in one word. |
 | Dial In | `src/games/dial/content.json` | `spectrums`: `["Mild", "Spicy"]` pairs, left end first. |
-| Family Feud | `src/games/stocking/{normal,christmas,newyear}.json` | `questions`: `id`, `q`, `talk` (the talking point afterwards), `p` (the show's points for its top five answers, high to low) and `a`, five answers in the same order, one or two words each. Every question is from the real show, transcribed by fans at [mstiescott.neocities.org](https://mstiescott.neocities.org/); `aired` is its season. If you add your own, leave `aired` out; only real ones say "Asked on the real show". `approved` (Christmas) limits play to those question numbers; empty means all. Each answer is `["What the TV shows", ...other wordings that count]`. Plurals, endings and small typos are handled for you (`src/games/majority/match.ts`). |
+| Feud | `src/games/stocking/{normal,christmas,newyear}.json` | `questions`: `id`, `q`, `talk` (the talking point afterwards), `p` (the show's points for its top five answers, high to low) and `a`, five answers in the same order, one or two words each. Every question is from the real show, transcribed by fans at [mstiescott.neocities.org](https://mstiescott.neocities.org/); `aired` is its season. If you add your own, leave `aired` out; only real ones say "Asked on the real show". `approved` (Christmas) limits play to those question numbers; empty means all. Each answer is `["What the TV shows", ...other wordings that count]`. Plurals, endings and small typos are handled for you (`src/games/majority/match.ts`). |
 | Cover Story | `src/games/cover/content.json` | `words`: short common words, ideally with two meanings. Each game uses 25. |
 | Most Likely To | `src/games/most/content.json` | `prompts`: each one finishes “Most likely to…”, up to about 65 characters. A game uses about 10 to 20, never repeating one. |
 | Same Brain | `src/games/brain/content.json` | `open`: answers said out loud, best when there are only a few likely answers. `duo`: “Which of you…?” questions, answered by pointing at yourself or your partner. Up to about 75 characters. |

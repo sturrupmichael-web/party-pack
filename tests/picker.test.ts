@@ -38,12 +38,12 @@ describe('game picker order', () => {
   });
 
   it.each([
-    ['normal', 'Family', ['Jeopardy', 'Family Feud', 'Wheel of Fortune']],
-    ['christmas', 'Christmas Family', ['Christmas Jeopardy', 'Christmas Family Feud', 'Wheel of Fortune']],
-    ['newyear', 'New Year’s Family', ['New Year’s Jeopardy', 'New Year’s Family Feud', 'Wheel of Fortune']],
-  ] as const)('%s renames the pack and its games', (t, first, titles) => {
+    ['normal', '🎲', ['Jeopardy', 'Feud', 'Wheel of Fortune']],
+    ['christmas', '🎄', ['Christmas Jeopardy', 'Christmas Feud', 'Wheel of Fortune']],
+    ['newyear', '🎆', ['New Year’s Jeopardy', 'New Year’s Feud', 'Wheel of Fortune']],
+  ] as const)('%s keeps the pack’s name and renames its games', (t, logo, titles) => {
     setTheme(t);
-    expect(packName().first).toBe(first);
+    expect(packName()).toEqual({ logo, first: 'Game', second: 'Night' });
     expect(pickerGames().map((g) => g.logic.title)).toEqual(titles);
   });
 });

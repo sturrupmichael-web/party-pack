@@ -80,7 +80,7 @@ describe('Christmas Jeopardy with fifteen', () => {
 
 });
 
-describe('the Family Feuds with fifteen', () => {
+describe('the Feuds with fifteen', () => {
   it('deals even teams, and everyone gets a go', () => {
     for (const L of [majorityLogic, stockingLogic] as GameLogic<any>[]) {
       const h = table(L);

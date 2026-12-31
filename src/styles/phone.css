@@ -208,7 +208,7 @@ h2 { margin: .2em 0; }
 .dr-see { flex: 1; min-height: 0; display: flex; justify-content: center; }
 .dr-see .ink { max-width: 100%; max-height: 100%; aspect-ratio: 4 / 3; border-radius: 12px; }
 
-/* Christmas Family Feud */
+/* Christmas Feud */
 .su-phone { height: 100%; }
 .su-ask { font-size: 1.35em; font-weight: 900; text-align: center; line-height: 1.2; }
 .su-tips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
@@ -258,7 +258,7 @@ h2 { margin: .2em 0; }
 /* Same Brain */
 .sb-ask { margin: 0; text-align: center; font-size: 1.45em; font-weight: 900; line-height: 1.2; }
 
-/* Family Feud */
+/* Feud */
 .mj-ask { font-size: 1.35em; font-weight: 900; text-align: center; line-height: 1.2; }
 .mj-tips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 .mj-tips button { border: 3px solid var(--me); background: var(--bg2); border-radius: 14px; padding: 8px 14px; font-weight: 700; }

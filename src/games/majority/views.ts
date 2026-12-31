@@ -168,13 +168,13 @@ export const majorityViews: GameViews = {
       const P = c.players;
       if (p.phase === 'teams') {
         c.sfx.whoosh();
-        el.innerHTML = `<div class="intro meet"><div class="kicker">📣 Family Feud</div><h1 class="title-l">Meet the teams</h1><div class="mj-intro">${panel(P, p, 0)}${panel(P, p, 1)}</div></div>`;
+        el.innerHTML = `<div class="intro meet"><div class="kicker">📣 Feud</div><h1 class="title-l">Meet the teams</h1><div class="mj-intro">${panel(P, p, 0)}${panel(P, p, 1)}</div></div>`;
         return;
       }
       if (p.phase === 'rules') {
         c.sfx.whoosh();
         el.innerHTML = `<div class="intro">
-          <h1 class="title-l">📣 Family Feud</h1>
+          <h1 class="title-l">📣 Feud</h1>
           <ol class="rules">
             <li>One player from each team <b>buzzes</b> to name a popular answer. The better one takes the board.</li>
             <li>That team takes turns, <b>out loud</b>. After <b>three misses</b> the others get one try to <b>steal the pot</b>.</li>

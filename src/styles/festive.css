@@ -40,7 +40,7 @@ body.tv[data-festive] { background: radial-gradient(ellipse at 50% 0%, var(--glo
 
 /* Same Brain: each pair is an ornament hanging from the tree. */
 
-/* Family Feud: unopened answers are wrapped presents. */
+/* Feud: unopened answers are wrapped presents. */
 .tv[data-festive] .mj-tile:not(.open) { --wrap: #b3263a; border-color: transparent; background: linear-gradient(90deg, transparent calc(50% - 13px), #ffd877 0 calc(50% + 13px), transparent 0), linear-gradient(transparent calc(50% - 13px), #ffd877 0 calc(50% + 13px), transparent 0), var(--wrap); }
 .tv[data-festive] .mj-tile:not(.open):nth-child(even) { --wrap: #23805a; }
 .tv[data-festive] .mj-tile:not(.open) i { background: #fffaf0; color: #0b231c; box-shadow: 0 0 0 6px #ffd877; }

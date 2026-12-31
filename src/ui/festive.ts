@@ -3,13 +3,9 @@ import { gameById } from '../games';
 import { type IconSet, useIcons } from './avatars';
 import type { RoomPublic } from '../core/room';
 
-/** The pack's name, in two parts so pages can put the second in gold (or on its own line). */
-const NAMES: Record<Theme, { logo: string; first: string; second: string }> = {
-  normal: { logo: '🎲', first: 'Family', second: 'Game Night' },
-  christmas: { logo: '🎄', first: 'Christmas Family', second: 'Game Night' },
-  newyear: { logo: '🎆', first: 'New Year’s Family', second: 'Game Night' },
-};
-export const packName = (): (typeof NAMES)[Theme] => themed(NAMES);
+/** The pack's name, the same in every theme, in two parts so pages can put the second in gold. Only the picture changes. */
+const LOGOS: Record<Theme, string> = { normal: '🎲', christmas: '🎄', newyear: '🎆' };
+export const packName = (): { logo: string; first: string; second: string } => ({ logo: themed(LOGOS), first: 'Game', second: 'Night' });
 
 /** The button that ends the evening. */
 export const endLabel = (): string => (hasGifts() ? '🎁 Picking order' : '🏆 Crown the winner');

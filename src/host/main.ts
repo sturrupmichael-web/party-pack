@@ -170,7 +170,6 @@ const brand = el('div', 'brand');
 function setBrand(): void {
   const n = packName();
   const html = `<span class="logo">${n.logo}</span><span>${n.first} <b>${n.second}</b></span>`;
-  brand.classList.toggle('long', `${n.first} ${n.second}`.length > 18);
   if (brand.innerHTML !== html) brand.innerHTML = html;
 }
 const timerBox = el('div', 'tv-timer hidden', `<svg viewBox="0 0 120 120"><circle class="track" cx="60" cy="60" r="52"/><circle class="arc" cx="60" cy="60" r="52"/></svg><span class="secs"></span>`);
@@ -1209,7 +1208,7 @@ function openPeople(): void {
   const extra = (p: Player) => (p.vip ? '' : `<span class="pp-fix"><button class="btn small" data-pts="-50" data-key="${p.key}">−50</button><b>${p.score}</b><button class="btn small" data-pts="50" data-key="${p.key}">+50</button></span>`);
   modal.innerHTML = `<div class="sheet people-sheet">
     <h2>People${teams ? ' and teams' : ''}</h2>
-    ${have ? `${peopleHtml({ players: room.pub.players, teams, open: personOpen, extra })}` : '<p>Put everyone’s names in once. On their phones they just tap their name, and points add up per person across Jeopardy, Family Feud and Wheel of Fortune.</p>'}
+    ${have ? `${peopleHtml({ players: room.pub.players, teams, open: personOpen, extra })}` : '<p>Put everyone’s names in once. On their phones they just tap their name, and points add up per person across Jeopardy, Feud and Wheel of Fortune.</p>'}
     <form class="pp-add"><textarea rows="${have ? 1 : 6}" placeholder="${have ? 'Add a name' : 'One name per line, or with commas. Leave out the host.'}"></textarea><button class="btn primary">Add</button></form>
     <p class="muted small">The host can type names on their phone too. Names and points stay in this laptop’s browser for the evening, even after a refresh or a new room code.</p>
     <div class="sheet-actions">${night.games.length ? night.games.map((g, i) => `<button class="btn small" data-drop="${i}">Don’t count ${esc(g.title)}</button>`).join('') : ''}${have ? '<button class="btn small danger" data-fresh>Clear all points</button>' : ''}${have && room.pub.phase === 'lobby' ? '<button class="btn small danger" data-new>Start a new list</button>' : ''}${!have && night.last ? `<button class="btn" data-again>Use last time’s ${night.last.length} names</button>` : ''}<button class="btn primary" data-act="close">Done</button></div>

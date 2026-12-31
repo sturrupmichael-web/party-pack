@@ -23,7 +23,7 @@ function game() {
   return g;
 }
 
-describe('Family Feud questions', () => {
+describe('Feud questions', () => {
   it('are complete, and every accepted wording finds its own answer', () => {
     expect(QUESTIONS.length).toBeGreaterThanOrEqual(100);
     expect(new Set(QUESTIONS.map((q) => q.id)).size).toBe(QUESTIONS.length);
@@ -43,7 +43,7 @@ describe('Family Feud questions', () => {
   });
 });
 
-describe('Family Feud', () => {
+describe('Feud', () => {
   it('splits six players 3v3, announces them, then goes over the rules', () => {
     const h = hostTable(M, 6);
     expect(h.s.teams.map((t: string[]) => t.length)).toEqual([3, 3]);
