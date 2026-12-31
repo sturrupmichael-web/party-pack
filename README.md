@@ -21,7 +21,7 @@ The **Theme** drop-down in the lobby (on the TV and on the host's phone) switche
   New Year's topics in Pictionary.
 - **The look** changes everywhere except the ten oldest games: colours, scenery, player icons, team names and game names. The four other newer
   games (Odd One In, Most Likely To, Same Brain, Two-Team Feud) keep their questions.
-- **The ending.** Normal and New Year's crown a winner (`src/ui/crown.ts`). Christmas ends with the white elephant picking order.
+- **The ending.** Every theme crowns a winner (`src/ui/crown.ts`).
 - **Points** are kept for each theme separately, so switching back finds them again. The name list and drafted teams carry over.
 
 **Type** is in `src/styles/fonts.css`: Alfa Slab One for titles, Barlow for questions and Barlow Semi Condensed for numbers, in every theme.
@@ -100,13 +100,8 @@ The theme itself is `src/core/theme.ts`; the looks are `src/styles/themes.css` (
   - **One evening's points per person**, over Jeopardy, Feud, Wheel of Fortune and Pictionary. Each is worth up to 1,000: half is what your team made while you
     were on it, half what you made yourself, each as a share of the best in the room. Rounds you sat out count as a typical score,
     and missing a whole game gets you its middle score (`src/core/ledger.ts`, `src/core/night.ts`).
-  - **🏆 Crown the winner** ends a Normal or New Year's evening with a podium and everyone's place. Ties share.
-  - **🎁 Picking order** (Christmas) turns the totals into the order for a white elephant, winner first or winner last. Ties go to the best
-    single game, then a coin toss that stays put. The host is
-    added at the end, outside the scoring.
-  - The evening opens with the host's introduction, then the draft, then (at Christmas) the gift exchange explained, then the first game.
-    Each slide comes once an evening. The gift exchange is explained again with the picking order. The house rules are at
-    the top of `src/ui/elephant.ts`.
+  - **🏆 Crown the winner** ends the evening with a podium and everyone's place. Ties share.
+  - The evening opens with the host's introduction, then the draft, then the first game. The introduction comes once an evening.
   - After a rehearsal, 👥 → **Clear all points** keeps the names. A game stopped early can still be counted.
   - A game joins in by giving its logic `night` (see `src/core/game.ts`).
 - **Settings (⚙ on the TV)**: timers (Normal / Relaxed / No timer), profanity filter, sound, kick a player,
@@ -142,7 +137,7 @@ src/core/protocol.ts   Wire messages, room codes
 src/core/room.ts       Players, VIP, audience, rejoin, kick, scores (pure, unit tested)
 src/core/game.ts       The game interface, timer presets
 src/core/theme.ts      The host's theme: Normal, Christmas or New Year's
-src/core/night.ts      The name list, the evening's points and the picking order (unit tested)
+src/core/night.ts      The name list, the evening's points (unit tested)
 src/core/ledger.ts     Who scored what in a team game, and a score out of 1,000 from it (unit tested)
 src/core/share.ts       Shared phones: who's on which, dealing teams around them, extra time (unit tested)
 src/core/profanity.ts  The name/answer filter

@@ -21,6 +21,4 @@ export const themed = <T>(by: Record<Theme, T>): T => by[now];
 /** Anything saved or sent by an older version, or not a theme at all, is Normal. */
 export const asTheme = (x: unknown): Theme => (THEMES.includes(x as Theme) ? (x as Theme) : 'normal');
 
-/** Gifts are for Christmas. The other evenings end by crowning a winner. */
-export const hasGifts = (): boolean => now === 'christmas';
 export const themeOptions = (on: Theme): string => THEMES.map((t) => `<option value="${t}" ${t === on ? 'selected' : ''}>${THEME_LABELS[t]}</option>`).join('');

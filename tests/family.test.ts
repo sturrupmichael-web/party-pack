@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Seat } from '../src/core/game';
 import { grade, movePlayer, newLedger } from '../src/core/ledger';
-import { introDue, rulesDue, addPeople, clearPoints, lapsed, newNight, parseNames, pickingOrder, startOver, tally } from '../src/core/night';
+import { introDue, addPeople, clearPoints, lapsed, newNight, parseNames, ranked, startOver, tally } from '../src/core/night';
 import { pidKey } from '../src/core/protocol';
 import { AWAY_MS, addName, dropName, join, joinHost, kick, leave, newRoom, playerByKey, seatFamily, seated, standings, sweep, unlistHost } from '../src/core/room';
 import { GAMES, gameById, seatsFor } from '../src/games';
@@ -28,13 +28,8 @@ describe("the host's introduction", () => {
     n.introduced = now;
     expect(introDue(n, now + 5 * hour)).toBe(false);
     expect(introDue(n, now + 24 * hour)).toBe(true);
-    // The draft can come between the two, so each keeps its own time.
-    expect(rulesDue(n, now)).toBe(true);
-    n.explained = now;
-    expect(rulesDue(n, now + 5 * hour)).toBe(false);
     clearPoints(n, () => 0.5);
     expect(introDue(n, now)).toBe(true);
-    expect(rulesDue(n, now)).toBe(true);
   });
 });
 
@@ -44,12 +39,12 @@ describe('a new night', () => {
 
   it('starts without the old list, points and teams, but remembers the names', () => {
     const { n } = familyRoom();
-    Object.assign(n, { theme: 'newyear', at: now, fixes: { fam1: 50 }, introduced: now, winnerLast: true, draft: { crews: [], log: [], done: false }, kept: { normal: { games: [], fixes: { fam2: 9 } } } });
+    Object.assign(n, { theme: 'newyear', at: now, fixes: { fam1: 50 }, introduced: now, draft: { crews: [], log: [], done: false }, kept: { normal: { games: [], fixes: { fam2: 9 } } } });
     expect(lapsed(n, now + 5 * hour)).toBe(false);
     expect(lapsed(n, now + 20 * hour)).toBe(true);
     startOver(n);
     expect(n).toMatchObject({ theme: 'newyear', people: [], games: [], fixes: {}, last: NAMES });
-    for (const k of ['draft', 'kept', 'introduced', 'winnerLast']) expect(n).not.toHaveProperty(k);
+    for (const k of ['draft', 'kept', 'introduced']) expect(n).not.toHaveProperty(k);
     expect(lapsed(n, now + 20 * hour)).toBe(false);
   });
 
@@ -250,9 +245,7 @@ describe('scoring the evening', () => {
     n.games.push({ id: 'halls', title: 'J', points: { fam1: 600, fam2: 600 }, typical: 600 });
     n.fixes.fam3 = 50;
     expect(tally(n).map((t) => t.total)).toEqual([600, 600, 650]);
-    expect(pickingOrder(n).map((t) => t.person.name)).toEqual(['Cy', 'Bob', 'Ann']);
-    n.winnerLast = true;
-    expect(pickingOrder(n).map((t) => t.person.name)).toEqual(['Ann', 'Bob', 'Cy']);
+    expect(ranked(n).map((t) => t.person.name)).toEqual(['Cy', 'Bob', 'Ann']);
     clearPoints(n, () => 0);
     expect(tally(n).map((t) => t.total)).toEqual([0, 0, 0]);
     expect(n.people).toHaveLength(3);

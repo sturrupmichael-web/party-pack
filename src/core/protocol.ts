@@ -12,7 +12,7 @@
  *    seat   SeatAction        add or take off a name on a shared phone (lobby only)
  *    draft  { key, n }        pick number n of the draft: from the captain whose turn it is, or the VIP
  *    vip    VipAction         VIP controls: pick / start / skip / menu / addBot / removeBot / older /
- *                             theme (Normal, Christmas or New Year's) / order (the gift picking order, or the winner) / flip (the picking order) / draft (captains picking teams) / intro (on from an opening slide: the host's introduction, or the gift exchange) / people (the family list and teams)
+ *                             theme (Normal, Christmas or New Year's) / order (crown the winner) / draft (captains picking teams) / intro (on from the host's introduction) / people (the family list and teams)
  *
  *  host → phones
  *    state  StatePayload      public room + game state, plus each phone's private slice
@@ -37,7 +37,7 @@ export interface Wire<T extends string = string, P = unknown> {
   ts: number;
 }
 
-export type VipAction = { act: 'pick'; gameId: string } | { act: 'start' } | { act: 'skip' } | { act: 'menu'; keep?: boolean } | { act: 'addBot' } | { act: 'removeBot' } | { act: 'older'; on: boolean } | { act: 'theme'; theme: Theme } | { act: 'order'; on: boolean } | { act: 'flip' } | { act: 'intro'; step?: 'host' | 'rules' } | { act: 'draft'; op: 'open' | 'close' | 'undo' | 'mix' | 'restart' } | PeopleAction;
+export type VipAction = { act: 'pick'; gameId: string } | { act: 'start' } | { act: 'skip' } | { act: 'menu'; keep?: boolean } | { act: 'addBot' } | { act: 'removeBot' } | { act: 'older'; on: boolean } | { act: 'theme'; theme: Theme } | { act: 'order'; on: boolean } | { act: 'intro' } | { act: 'draft'; op: 'open' | 'close' | 'undo' | 'mix' | 'restart' } | PeopleAction;
 
 /** Running the family list. `team` is an index into StatePayload.teams. `add` takes one name or several, and starts the list if there isn't one. `new` clears it, and `again` brings back the names from last time. */
 export type PeopleAction = { act: 'people'; op: 'out' | 'in' | 'team' | 'add' | 'remove' | 'free' | 'new' | 'again'; key?: string; name?: string; team?: number };
